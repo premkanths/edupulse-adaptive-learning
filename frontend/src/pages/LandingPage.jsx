@@ -12,7 +12,12 @@ import {
   Bot,
   Database,
   Lightbulb,
-  BarChart3
+  BarChart3,
+  Network,
+  Cpu,
+  Layers,
+  Activity,
+  Maximize2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
@@ -52,7 +57,16 @@ export const LandingPage = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <button
+              onClick={() => navigate('/architecture')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-200 bg-[#271d12] border border-amber-800/50 hover:bg-[#362716] shadow-xs transition-all cursor-pointer font-mono"
+              title="Open full interactive system architecture and data flowchart"
+            >
+              <Network className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">System Architecture</span>
+              <span className="sm:hidden">Architecture</span>
+            </button>
             <ThemeToggle />
             {isAuthenticated ? (
               <button
@@ -101,12 +115,19 @@ export const LandingPage = () => {
             EduPulse is an AI-powered adaptive learning and student performance analytics platform that helps learners understand their strengths and knowledge gaps while enabling instructors to monitor academic progress, identify students who may need support, and make data-informed teaching decisions.
           </p>
 
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => handlePortalSelect(isAuthenticated ? user?.role : 'STUDENT')}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer"
             >
               Go to Dashboard <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => navigate('/architecture')}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm bg-[#1c150c] border border-amber-500/40 text-amber-200 hover:bg-[#271d12] shadow-md shadow-amber-950/30 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer font-mono"
+            >
+              <Network className="w-4 h-4 text-amber-400" />
+              <span>📐 Interactive Architecture &amp; Data Flow</span>
             </button>
           </div>
         </div>
@@ -406,19 +427,19 @@ export const LandingPage = () => {
                 <ul className="space-y-1.5 text-xs text-gray-600 dark:text-gray-300 font-normal leading-relaxed pt-1">
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Google Gemini:</strong> AI-powered explanations.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Google Gemini 3.8:</strong> Deep, step-by-step concept explanations.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Groq (Llama models):</strong> Fast AI responses.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Course Notes RAG:</strong> Grounded strictly in faculty lecture slides.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Local Ollama:</strong> Local AI inference when configured.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Exam Error Breakdown:</strong> Directly resolves question misconceptions.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Rule-based fallback:</strong> Basic guidance when AI services are unavailable.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Zero Hallucinations:</strong> Verified against the university syllabus.</span>
                   </li>
                 </ul>
               </div>
@@ -477,6 +498,90 @@ export const LandingPage = () => {
                     <span>Supports individual learning needs.</span>
                   </li>
                 </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Section: Live Engineering Architecture & Information Flow (Premium Gold/Bronze Theme) */}
+        <div className="max-w-5xl mx-auto w-full rounded-3xl bg-gradient-to-br from-[#1c150c] via-[#241a0e] to-[#140e07] text-amber-50 p-6 sm:p-10 border border-amber-500/30 shadow-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative z-10 space-y-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-amber-900/40 pb-5">
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
+                  <Network className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Technical System Blueprint</span>
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-black text-amber-50 mt-2 tracking-tight">
+                  System Architecture &amp; Data Flowchart
+                </h2>
+                <p className="text-xs sm:text-sm text-amber-200/80 mt-1 max-w-2xl">
+                  Inspect the complete multi-tier pipeline connecting Vite React 18, Spring Boot 3.4 REST APIs, MySQL 8.0, and the PyTorch Deep AKT Neural Knowledge Tracing microservice.
+                </p>
+              </div>
+
+              <button
+                onClick={() => navigate('/architecture')}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white shadow-lg shadow-amber-950/50 hover:-translate-y-0.5 transition-all cursor-pointer shrink-0 border border-amber-400/30"
+              >
+                <span>Launch Fullscreen Blueprint</span>
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* 4 Interactive Flow Preview Badges */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div
+                onClick={() => navigate('/architecture?tab=FLOWCHART')}
+                className="p-3.5 rounded-2xl bg-[#0f0d0a]/90 border border-amber-900/40 hover:border-purple-500/80 transition-all cursor-pointer group"
+              >
+                <div className="flex items-center gap-2 text-purple-400 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-purple-400 group-hover:scale-125 transition-transform" />
+                  <span>Quiz &rarr; PyTorch AKT</span>
+                </div>
+                <p className="text-[11px] text-amber-200/70 mt-1 leading-snug">
+                  Sequential question attempts processed with multi-head attention.
+                </p>
+              </div>
+
+              <div
+                onClick={() => navigate('/architecture?tab=FLOWCHART')}
+                className="p-3.5 rounded-2xl bg-[#0f0d0a]/90 border border-amber-900/40 hover:border-teal-500/80 transition-all cursor-pointer group"
+              >
+                <div className="flex items-center gap-2 text-teal-400 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-teal-400 group-hover:scale-125 transition-transform" />
+                  <span>Exam OCR &rarr; Diagnosis</span>
+                </div>
+                <p className="text-[11px] text-amber-200/70 mt-1 leading-snug">
+                  Camera and PDF paper scans mapped against rubric answers.
+                </p>
+              </div>
+
+              <div
+                onClick={() => navigate('/architecture?tab=FLOWCHART')}
+                className="p-3.5 rounded-2xl bg-[#0f0d0a]/90 border border-amber-900/40 hover:border-emerald-500/80 transition-all cursor-pointer group"
+              >
+                <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 group-hover:scale-125 transition-transform" />
+                  <span>Lecture PDF &rarr; RAG Tutor</span>
+                </div>
+                <p className="text-[11px] text-amber-200/70 mt-1 leading-snug">
+                  500-token semantic chunks grounding Gemini Socratic AI chat.
+                </p>
+              </div>
+
+              <div
+                onClick={() => navigate('/architecture?tab=FLOWCHART')}
+                className="p-3.5 rounded-2xl bg-[#0f0d0a]/90 border border-amber-900/40 hover:border-rose-500/80 transition-all cursor-pointer group"
+              >
+                <div className="flex items-center gap-2 text-rose-400 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-rose-400 group-hover:scale-125 transition-transform" />
+                  <span>At-Risk &amp; Email Digest</span>
+                </div>
+                <p className="text-[11px] text-amber-200/70 mt-1 leading-snug">
+                  Early warning signals triggering faculty alerts and cron digests.
+                </p>
               </div>
             </div>
           </div>

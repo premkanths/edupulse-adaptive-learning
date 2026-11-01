@@ -190,9 +190,12 @@ export const AiStudyAssistant = () => {
       {/* Top Controls: Privacy Notice, Tutoring Mode Selector & Mobile History Button */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-3 shadow-xs">
         <div className="flex items-center gap-2.5 text-xs text-gray-700 dark:text-gray-300">
-          <Shield className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-          <span className="line-clamp-2 sm:line-clamp-none">
-            <strong>Dual Intelligence Active:</strong> Grounded in official course materials + answers any computer science or programming question beyond your notes.
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>Syllabus-Grounded AI Academic Tutor</span>
+          </span>
+          <span className="text-xs text-gray-500 dark:text-gray-400 hidden lg:inline">
+            Answers directly from your faculty's uploaded lecture notes, exam answer sheets, and computer science syllabi.
           </span>
         </div>
 
@@ -331,45 +334,47 @@ export const AiStudyAssistant = () => {
                   <Bot className="w-6 h-6 sm:w-7 sm:h-7" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-50">Hello, I am J.A.R.V.I.S., your AI academic tutor. How may I assist you today?</h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mt-1">
+                  <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-gray-50 tracking-tight">
+                    Hello, I am Jarvis — Your 24/7 Academic Study Assistant
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mt-1 leading-relaxed">
                     {tutoringMode === 'SOCRATIC'
-                      ? 'In Practice Hints mode, I provide guiding questions to help you solve problems independently.'
-                      : 'Dual-Intelligence Tutor: Ask me anything from your official course notes, exam mistakes & weak topics—or explore any programming language, algorithm, or general academic concept beyond your curriculum!'}
+                      ? 'In Practice Hints mode, I ask guiding questions and provide step-by-step hints to help you master concepts.'
+                      : 'I am grounded in your professors\' lecture slides, evaluated exam answer sheets, and computer science coursework. What would you like to master today?'}
                   </p>
                 </div>
 
                 {/* Suggested Prompt Chips */}
                 <div className="flex flex-wrap gap-2 justify-center max-w-lg pt-2">
                   <button
-                    onClick={() => handleSuggestedPrompt('Why is search in an unbalanced BST O(n)?')}
-                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+                    onClick={() => handleSuggestedPrompt('Explain where I made mistakes in my recent exam answer sheet and how to fix them.')}
+                    className="text-xs bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer font-semibold shadow-xs"
                   >
-                    🌲 Why is search in an unbalanced BST O(n)?
+                    🎯 Explain my recent exam mistakes
                   </button>
                   <button
-                    onClick={() => handleSuggestedPrompt('What are my identified weak topics and how should I practice?')}
-                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+                    onClick={() => handleSuggestedPrompt('Why is search in an unbalanced Binary Search Tree O(n)? Teach me with an ASCII diagram.')}
+                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
                   >
-                    🎯 What are my current weak topics?
+                    🌲 Explain Binary Search Tree balance O(n)
                   </button>
                   <button
-                    onClick={() => handleSuggestedPrompt('Explain 3NF database normalization with a clear college example.')}
-                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+                    onClick={() => handleSuggestedPrompt('Explain 3NF database normalization with a clear college university schema example.')}
+                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
                   >
                     🗄️ Explain 3NF database normalization
                   </button>
                   <button
-                    onClick={() => handleSuggestedPrompt('Explain Microservices vs Monolith architecture with real-world pros and cons.')}
-                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+                    onClick={() => handleSuggestedPrompt('What is the difference between Process vs Thread in Operating Systems? Give a concrete example.')}
+                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
                   >
-                    🏗️ Microservices vs Monolith architecture
+                    ⚙️ OS: Process vs Thread
                   </button>
                   <button
-                    onClick={() => handleSuggestedPrompt('How does Python handle memory management and the Global Interpreter Lock (GIL)?')}
-                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+                    onClick={() => handleSuggestedPrompt('Give me 3 LeetCode-style interview questions on Recursion with step-by-step hints.')}
+                    className="text-xs bg-gray-50 dark:bg-gray-950 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
                   >
-                    🐍 Python memory & GIL explained
+                    💼 3 Practice interview problems on Recursion
                   </button>
                 </div>
               </div>

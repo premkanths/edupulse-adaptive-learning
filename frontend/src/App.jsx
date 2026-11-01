@@ -44,6 +44,7 @@ const AtRiskStudents = lazy(() => import('./pages/AtRiskStudents').then(m => ({ 
 
 // Admin Pages
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
+const SystemArchitecture = lazy(() => import('./pages/architecture/ArchitecturePage').then(m => ({ default: m.ArchitecturePage })));
 const ClassManagement = lazy(() => import('./pages/ClassManagement').then(m => ({ default: m.ClassManagement })));
 const AcademicImport = lazy(() => import('./pages/AcademicImport').then(m => ({ default: m.AcademicImport })));
 const PlatformSettings = lazy(() => import('./pages/PlatformSettings').then(m => ({ default: m.PlatformSettings })));
@@ -120,9 +121,10 @@ export default function App() {
         <BrowserRouter>
           <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950"><LoadingSpinner size="lg" text="Loading EduPulse..." /></div>}>
             <Routes>
-              {/* Public Frontpage / Entry Point */}
+              {/* Public Frontpage & Architecture Presentation Routes */}
               <Route path="/" element={<LandingPage />} />
               <Route path="/home" element={<LandingPage />} />
+              <Route path="/architecture" element={<SystemArchitecture />} />
               <Route path="/login" element={<><Navbar /><Login /></>} />
               <Route path="/register" element={<><Navbar /><Register /></>} />
               <Route path="/unauthorized" element={<><Navbar /><Unauthorized /></>} />
@@ -416,6 +418,10 @@ export default function App() {
                     <Layout><AdminDashboard /></Layout>
                   </ProtectedRoute>
                 }
+              />
+              <Route
+                path="/admin/architecture"
+                element={<Navigate to="/architecture" replace />}
               />
               <Route
                 path="/admin/users"

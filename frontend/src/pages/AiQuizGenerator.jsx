@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { teacherApi } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { Alert } from '../components/Alert';
 import { Sparkles, CheckCircle2, ArrowRight, BookOpen, Layers, ShieldCheck } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 export const AiQuizGenerator = () => {
   const [subjects, setSubjects] = useState([]);
@@ -83,15 +83,40 @@ export const AiQuizGenerator = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-12">
-      <div>
+    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+      <div className="border-b border-gray-200 dark:border-gray-800 pb-5">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 mb-2">
-          <Sparkles className="w-3.5 h-3.5" /> Provider Fallback: Gemini → Groq → Ollama
+          <Sparkles className="w-3.5 h-3.5" /> Powered by Gemini Academic Intelligence
         </span>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-50">AI-Powered Quiz Generator</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Draft structured, pedagogically validated question sets with automated duplicate detection and teacher review before publication.
+        <h1 className="text-2xl font-black text-gray-900 dark:text-gray-50">AI-Powered Quiz Generator</h1>
+        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+          Draft structured, syllabus-grounded question sets with automated duplicate detection and teacher review before publication.
         </p>
+      </div>
+
+      {/* Top Assessment Suite Tabs */}
+      <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-3">
+        <Link
+          to="/teacher/quizzes"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800 transition"
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>All Quizzes &amp; Assignments</span>
+        </Link>
+        <Link
+          to="/teacher/questions"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800 transition"
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>Question Bank</span>
+        </Link>
+        <Link
+          to="/teacher/quizzes/ai-generate"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>AI Quiz Generator</span>
+        </Link>
       </div>
 
       {error && <Alert type="error" message={error} />}

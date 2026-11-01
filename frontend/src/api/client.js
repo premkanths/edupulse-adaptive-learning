@@ -166,6 +166,8 @@ export const teacherApi = {
   getExamPaperFileUrl: (id) => `${API_BASE}/teacher/exam-papers/${id}/download`,
   deleteExamPaper: (id) => apiRequest(`/teacher/exam-papers/${id}`, { method: 'DELETE' }),
   sendWeeklySummaryToStudent: (studentId) => apiRequest('/teacher/notifications/send-weekly-summary', { method: 'POST', body: JSON.stringify({ studentId }) }),
+  getClassMarks: (subjectId) => apiRequest(`/teacher/class-marks${subjectId ? `?subjectId=${subjectId}` : ''}`),
+  recordStudentMark: (data) => apiRequest('/teacher/class-marks/record', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 export const adminApi = {

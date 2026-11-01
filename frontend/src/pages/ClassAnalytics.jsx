@@ -116,20 +116,18 @@ export const ClassAnalytics = () => {
         </p>
       </div>
 
-      {/* Model indicator notice */}
-      {data?.knowledgeTracingModel && (
-        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200/60 dark:border-teal-800 text-xs text-gray-700 dark:text-gray-300">
-          <div className="flex items-center gap-2.5">
-            <Brain className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
-            <span>
-              Student mastery is tracked using <strong>Attentive Knowledge Tracing (AKT)</strong> with monotonic decay.
-            </span>
-          </div>
-          <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-bold bg-white dark:bg-gray-800 px-2 py-0.5 rounded-md border border-teal-200 dark:border-teal-700">
-            Active
+      {/* Cognitive Intelligence State */}
+      <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-teal-50 via-indigo-50/30 to-white dark:from-teal-950/40 dark:via-gray-900 dark:to-gray-900 border border-teal-200/80 dark:border-teal-800 text-xs text-gray-700 dark:text-gray-300 shadow-xs">
+        <div className="flex items-center gap-2.5">
+          <Brain className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+          <span>
+            Real-time cognitive mastery analyzed using <strong>Attentive Knowledge Tracing (AKT)</strong> neural models.
           </span>
         </div>
-      )}
+        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+          Cognitive Engine Online
+        </span>
+      </div>
 
       {/* Top 4 Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -134,9 +134,14 @@ export const StudentDashboard = () => {
         </div>
 
         <div className="flex flex-wrap gap-2.5 relative z-10">
+          <Link to="/student/recommendations">
+            <Button variant="primary" size="sm" icon={Lightbulb}>
+              Today's Study Plan
+            </Button>
+          </Link>
           <Link to="/student/results">
-            <Button variant="primary" size="sm" icon={FileCheck}>
-              Evaluated Papers
+            <Button variant="secondary" size="sm" icon={FileCheck}>
+              Exam Mistakes
             </Button>
           </Link>
           <Link to="/student/quizzes">
@@ -164,8 +169,8 @@ export const StudentDashboard = () => {
             <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <span>Your Performance Standing &amp; Trajectory</span>
           </h2>
-          <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            Powered by Attentive Knowledge Tracing (AKT)
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800">
+            AI Cognitive Mastery State
           </span>
         </div>
 
@@ -320,54 +325,67 @@ export const StudentDashboard = () => {
             </p>
           </div>
 
-          {nextAction && (
-            <div className="shrink-0">
-              <Link to={nextAction.url?.includes('/student/quizzes') ? '/student/quizzes?autoStart=true' : (nextAction.url || '/student/quizzes?autoStart=true')}>
-                <Button variant="primary" size="md" icon={ArrowRight}>
-                  {nextAction.action || 'Start Today\'s Practice'}
-                </Button>
-              </Link>
-            </div>
-          )}
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              to="/student/recommendations"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-gray-700 transition flex items-center gap-1.5 shadow-xs"
+            >
+              <span>Full Study &amp; Career Roadmap</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
         {/* 3-Step Daily Action Plan Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {dailyPlan.map((item, idx) => (
-            <div
-              key={idx}
-              className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-indigo-100 dark:border-gray-800 shadow-xs flex flex-col justify-between space-y-3"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-black text-xs flex items-center justify-center">
-                    {item.step || idx + 1}
-                  </span>
-                  <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {item.estimatedMinutes || 10}m
-                  </span>
-                </div>
-                <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50 leading-snug">
-                  {item.title}
-                </h4>
-                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
+          {dailyPlan.map((item, idx) => {
+            const stepNum = item.step || idx + 1;
+            let targetUrl = '/student/quizzes?autoStart=true';
+            let actionLabel = 'Take Action';
 
-              <Link
-                to={
-                  item.actionUrl?.includes('/student/quizzes')
-                    ? '/student/quizzes?autoStart=true'
-                    : (item.actionUrl || '/student/quizzes?autoStart=true')
-                }
-                className="inline-flex items-center justify-between text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 pt-2 border-t border-gray-100 dark:border-gray-800/80 group"
+            if (stepNum === 1 || item.title?.toLowerCase().includes('note') || item.title?.toLowerCase().includes('read')) {
+              targetUrl = '/student/materials?autoOpen=true';
+              actionLabel = 'Read Course Notes';
+            } else if (stepNum === 2 || item.title?.toLowerCase().includes('exam') || item.title?.toLowerCase().includes('mistake')) {
+              targetUrl = '/student/results';
+              actionLabel = 'Inspect Exam Mistakes';
+            } else if (stepNum === 3 || item.title?.toLowerCase().includes('quiz') || item.title?.toLowerCase().includes('verify')) {
+              targetUrl = '/student/quizzes?autoStart=true';
+              actionLabel = 'Take 5-Min Quiz';
+            }
+
+            return (
+              <div
+                key={idx}
+                className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-indigo-100 dark:border-gray-800 shadow-xs flex flex-col justify-between space-y-3"
               >
-                <span className="line-clamp-1">{item.resourceTitle ? `Open ${item.resourceTitle}` : 'Take Action'}</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform shrink-0 ml-1" />
-              </Link>
-            </div>
-          ))}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-black text-xs flex items-center justify-center">
+                      {stepNum}
+                    </span>
+                    <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> {item.estimatedMinutes || 10}m
+                    </span>
+                  </div>
+                  <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50 leading-snug">
+                    {item.title}
+                  </h4>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+
+                <Link
+                  to={targetUrl}
+                  className="inline-flex items-center justify-between text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 pt-2 border-t border-gray-100 dark:border-gray-800/80 group"
+                >
+                  <span className="line-clamp-1">{item.resourceTitle ? `Open ${item.resourceTitle}` : actionLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform shrink-0 ml-1" />
+                </Link>
+              </div>
+            );
+          })}
         </div>
       </div>
 

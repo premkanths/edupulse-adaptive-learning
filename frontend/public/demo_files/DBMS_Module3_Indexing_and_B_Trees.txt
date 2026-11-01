@@ -1,0 +1,20 @@
+Presidency School of Computer Science & Engineering
+Course Material: Database Management Systems (CS302)
+Module 3: Database Indexing, B-Trees & Query Optimization
+
+1. Overview of Database Indexing
+An index is an auxiliary data structure designed to optimize search operations in data files by avoiding exhaustive linear table scans.
+- Dense Index: Contains an index record for every single search key value in the table.
+- Sparse Index: Contains index records for only some data values (typically one entry per disk block anchor).
+
+2. B-Tree vs. B+ Tree Architectural Invariants
+B-Trees and B+ Trees are self-balancing multiway search trees optimized for secondary storage systems that read and write data in blocks:
+- B-Tree: Internal nodes store both routing search keys and record pointers. This shortens path length for frequent queries but reduces internal node fanout.
+- B+ Tree: Internal nodes store exclusively routing keys and child page pointers, maximizing fanout. All actual data pointers or tuples are stored in leaf nodes, which are sequentially linked via a doubly-linked list. This architecture makes B+ Trees exceptionally well-suited for range scans (BETWEEN x AND y).
+
+3. B+ Tree Node Splitting and Merge Rules
+For a B+ Tree of order m: every node except the root has at least ceil(m/2) pointers.
+When an insertion causes an overflow (> m-1 keys), the node splits into two halves, and the median key is copied (for leaf split) or pushed up (for internal node split) into the parent node.
+
+4. Clustered vs. Secondary Indexes in MySQL InnoDB
+MySQL InnoDB tables are organized as Clustered B+ Tree indexes ordered by the Primary Key. Secondary indexes store the secondary key alongside the primary key value. Therefore, a secondary index lookup performs two traversals unless covered by a Covering Index.

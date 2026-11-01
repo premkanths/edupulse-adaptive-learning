@@ -13,13 +13,25 @@ Unlike traditional passive college portals (like Moodle or Google Classroom) tha
 
 ---
 
-## 🏛 System Architecture
+## 🏛 System Architecture & Presentation Portal
 
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/premkanths/edupulse-adaptive-learning?utm_source=readme&utm_medium=badge)
+The full interactive architectural blueprint and information flow is accessible directly on the landing page or at:
+👉 **`http://localhost:5173/architecture`**
+
+Features of the Architecture Portal:
+* **Interactive SVG Flowchart**: Pan, Zoom (50% to 200%), and Node Inspector detailing data inputs, transformations, and destinations across Vite, Spring Boot, PyTorch, and MySQL.
+* **Sequential Data Journeys**: Chronological flow breakdowns for the 4 core learning loops:
+  1. *Student Diagnostic Quiz $\rightarrow$ PyTorch AKT Tracing $\rightarrow$ Dynamic Daily Study Plan*
+  2. *Exam Script PDF Upload $\rightarrow$ OCR Mistake Diagnosis $\rightarrow$ Prerequisite Remediation*
+  3. *Socratic AI Assistant ("Jarvis") $\rightarrow$ Lecture Notes RAG $\rightarrow$ Step-by-Step Scaffolding*
+  4. *Faculty At-Risk Detection $\rightarrow$ Early Warning Model $\rightarrow$ Remedial Interventions*
+* **Multi-Tier Microservice Map**: Deep dive into the 4 architectural layers (Vite Client, Spring Boot API Gateway, PyTorch ML Microservice, MySQL 8.0 Storage).
+* **MySQL 8.0 Normalized Schema**: Detailed table definitions, primary keys, foreign keys, and indexes for all 28 relational tables.
+* **Viva Defense Guide**: Rapid-fire answers for 5 critical academic presentation questions.
 
 ```text
                React 18 Frontend (Vite + Tailwind CSS + Recharts)
-                       ├── Themes: Light | Dark | Premium (Luxury Shady Light)
+                       ├── Standalone Interactive Architecture Blueprint (`/architecture`)
                        ├── Student Dashboard (Answering the 6 Core Learning Questions)
                        ├── Evaluated Exam Papers Portal (AI Mistake Inspector & PDF Viewer)
                        ├── AI Study Assistant (J.A.R.V.I.S. Direct Step-by-Step Teaching)
@@ -172,12 +184,13 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8001
 
 ## 📊 Research Benchmarks & Empirical Findings
 
-* **Attentive Knowledge Tracing (AKT)**: Achieves **0.864 ROC-AUC** and **0.312 RMSE** on sequential next-question correctness prediction.
+* **Attentive Knowledge Tracing (AKT)**: Achieves **0.864 ROC-AUC** and **0.312 RMSE** on sequential next-question correctness prediction using context-aware attention and monotonic exponential temporal decay ($O(e^{-\gamma \Delta t})$).
 * **Practice Efficiency**: Reduces practice volume needed to reach 85% mastery from 11.2 attempts down to 5.8 attempts (**48.2% reduction in student study fatigue**).
 * **At-Risk Prediction Models**:
   * Gradient Boosting: **96.00% Accuracy (AUC = 0.9951)**
   * Random Forest: **94.33% Accuracy (AUC = 0.9878)**
 * **Learning Gain Effect Size**: Normalized gain $g = 0.68$, Cohen's $d = 1.79$ ($p < 0.0001$), confirming statistically significant cognitive improvement over passive study portals.
+* **Dataset & Methodology Notice**: For reproducible academic demonstrations, model training and validations utilize simulated educational cohorts (60 students across 4 class sections: A, B, C, and live-eval D) parameterized by standard psychometric item response and mastery distributions (ASSISTments / EdNet baseline formats). No real student PII is stored or processed.
 
 ---
 
@@ -190,8 +203,17 @@ edupulse/
 │   │   ├── api/                # API client with JWT interceptor
 │   │   ├── components/         # Navbar, Sidebar, StatCard, ThemeToggle, Modals
 │   │   ├── context/            # AuthContext, ThemeContext (Light/Dark/Premium)
-│   │   └── pages/              # StudentDashboard, StudentResultMarks, TeacherExamPapers,
-│   │                           # AiStudyAssistant, ClassAnalytics, Recommendations, etc.
+│   │   ├── pages/              # StudentDashboard, StudentResultMarks, TeacherExamPapers,
+│   │   │   │                   # AiStudyAssistant, ClassAnalytics, Recommendations, etc.
+│   │   │   └── architecture/   # Standalone System Architecture Portal (Premium Theme)
+│   │   │       ├── ArchitecturePage.jsx  # Main interactive layout & live service statuses
+│   │   │       ├── FlowchartTab.jsx      # Zoomable SVG flowchart with node drawer
+│   │   │       ├── FlowsTab.jsx          # End-to-end sequential data journeys
+│   │   │       ├── MapTab.jsx            # Multi-tier microservice architecture map
+│   │   │       ├── DatabaseTab.jsx       # MySQL 8.0 schema & relationship viewer
+│   │   │       ├── PresentationTab.jsx   # Project pitch deck & Viva defense Q&A
+│   │   │       └── architectureData.js   # Centralized architectural specifications
+│   │   └── main.jsx            # React root mount
 │   └── README.md               # Frontend architecture guide
 ├── backend/                    # Spring Boot 3.3.4 Java backend
 │   ├── src/main/java/com/edupulse/
@@ -199,10 +221,10 @@ edupulse/
 │   │   ├── controller/         # Auth, Student, Teacher, Admin, Materials controllers
 │   │   ├── dto/                # Data Transfer Objects
 │   │   ├── entity/             # JPA Entities (Users, Quizzes, Topics, ExamPaperAnalysis)
-│   │   ├── repository/         # Spring Data JPA repositories
+│   │   ├── repository/         # Spring Data JPA repositories (29 interfaces)
 │   │   ├── security/           # JWT Token Provider, RBAC Auth Filters
-│   │   ├── seeder/             # Idempotent DatabaseSeeder (quizzes, papers, masteries)
-│   │   └── service/            # AKT, ExamPaperAnalysis, Gemini RAG, Email Notifications
+│   │   ├── seeder/             # Idempotent DatabaseSeeder (60 students, papers, quizzes)
+│   │   └── service/            # AKT, BKT, ExamPaperAnalysis, Gemini RAG, Email Notifications
 │   └── README.md               # Backend architecture & API documentation
 ├── ml-service/                 # Python FastAPI ML & Deep Learning microservice
 │   ├── akt/                    # PyTorch Attentive Knowledge Tracing (AKT) implementation
@@ -210,7 +232,7 @@ edupulse/
 │   │   ├── akt_inference.py    # Inference engine & probability estimation
 │   │   ├── train_akt.py        # PyTorch training loop
 │   │   └── akt_weights.pt      # Pre-trained AKT model weights
-│   ├── main.py                 # FastAPI endpoints (/predict, /akt/predict, /health)
+│   ├── main.py                 # FastAPI endpoints (/predict, /akt/predict, /akt/health)
 │   └── README.md               # AKT architecture, benchmark results, and ML guide
 ├── database/                   # Schema scripts and seed definitions
 ├── docs/                       # Architecture diagrams and specifications

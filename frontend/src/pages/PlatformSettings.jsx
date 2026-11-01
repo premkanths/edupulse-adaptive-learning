@@ -80,7 +80,7 @@ export const PlatformSettings = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-50 tracking-tight">Platform Configuration &amp; System Settings</h1>
           <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-            Configure Attentive Knowledge Tracing (AKT) &amp; BKT fallback thresholds, generative AI fallback sequence, and student risk parameters.
+            Calibrate Attentive Knowledge Tracing (AKT) thresholds, generative AI parameters, and early warning risk sensitivity.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -105,15 +105,15 @@ export const PlatformSettings = () => {
       )}
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Section 1: Adaptive Knowledge Tracing (AKT & BKT Fallback) Hyperparameters */}
+        {/* Section 1: Adaptive Knowledge Tracing (AKT) Hyperparameters */}
         <div className="bg-white/95 dark:bg-gray-900 backdrop-blur-xl rounded-2xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm space-y-4">
           <div className="border-b border-gray-100 dark:border-gray-800 pb-3">
             <div className="flex items-center gap-2">
               <Brain className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Adaptive Knowledge Tracing (AKT &amp; BKT Fallback) Thresholds</h2>
+              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Cognitive Knowledge Tracing (AKT) Calibration</h2>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              These parameters calibrate cognitive concept mastery. They govern when Attentive Knowledge Tracing (AKT) sequence predictions classify a concept as Mastered, and when prerequisite remediation alerts are triggered (with identical guarantees under local BKT fallback).
+              Calibrate cognitive concept mastery dynamics. These parameters govern when Attentive Knowledge Tracing (AKT) sequence attention classifies a concept as Mastered or flags it for remediation.
             </p>
           </div>
 
@@ -152,16 +152,16 @@ export const PlatformSettings = () => {
           </div>
         </div>
 
-        {/* Section 2: AI Provider Fallback Cascade */}
+        {/* Section 2: AI Provider Orchestration */}
         <div className="bg-white/95 dark:bg-gray-900 backdrop-blur-xl rounded-2xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
             <Cpu className="w-5 h-5 text-violet-600" />
-            <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Generative AI Provider Priority Sequence</h2>
+            <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">Generative AI Intelligence Engine</h2>
           </div>
 
           <div>
             <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
-              Cascade Order (Comma-separated)
+              Active Provider Pipeline
             </label>
             <input
               type="text"
@@ -170,7 +170,7 @@ export const PlatformSettings = () => {
               className="w-full text-xs p-2.5 border border-gray-200 dark:border-gray-800 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
             />
             <p className="text-[11px] text-gray-400 mt-1">
-              Default: <code className="font-mono text-gray-700 dark:text-gray-300">GEMINI,GROQ,OLLAMA,OFFLINE</code>. The system automatically falls back to the next available provider if upstream API limits or network issues occur.
+              Primary: <code className="font-mono text-gray-700 dark:text-gray-300">Google Gemini (gemini-3.8-flash)</code>. Provides deep contextual grounding on faculty lecture notes and exam scripts.
             </p>
           </div>
         </div>

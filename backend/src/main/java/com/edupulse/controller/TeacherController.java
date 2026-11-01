@@ -47,6 +47,8 @@ public class TeacherController {
     private final EmailService emailService;
     private final WeeklySummaryService weeklySummaryService;
     private final ExamPaperAnalysisService examPaperAnalysisService;
+    private final AcademicRecordRepository academicRecordRepository;
+    private final AcademicImportService academicImportService;
 
     public TeacherController(DashboardService dashboardService,
                              UserService userService,
@@ -64,7 +66,9 @@ public class TeacherController {
                              AktService aktService,
                              EmailService emailService,
                              WeeklySummaryService weeklySummaryService,
-                             ExamPaperAnalysisService examPaperAnalysisService) {
+                             ExamPaperAnalysisService examPaperAnalysisService,
+                             AcademicRecordRepository academicRecordRepository,
+                             AcademicImportService academicImportService) {
         this.dashboardService = dashboardService;
         this.userService = userService;
         this.questionService = questionService;
@@ -82,6 +86,8 @@ public class TeacherController {
         this.emailService = emailService;
         this.weeklySummaryService = weeklySummaryService;
         this.examPaperAnalysisService = examPaperAnalysisService;
+        this.academicRecordRepository = academicRecordRepository;
+        this.academicImportService = academicImportService;
     }
 
     private User getTeacherUser(UserPrincipal principal) {
@@ -485,5 +491,101 @@ public class TeacherController {
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         examPaperAnalysisService.deleteAnalysis(id, userPrincipal.getId());
         return ResponseEntity.ok(ApiResponse.success("Exam paper deleted successfully", null));
+    }
+
+    // === CLASS MARKS & GRADEBOOK SUITE ===
+
+    @GetMapping("/class-marks")
+    @Operation(summary = "Get complete class marks gradebook for all enrolled students")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getClassMarks(
+            @RequestParam(value = "subjectId", required = false) Long subjectId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        List<User> students = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.STUDENT && u.isActive())
+                .sorted(Comparator.comparing(User::getName))
+                .collect(Collectors.toList());
+
+        List<Map<String, Object>> studentRoster = new ArrayList<>();
+        double classTotalScorePct = 0.0;
+        int studentsWithScores = 0;
+        double highestPct = 0.0;
+        double lowestPct = 100.0;
+
+        for (User s : students) {
+            Map<String, Object> sMap = new LinkedHashMap<>();
+            sMap.put("id", s.getId());
+            sMap.put("name", s.getName());
+            sMap.put("email", s.getEmail());
+            sMap.put("academicInfo", s.getAcademicInfo() != null ? s.getAcademicInfo() : "CS Year 4");
+
+            List<AcademicRecord> records = subjectId != null
+                    ? academicRecordRepository.findByStudentIdAndSubjectId(s.getId(), subjectId)
+                    : academicRecordRepository.findByStudentId(s.getId());
+
+            List<ExamPaperAnalysis> examPapers = examPaperAnalysisService.getStudentAnalyses(s.getId());
+            Map<String, Object> overview = academicImportService.getStudentAcademicOverview(s.getId());
+
+            double avgMarksPct = overview.containsKey("averageMarksPercentage")
+                    ? ((Number) overview.get("averageMarksPercentage")).doubleValue() : 0.0;
+            double attPct = overview.containsKey("attendancePercentage")
+                    ? ((Number) overview.get("attendancePercentage")).doubleValue() : 100.0;
+
+            sMap.put("marksRecords", records);
+            sMap.put("examPapersCount", examPapers.size());
+            sMap.put("averageMarksPct", avgMarksPct);
+            sMap.put("attendancePct", attPct);
+            sMap.put("totalAssessments", overview.get("totalAssessments"));
+
+            if (avgMarksPct > 0) {
+                classTotalScorePct += avgMarksPct;
+                studentsWithScores++;
+                if (avgMarksPct > highestPct) highestPct = avgMarksPct;
+                if (avgMarksPct < lowestPct) lowestPct = avgMarksPct;
+            }
+
+            studentRoster.add(sMap);
+        }
+
+        double classAverage = studentsWithScores > 0 ? Math.round((classTotalScorePct / studentsWithScores) * 10.0) / 10.0 : 0.0;
+        if (studentsWithScores == 0) lowestPct = 0.0;
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("students", studentRoster);
+        result.put("totalStudents", students.size());
+        result.put("classAverage", classAverage);
+        result.put("highestScore", Math.round(highestPct * 10.0) / 10.0);
+        result.put("lowestScore", Math.round(lowestPct * 10.0) / 10.0);
+
+        return ResponseEntity.ok(ApiResponse.success(result));
+    }
+
+    @PostMapping("/class-marks/record")
+    @Operation(summary = "Directly record or update assessment marks for a student")
+    public ResponseEntity<ApiResponse<AcademicRecord>> saveStudentMark(
+            @RequestBody Map<String, Object> payload,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Long studentId = Long.valueOf(payload.get("studentId").toString());
+        Long subjectId = payload.get("subjectId") != null ? Long.valueOf(payload.get("subjectId").toString()) : 1L;
+        String assessmentName = payload.get("assessmentName") != null ? payload.get("assessmentName").toString().trim() : "Continuous Assessment (CIA)";
+        Double marksObtained = Double.valueOf(payload.get("marksObtained").toString());
+        Double maximumMarks = payload.get("maximumMarks") != null ? Double.valueOf(payload.get("maximumMarks").toString()) : 100.0;
+
+        User student = userRepository.findById(studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+        Subject subject = subjectRepository.findById(subjectId)
+                .orElse(subjectRepository.findAll().stream().findFirst().orElse(null));
+
+        AcademicRecord record = new AcademicRecord(
+                student,
+                subject,
+                assessmentName,
+                marksObtained,
+                maximumMarks,
+                java.time.LocalDate.now(),
+                AcademicRecord.Source.MANUAL_IMPORT,
+                null
+        );
+        AcademicRecord saved = academicRecordRepository.save(record);
+        return ResponseEntity.ok(ApiResponse.success("Assessment mark saved to gradebook successfully", saved));
     }
 }

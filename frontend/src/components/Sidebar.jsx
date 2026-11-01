@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { DemoWalkthroughModal } from './DemoWalkthroughModal';
 import {
   LayoutDashboard,
   BookOpen,
@@ -21,6 +20,7 @@ import {
   FileText,
   History,
   Code2,
+  Network,
   User,
   X,
   LogOut
@@ -28,17 +28,14 @@ import {
 
 export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {
   const { role, user, logout } = useAuth();
-  const [showDemoModal, setShowDemoModal] = useState(false);
 
   const getLinks = () => {
     switch (role) {
       case 'ADMIN':
         return [
-          { name: 'Dashboard Overview', path: '/admin/dashboard', icon: LayoutDashboard },
-          { name: 'User Management', path: '/admin/users', icon: Users },
+          { name: 'System Overview', path: '/admin/dashboard', icon: LayoutDashboard },
+          { name: 'User Directory', path: '/admin/users', icon: Users },
           { name: 'Class Cohorts', path: '/admin/classes', icon: Layers },
-          { name: 'Quizzes & Assessments', path: '/admin/quizzes', icon: BookOpen },
-          { name: 'Evaluated Exam Papers', path: '/admin/exam-papers', icon: Award },
           { name: 'Academic Records Import', path: '/admin/import', icon: UploadCloud },
           { name: 'Institutional Reports', path: '/admin/reports', icon: FileText },
           { name: 'Platform Settings', path: '/admin/settings', icon: Settings },
@@ -46,29 +43,23 @@ export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {
         ];
       case 'TEACHER':
         return [
-          { name: 'Teacher Dashboard', path: '/teacher/dashboard', icon: LayoutDashboard },
-          { name: 'Evaluated Exam Papers', path: '/teacher/exam-papers', icon: Award },
-          { name: 'Question Bank', path: '/teacher/questions', icon: HelpCircle },
-          { name: 'Quizzes & Assignments', path: '/teacher/quizzes', icon: BookOpen },
-          { name: 'AI Quiz Generator', path: '/teacher/quizzes/ai-generate', icon: Sparkles },
+          { name: 'Faculty Hub', path: '/teacher/dashboard', icon: LayoutDashboard },
           { name: 'Course Materials (RAG)', path: '/teacher/materials', icon: FileText },
+          { name: 'Assessments & Quizzes', path: '/teacher/quizzes', icon: BookOpen },
+          { name: 'Exam Papers & Gradebook', path: '/teacher/exam-papers', icon: Award },
           { name: 'Class Analytics', path: '/teacher/analytics', icon: TrendingUp },
           { name: 'At-Risk Student Monitor', path: '/teacher/at-risk', icon: ShieldAlert },
-          { name: 'Upload Marks & Attendance', path: '/teacher/import', icon: UploadCloud },
         ];
       case 'STUDENT':
       default:
         return [
-          { name: 'Student Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
-          { name: 'AI Student Summary', path: '/student/ai-summary', icon: Sparkles },
-          { name: 'My Subjects', path: '/student/subjects', icon: BookOpen },
-          { name: 'Result Marks', path: '/student/results', icon: GraduationCap },
-          { name: 'Course Materials', path: '/student/materials', icon: FileText },
-          { name: 'Assigned Quizzes', path: '/student/quizzes', icon: HelpCircle },
-          { name: 'Adaptive Recommendations', path: '/student/recommendations', icon: Lightbulb },
-          { name: 'Performance Analytics', path: '/student/performance', icon: TrendingUp },
-          { name: 'AI Study Assistant', path: '/student/assistant', icon: Bot },
-          { name: 'Connected Portfolios', path: '/student/connected-accounts', icon: Code2 },
+          { name: 'My Learning Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
+          { name: "Today's Plan & Career Guidance", path: '/student/recommendations', icon: Lightbulb },
+          { name: 'Courses & Lecture Notes', path: '/student/materials', icon: FileText },
+          { name: 'Practice & Quizzes', path: '/student/quizzes', icon: HelpCircle },
+          { name: 'Exam Marks & Mistake Inspector', path: '/student/results', icon: GraduationCap },
+          { name: 'Jarvis AI Study Assistant', path: '/student/assistant', icon: Bot },
+          { name: 'Performance & Growth', path: '/student/performance', icon: TrendingUp },
         ];
     }
   };
@@ -179,21 +170,6 @@ export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {
                 </button>
               </div>
 
-              {/* Quick Action: Demo Walkthrough for Mobile */}
-              <div className="mt-3 mb-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleLinkClick();
-                    setShowDemoModal(true);
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/60 dark:to-indigo-950/60 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                  <span>Launch Demo Walkthrough</span>
-                </button>
-              </div>
-
               {/* Navigation Links */}
               <div className="space-y-1 mt-3 overflow-y-auto max-h-[calc(100vh-16rem)] pr-1">
                 {links.map((link) => {
@@ -253,12 +229,6 @@ export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {
           </div>
         </div>
       )}
-
-      {/* Demo Walkthrough Modal Triggerable from Mobile Drawer */}
-      <DemoWalkthroughModal
-        isOpen={showDemoModal}
-        onClose={() => setShowDemoModal(false)}
-      />
     </>
   );
 };

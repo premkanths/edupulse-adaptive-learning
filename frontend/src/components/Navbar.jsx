@@ -2,12 +2,10 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { LogOut, GraduationCap, Shield, UserCheck, Sparkles, User, Settings, Code2, ChevronDown, ChevronLeft, Menu, X } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { DemoWalkthroughModal } from './DemoWalkthroughModal';
 import { ThemeToggle } from './ui/ThemeToggle';
 
 export const Navbar = ({ onToggleMobileMenu, isMobileMenuOpen = false }) => {
   const { user, logout } = useAuth();
-  const [showDemoModal, setShowDemoModal] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -116,16 +114,6 @@ export const Navbar = ({ onToggleMobileMenu, isMobileMenuOpen = false }) => {
               </button>
             )}
 
-            {/* Demo Walkthrough Button (Desktop only; mobile has it in drawer) */}
-            <button
-              onClick={() => setShowDemoModal(true)}
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 dark:bg-gray-800 hover:bg-indigo-100/80 dark:hover:bg-gray-700 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-gray-700 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
-              title="Launch viva presentation guide"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>Demo Walkthrough</span>
-            </button>
-
             {user ? (
               <div className="relative shrink-0">
                 <button
@@ -226,9 +214,6 @@ export const Navbar = ({ onToggleMobileMenu, isMobileMenuOpen = false }) => {
           </div>
         </div>
       </div>
-
-      {/* Demo Walkthrough Modal */}
-      <DemoWalkthroughModal isOpen={showDemoModal} onClose={() => setShowDemoModal(false)} />
     </header>
   );
 };

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { teacherApi } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { Alert } from '../components/Alert';
-import { HelpCircle, Plus, Filter, CheckCircle2, BookOpen } from 'lucide-react';
+import { HelpCircle, Plus, Filter, CheckCircle2, BookOpen, Sparkles } from 'lucide-react';
 
 export const QuestionBank = () => {
   const [questions, setQuestions] = useState([]);
@@ -82,21 +83,51 @@ export const QuestionBank = () => {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-50">Question Bank Management</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-black text-gray-900 dark:text-gray-50 tracking-tight">Question Bank Repository</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+              Curated Items
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
             Store, curate, and review manual and AI-generated assessment items for quizzes.
           </p>
         </div>
 
         <button
           onClick={() => setShowAddModal(true)}
-          className="py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors flex items-center gap-2 cursor-pointer shadow-sm shadow-indigo-100"
+          className="py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors flex items-center gap-2 cursor-pointer shadow-sm shadow-indigo-100"
         >
           <Plus className="w-4 h-4" /> Add Question Manually
         </button>
+      </div>
+
+      {/* Top Assessment Suite Tabs */}
+      <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-3">
+        <Link
+          to="/teacher/quizzes"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800 transition"
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>All Quizzes &amp; Assignments</span>
+        </Link>
+        <Link
+          to="/teacher/questions"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm"
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>Question Bank ({questions.length})</span>
+        </Link>
+        <Link
+          to="/teacher/quizzes/ai-generate"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800 transition"
+        >
+          <Sparkles className="w-4 h-4 text-indigo-500" />
+          <span>AI Quiz Generator</span>
+        </Link>
       </div>
 
       {error && <Alert type="error" message={error} />}

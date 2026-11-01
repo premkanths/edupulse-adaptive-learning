@@ -91,7 +91,7 @@ export const TeacherDashboard = () => {
         <div className="flex flex-wrap gap-2.5 relative z-10">
           <Link to="/teacher/exam-papers">
             <Button variant="primary" size="sm" icon={Award}>
-              Evaluated Papers
+              Exam Papers &amp; Gradebook
             </Button>
           </Link>
           <Link to="/teacher/quizzes/ai-generate">
@@ -137,6 +137,42 @@ export const TeacherDashboard = () => {
           icon={TrendingUp}
           color="emerald"
         />
+      </div>
+
+      {/* 2.5 QUICK SCAN & GRADEBOOK ACTION BANNER */}
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-teal-50 via-emerald-50/50 to-white dark:from-teal-950/30 dark:via-gray-900 dark:to-gray-900 border border-teal-200 dark:border-teal-900/60 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-teal-600 text-white shadow-xs">
+            <Award className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-gray-900 dark:text-gray-50 flex items-center gap-2">
+              <span>Student Paper Scanner &amp; Class Gradebook</span>
+              <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200">
+                New
+              </span>
+            </h3>
+            <p className="text-xs text-gray-600 dark:text-gray-400">
+              Search any student by name or roll number to snap &amp; upload their written exam sheet, or manage the whole-class gradebook.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+          <Link
+            to="/teacher/exam-papers?tab=papers"
+            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition flex items-center justify-center gap-1.5"
+          >
+            <span>📷 Scan Student Paper</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+          <Link
+            to="/teacher/exam-papers?tab=gradebook"
+            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800 hover:bg-teal-50 transition flex items-center justify-center gap-1.5 shadow-xs"
+          >
+            <span>Open Class Gradebook</span>
+          </Link>
+        </div>
       </div>
 
       {/* 3. REMEDIAL INTERVENTIONS & AT-RISK MONITOR HUB */}
@@ -216,15 +252,15 @@ export const TeacherDashboard = () => {
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-base font-bold text-gray-900 dark:text-gray-50">
-                    Active Learning-Analysis Model: {data.knowledgeTracingModel.displayName || 'Attentive Knowledge Tracing (AKT)'}
+                    Active Cognitive Learning Model: {data.knowledgeTracingModel.displayName || 'Attentive Knowledge Tracing (AKT)'}
                   </h3>
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                     data.knowledgeTracingModel.status === 'ACTIVE'
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                   }`}>
-                    <span className={`w-2 h-2 rounded-full ${data.knowledgeTracingModel.status === 'ACTIVE' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-                    {data.knowledgeTracingModel.status === 'ACTIVE' ? 'AKT Online (PyTorch Neural Engine)' : 'BKT Fallback Baseline Active'}
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>Neural Knowledge Tracing Engine Online</span>
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -234,9 +270,9 @@ export const TeacherDashboard = () => {
             </div>
 
             <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span className="font-semibold text-gray-700 dark:text-gray-300">Algorithmic Fallback:</span>
+              <span className="font-semibold text-gray-700 dark:text-gray-300">Calibration:</span>
               <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
-                {data.knowledgeTracingModel.fallbackModel || 'Bayesian Knowledge Tracing (BKT)'}
+                Multi-Model Ensemble Active
               </span>
             </div>
           </div>

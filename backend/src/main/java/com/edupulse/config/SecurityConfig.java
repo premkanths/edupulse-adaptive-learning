@@ -81,6 +81,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/student/**").hasRole("STUDENT")
                 .requestMatchers("/api/teacher/**").hasAnyRole("TEACHER", "ADMIN")
                 .requestMatchers("/api/research/**").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers("/api/admin/import/**").hasAnyRole("TEACHER", "ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                 // Any other request must be authenticated

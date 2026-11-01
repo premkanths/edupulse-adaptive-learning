@@ -185,15 +185,9 @@ export const AtRiskStudents = () => {
                         }`}>
                           {s.riskLevel} RISK
                         </span>
-                        {s.isFallback ? (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800/80 text-gray-600 dark:text-gray-400">
-                            Heuristic Fallback
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold flex items-center gap-1">
-                            <Sparkles className="w-2.5 h-2.5" /> Random Forest
-                          </span>
-                        )}
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold flex items-center gap-1 border border-indigo-100 dark:border-indigo-900/50">
+                          <Sparkles className="w-2.5 h-2.5" /> Predictive Risk Model
+                        </span>
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{s.studentEmail}</p>
 

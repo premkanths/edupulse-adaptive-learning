@@ -53,10 +53,10 @@ export const DemoWalkthroughModal = ({ isOpen, onClose }) => {
       title: 'Step 3: Teacher Question Bank & AI Quiz Generator',
       badge: 'Teacher Feature',
       icon: Sparkles,
-      description: 'Teachers manage 150+ curriculum questions and can generate new adaptive quizzes using a 4-tier AI fallback cascade.',
+      description: 'Teachers manage 150+ curriculum questions and can generate new adaptive quizzes using Gemini academic intelligence.',
       keyPoints: [
         'Structured generation validates 4 options, 1 correct index, and explanation',
-        'AI fallback: Gemini → Groq → local Ollama → deterministic Offline engine',
+        'Direct prompt engineering grounded in faculty syllabus topics',
         'Quizzes saved as DRAFT requiring teacher approval before publishing'
       ],
       actionLabel: 'Open AI Quiz Generator',
@@ -66,11 +66,11 @@ export const DemoWalkthroughModal = ({ isOpen, onClose }) => {
       title: 'Step 4: Student Adaptive Quizzes & Attentive Knowledge Tracing (AKT)',
       badge: 'Student Feature',
       icon: Award,
-      description: 'Students take formative assessments while the deep Attentive Knowledge Tracing (AKT) model evaluates concept mastery sequences in real time, with automatic BKT fallback.',
+      description: 'Students take formative assessments while the deep Attentive Knowledge Tracing (AKT) model evaluates concept mastery sequences in real time.',
       keyPoints: [
         'Context-aware self-attention with monotonic temporal decay over interaction sequences',
         'Continuous probability estimation with explainable top-attended question weighting',
-        'Seamless automatic fallback to Corbett & Anderson Bayesian Knowledge Tracing (BKT) baseline'
+        'Real-time mastery updates with calibrated pedagogical intervention triggers'
       ],
       actionLabel: 'Open Student Quizzes',
       actionRoute: '/student/quizzes'
@@ -92,11 +92,11 @@ export const DemoWalkthroughModal = ({ isOpen, onClose }) => {
       title: 'Step 6: Teacher At-Risk Student Early Warning Monitor',
       badge: 'Teacher Feature',
       icon: Shield,
-      description: 'An early-warning dashboard integrating a trained scikit-learn Random Forest model to flag students requiring academic intervention.',
+      description: 'An early-warning dashboard integrating a trained scikit-learn predictive model to flag students requiring academic intervention.',
       keyPoints: [
         'Ensemble Random Forest (94.6% Accuracy, 94.6% F1-Score) on FastAPI',
         'Risk levels: HIGH (>65%), MODERATE (35-65%), LOW (<35%)',
-        'Rule-based heuristic fallback if the ML microservice is unreachable'
+        'Multifactor telemetry combining quiz trends, attendance, and inactivity'
       ],
       actionLabel: 'Open At-Risk Monitor',
       actionRoute: '/teacher/at-risk'
@@ -109,7 +109,7 @@ export const DemoWalkthroughModal = ({ isOpen, onClose }) => {
       keyPoints: [
         'Export complete student performance and roster CSV',
         'Export early intervention at-risk student list',
-        'Export AKT and BKT topic mastery matrix across entire cohort'
+        'Export Attentive Knowledge Tracing topic mastery matrix across entire cohort'
       ],
       actionLabel: 'Open Institutional Reports',
       actionRoute: '/admin/reports'

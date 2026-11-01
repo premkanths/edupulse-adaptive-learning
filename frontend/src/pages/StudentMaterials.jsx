@@ -352,7 +352,7 @@ export const StudentMaterials = () => {
                       <Download className="w-3.5 h-3.5" />
                     </button>
                     <button
-                      onClick={() => navigate('/student/assistant')}
+                      onClick={() => navigate('/student/assistant?prompt=' + encodeURIComponent(`Can you explain the key concepts of "${item.title}" from our course materials?`))}
                       title="Ask Jarvis AI tutor about this material"
                       className="p-2 rounded-xl text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-gray-800 hover:bg-indigo-100 dark:hover:bg-gray-700 border border-indigo-200 dark:border-gray-700 transition cursor-pointer"
                     >
@@ -410,6 +410,15 @@ export const StudentMaterials = () => {
                     Lecture Text
                   </button>
                 </div>
+
+                <button
+                  onClick={() => navigate('/student/assistant?prompt=' + encodeURIComponent(`Can you explain the key concepts from the lecture material "${activeMaterial.title}" in simple terms with examples?`))}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+                  title="Discuss with Jarvis AI"
+                >
+                  <Bot className="w-3.5 h-3.5" />
+                  <span>Ask Jarvis</span>
+                </button>
 
                 <button
                   onClick={() => handleDownloadFile(activeMaterial)}

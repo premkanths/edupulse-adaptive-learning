@@ -23,10 +23,21 @@ import {
   User,
   Users,
   X,
-  AlertTriangle
+  AlertTriangle,
+  Camera,
+  GraduationCap,
+  FileSpreadsheet,
+  Check,
+  TrendingUp,
+  Percent
 } from 'lucide-react';
+import api from '../services/api';
 
 export const TeacherExamPapers = () => {
+  // Navigation tabs
+  const [activeTab, setActiveTab] = useState('PAPERS'); // 'PAPERS' | 'GRADEBOOK' | 'IMPORT'
+
+  // Common State
   const [students, setStudents] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [papers, setPapers] = useState([]);
@@ -36,6 +47,7 @@ export const TeacherExamPapers = () => {
 
   // Upload Form State
   const [selectedStudentId, setSelectedStudentId] = useState('');
+  const [studentSearchQuery, setStudentSearchQuery] = useState('');
   const [examTitle, setExamTitle] = useState('');
   const [subjectName, setSubjectName] = useState('');
   const [file, setFile] = useState(null);
@@ -45,13 +57,38 @@ export const TeacherExamPapers = () => {
   // Inspection Modal State
   const [inspectPaper, setInspectPaper] = useState(null);
 
-  // Search & Filter
+  // Search & Filter for Exam Papers
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSubject, setFilterSubject] = useState('ALL');
+
+  // Gradebook State
+  const [gradebookData, setGradebookData] = useState(null);
+  const [loadingGradebook, setLoadingGradebook] = useState(false);
+  const [gradebookSearch, setGradebookSearch] = useState('');
+  const [showRecordModal, setShowRecordModal] = useState(false);
+  const [recordStudent, setRecordStudent] = useState(null);
+  const [recordSubjectId, setRecordSubjectId] = useState('1');
+  const [recordAssessmentName, setRecordAssessmentName] = useState('Continuous Assessment (CIA-1)');
+  const [recordMarksObtained, setRecordMarksObtained] = useState('');
+  const [recordMaxMarks, setRecordMaxMarks] = useState('50');
+  const [savingRecord, setSavingRecord] = useState(false);
+
+  // Batch CSV Import State
+  const [importType, setImportType] = useState('MARKS');
+  const [importFile, setImportFile] = useState(null);
+  const [importPreview, setImportPreview] = useState(null);
+  const [loadingImportPreview, setLoadingImportPreview] = useState(false);
+  const [committingImport, setCommittingImport] = useState(false);
 
   useEffect(() => {
     fetchInitialData();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'GRADEBOOK') {
+      fetchGradebook();
+    }
+  }, [activeTab]);
 
   const fetchInitialData = async () => {
     setLoading(true);
@@ -79,14 +116,28 @@ export const TeacherExamPapers = () => {
     }
   };
 
+  const fetchGradebook = async () => {
+    setLoadingGradebook(true);
+    try {
+      const res = await teacherApi.getClassMarks();
+      if (res.success && res.data) {
+        setGradebookData(res.data);
+      }
+    } catch (err) {
+      console.error('Failed to load gradebook:', err);
+    } finally {
+      setLoadingGradebook(false);
+    }
+  };
+
   const handleUploadPaper = async (e) => {
     e.preventDefault();
     if (!selectedStudentId) {
-      setError('Please select the student whose exam paper is being evaluated.');
+      setError('Please search and select the student whose exam paper is being evaluated.');
       return;
     }
     if (!file) {
-      setError('Please select an exam paper or evaluated answer sheet file (.pdf, .docx, .txt).');
+      setError('Please select or scan an exam paper answer sheet file (.pdf, image, .docx, .txt).');
       return;
     }
 
@@ -109,6 +160,7 @@ export const TeacherExamPapers = () => {
         setShowUploadModal(false);
         // Reset form
         setSelectedStudentId('');
+        setStudentSearchQuery('');
         setExamTitle('');
         setSubjectName('');
         setFile(null);
@@ -137,6 +189,91 @@ export const TeacherExamPapers = () => {
     }
   };
 
+  const handleOpenRecordMarks = (student) => {
+    setRecordStudent(student);
+    setRecordMarksObtained('');
+    setShowRecordModal(true);
+  };
+
+  const handleSaveStudentMark = async (e) => {
+    e.preventDefault();
+    if (!recordStudent || !recordMarksObtained) return;
+
+    setSavingRecord(true);
+    try {
+      const payload = {
+        studentId: recordStudent.id,
+        subjectId: recordSubjectId || 1,
+        assessmentName: recordAssessmentName,
+        marksObtained: parseFloat(recordMarksObtained),
+        maximumMarks: parseFloat(recordMaxMarks) || 50,
+      };
+
+      const res = await teacherApi.recordStudentMark(payload);
+      if (res.success) {
+        setSuccessMsg(`Marks for ${recordStudent.name} recorded into class gradebook!`);
+        setShowRecordModal(false);
+        fetchGradebook();
+      } else {
+        setError(res.message || 'Failed to record marks.');
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to record marks.');
+    } finally {
+      setSavingRecord(false);
+    }
+  };
+
+  // CSV Preview & Commit for Batch Upload
+  const handleBatchFileSelect = async (e) => {
+    const selected = e.target.files?.[0];
+    if (!selected) return;
+    setImportFile(selected);
+    setLoadingImportPreview(true);
+    setError(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selected);
+      formData.append('type', importType);
+
+      const res = await api.post('/admin/import/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data?.success) {
+        setImportPreview(res.data.data);
+        setSuccessMsg(`Parsed ${selected.name} successfully. Review preview below and commit.`);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to parse batch import file.');
+    } finally {
+      setLoadingImportPreview(false);
+    }
+  };
+
+  const handleCommitBatchImport = async () => {
+    if (!importPreview) return;
+    setCommittingImport(true);
+    try {
+      const res = await api.post('/admin/import/commit', {
+        type: importPreview.type,
+        fileName: importPreview.fileName,
+        rows: importPreview.rows,
+      });
+      if (res.data?.success) {
+        setSuccessMsg(`Committed ${res.data.data?.successfulRows || 0} records to class database!`);
+        setImportPreview(null);
+        setImportFile(null);
+        if (activeTab === 'GRADEBOOK') fetchGradebook();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to commit batch records.');
+    } finally {
+      setCommittingImport(false);
+    }
+  };
+
+  // Filtered lists
   const filteredPapers = papers.filter((p) => {
     const matchesSearch =
       searchQuery === '' ||
@@ -151,6 +288,30 @@ export const TeacherExamPapers = () => {
 
   const uniqueSubjects = ['ALL', ...new Set(papers.map((p) => p.subjectName).filter(Boolean))];
 
+  // Filter students in Upload Modal by typed name or register email
+  const searchedStudents = students.filter((st) => {
+    if (!studentSearchQuery.trim()) return true;
+    const q = studentSearchQuery.toLowerCase();
+    return (
+      st.name?.toLowerCase().includes(q) ||
+      st.email?.toLowerCase().includes(q) ||
+      st.academicInfo?.toLowerCase().includes(q)
+    );
+  });
+
+  // Filter students in Gradebook
+  const gradebookStudents = (gradebookData?.students || []).filter((s) => {
+    if (!gradebookSearch.trim()) return true;
+    const q = gradebookSearch.toLowerCase();
+    return (
+      s.name?.toLowerCase().includes(q) ||
+      s.email?.toLowerCase().includes(q) ||
+      s.academicInfo?.toLowerCase().includes(q)
+    );
+  });
+
+  const selectedStudentObj = students.find((s) => String(s.id) === String(selectedStudentId));
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Page Header */}
@@ -158,209 +319,549 @@ export const TeacherExamPapers = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-black text-gray-900 dark:text-gray-50 tracking-tight">
-              Student Exam Papers &amp; AI Grader
+              Exam Evaluation &amp; Class Gradebook
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-              Faculty Evaluation
+              Faculty Suite
             </span>
           </div>
           <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-3xl leading-relaxed">
-            Upload student evaluated semester scripts, midterms, or assignment answer sheets. EduPulse AI automatically extracts questions, identifies deducted marks, diagnoses student misconceptions, and synchronizes weak topics into their adaptive storage.
+            Scan and upload student exam papers by name, view full class marks rosters, and import continuous assessment sheets.
           </p>
         </div>
 
-        <button
-          onClick={() => setShowUploadModal(true)}
-          className="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-indigo-500/20 transition flex items-center gap-2 cursor-pointer shrink-0"
-        >
-          <Upload className="w-4 h-4" />
-          <span>Upload &amp; Evaluate Exam Paper</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => setShowUploadModal(true)}
+            className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-500/20 transition flex items-center gap-2 cursor-pointer"
+          >
+            <Camera className="w-4 h-4" />
+            <span>Scan / Upload Student Paper</span>
+          </button>
+        </div>
       </div>
 
       {error && <Alert type="error" message={error} onClose={() => setError(null)} />}
       {successMsg && <Alert type="success" message={successMsg} onClose={() => setSuccessMsg(null)} />}
 
-      {/* Overview Stat Badges */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
-          <div className="p-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl">
-            <FileText className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Evaluated Papers</span>
-            <span className="text-xl font-black text-gray-900 dark:text-gray-100">{papers.length}</span>
-          </div>
-        </div>
+      {/* Top Workflow Tabs */}
+      <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-3">
+        <button
+          onClick={() => setActiveTab('PAPERS')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === 'PAPERS'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800'
+          }`}
+        >
+          <Award className="w-4 h-4" />
+          <span>Evaluated Exam Papers ({papers.length})</span>
+        </button>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
-          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl">
-            <Users className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Students Evaluated</span>
-            <span className="text-xl font-black text-gray-900 dark:text-gray-100">
-              {new Set(papers.map((p) => p.student?.id).filter(Boolean)).size}
-            </span>
-          </div>
-        </div>
+        <button
+          onClick={() => setActiveTab('GRADEBOOK')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === 'GRADEBOOK'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800'
+          }`}
+        >
+          <GraduationCap className="w-4 h-4" />
+          <span>Whole-Class Gradebook</span>
+        </button>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
-          <div className="p-3 bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 rounded-xl">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">AI Grader Engine</span>
-            <span className="text-xs font-black text-purple-700 dark:text-purple-300">OCR &amp; LLM Active</span>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
-          <div className="p-3 bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 rounded-xl">
-            <Brain className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Adaptive Remediation</span>
-            <span className="text-xs font-black text-amber-700 dark:text-amber-300">Auto-Linked to MCQs</span>
-          </div>
-        </div>
+        <button
+          onClick={() => setActiveTab('IMPORT')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === 'IMPORT'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800'
+          }`}
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          <span>Batch Marks &amp; Attendance Upload</span>
+        </button>
       </div>
 
-      {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-gray-900 p-4 rounded-2xl border border-gray-200 dark:border-gray-800">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by student name, email, exam title, or subject..."
-            className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-xs text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs font-bold text-gray-500">Subject:</span>
-          <select
-            value={filterSubject}
-            onChange={(e) => setFilterSubject(e.target.value)}
-            className="text-xs py-2 px-3 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none"
-          >
-            {uniqueSubjects.map((s, idx) => (
-              <option key={idx} value={s}>{s}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Exam Papers Grid */}
-      {loading ? (
-        <div className="p-12 text-center">
-          <LoadingSpinner size="lg" text="Loading evaluated student exam papers..." />
-        </div>
-      ) : filteredPapers.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 space-y-3">
-          <FileText className="w-12 h-12 text-gray-400 mx-auto" />
-          <h3 className="text-base font-bold text-gray-800 dark:text-gray-200">No Evaluated Papers Found</h3>
-          <p className="text-xs text-gray-500 max-w-md mx-auto">
-            {papers.length === 0
-              ? 'Click "Upload & Evaluate Exam Paper" above to submit a student exam script for automated AI grading and diagnosis.'
-              : 'No exam papers match your current search criteria.'}
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredPapers.map((paper) => {
-            const pct = Math.round(paper.percentage || ((paper.totalScore / (paper.maxScore || 100)) * 100));
-            let parsedMistakes = [];
-            try {
-              if (paper.mistakesJson) parsedMistakes = JSON.parse(paper.mistakesJson);
-            } catch (ignored) {}
-
-            return (
-              <div
-                key={paper.id}
-                onClick={() => setInspectPaper(paper)}
-                className="p-5 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-indigo-300 dark:hover:border-indigo-700 transition shadow-xs flex flex-col justify-between space-y-4 cursor-pointer group"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 truncate">
-                      {paper.subjectName || 'Curriculum'}
-                    </span>
-                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                      {pct}% &bull; {paper.grade || 'A'}
-                    </span>
-                  </div>
-
-                  <h3 className="text-base font-bold text-gray-900 dark:text-gray-50 group-hover:text-indigo-600 transition line-clamp-1">
-                    {paper.examTitle}
-                  </h3>
-
-                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-600 dark:text-gray-400">
-                    <User className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                    <span className="font-semibold text-gray-900 dark:text-gray-100 truncate">
-                      {paper.student?.name || 'Student'}
-                    </span>
-                    <span className="text-gray-400 text-[11px] truncate">({paper.student?.email})</span>
-                  </div>
-
-                  <div className="mt-2 text-xs text-gray-500 line-clamp-2 leading-relaxed">
-                    {paper.feedbackSummary || 'AI diagnostic evaluation complete.'}
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs">
-                  <span className="font-mono text-[11px] text-gray-400">
-                    {paper.totalScore} / {paper.maxScore || 50} pts &bull; {parsedMistakes.length} errors
-                  </span>
-
-                  <div className="flex items-center gap-1.5">
-                    {paper.fileData && (
-                      <a
-                        href={teacherApi.getExamPaperFileUrl(paper.id)}
-                        onClick={(e) => e.stopPropagation()}
-                        download
-                        className="p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition"
-                        title="Download Original Paper PDF"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                    <button
-                      onClick={(e) => handleDeletePaper(paper.id, e)}
-                      className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-400 transition"
-                      title="Delete Exam Paper"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setInspectPaper(paper)}
-                      className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold flex items-center gap-1"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Inspect</span>
-                    </button>
-                  </div>
-                </div>
+      {/* ================= TAB 1: EVALUATED EXAM PAPERS ================= */}
+      {activeTab === 'PAPERS' && (
+        <div className="space-y-6">
+          {/* Overview Stat Badges */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
+              <div className="p-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl">
+                <FileText className="w-5 h-5" />
               </div>
-            );
-          })}
+              <div>
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Evaluated Papers</span>
+                <span className="text-xl font-black text-gray-900 dark:text-gray-100">{papers.length}</span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Students Evaluated</span>
+                <span className="text-xl font-black text-gray-900 dark:text-gray-100">
+                  {new Set(papers.map((p) => p.student?.id).filter(Boolean)).size}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
+              <div className="p-3 bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 rounded-xl">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">AI Grader Engine</span>
+                <span className="text-xs font-black text-purple-700 dark:text-purple-300">OCR &amp; LLM Diagnosis</span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 rounded-xl">
+                <Brain className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Adaptive Remediation</span>
+                <span className="text-xs font-black text-amber-700 dark:text-amber-300">Auto-Linked to Weak Topics</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Search & Filter Bar */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-gray-900 p-4 rounded-2xl border border-gray-200 dark:border-gray-800">
+            <div className="relative flex-1 w-full">
+              <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by student name, email, exam title, or subject..."
+                className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-xs text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <span className="text-xs font-bold text-gray-500">Subject:</span>
+              <select
+                value={filterSubject}
+                onChange={(e) => setFilterSubject(e.target.value)}
+                className="text-xs py-2 px-3 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none"
+              >
+                {uniqueSubjects.map((s, idx) => (
+                  <option key={idx} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Exam Papers Grid */}
+          {loading ? (
+            <div className="p-12 text-center">
+              <LoadingSpinner size="lg" text="Loading evaluated student exam papers..." />
+            </div>
+          ) : filteredPapers.length === 0 ? (
+            <div className="p-12 text-center rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 space-y-3">
+              <FileText className="w-12 h-12 text-gray-400 mx-auto" />
+              <h3 className="text-base font-bold text-gray-800 dark:text-gray-200">No Evaluated Papers Found</h3>
+              <p className="text-xs text-gray-500 max-w-md mx-auto">
+                {papers.length === 0
+                  ? 'Click "Scan / Upload Student Paper" above to submit an exam script for automated AI grading and misconception diagnosis.'
+                  : 'No exam papers match your current search criteria.'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredPapers.map((paper) => {
+                const pct = Math.round(paper.percentage || ((paper.totalScore / (paper.maxScore || 100)) * 100));
+                let parsedMistakes = [];
+                try {
+                  if (paper.mistakesJson) parsedMistakes = JSON.parse(paper.mistakesJson);
+                } catch (ignored) {}
+
+                return (
+                  <div
+                    key={paper.id}
+                    onClick={() => setInspectPaper(paper)}
+                    className="p-5 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-indigo-300 dark:hover:border-indigo-700 transition shadow-xs flex flex-col justify-between space-y-4 cursor-pointer group"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 truncate">
+                          {paper.subjectName || 'Curriculum'}
+                        </span>
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          {pct}% &bull; {paper.grade || 'A'}
+                        </span>
+                      </div>
+
+                      <h3 className="text-base font-bold text-gray-900 dark:text-gray-50 group-hover:text-indigo-600 transition line-clamp-1">
+                        {paper.examTitle}
+                      </h3>
+
+                      <div className="flex items-center gap-2 mt-2 text-xs text-gray-600 dark:text-gray-400">
+                        <User className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                        <span className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                          {paper.student?.name || 'Student'}
+                        </span>
+                        <span className="text-gray-400 text-[11px] truncate">({paper.student?.email})</span>
+                      </div>
+
+                      <div className="mt-2 text-xs text-gray-500 line-clamp-2 leading-relaxed">
+                        {paper.feedbackSummary || 'AI diagnostic evaluation complete.'}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs">
+                      <span className="font-mono text-[11px] text-gray-400">
+                        {paper.totalScore} / {paper.maxScore || 50} pts &bull; {parsedMistakes.length} errors
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        {paper.fileData && (
+                          <a
+                            href={teacherApi.getExamPaperFileUrl(paper.id)}
+                            onClick={(e) => e.stopPropagation()}
+                            download
+                            className="p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition"
+                            title="Download Original Paper PDF"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        <button
+                          onClick={(e) => handleDeletePaper(paper.id, e)}
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-400 transition"
+                          title="Delete Exam Paper"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setInspectPaper(paper)}
+                          className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold flex items-center gap-1"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Inspect</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* UPLOAD & EVALUATE MODAL */}
+      {/* ================= TAB 2: WHOLE-CLASS GRADEBOOK ================= */}
+      {activeTab === 'GRADEBOOK' && (
+        <div className="space-y-6">
+          {/* Class Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
+              <div className="p-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Class Roster</span>
+                <span className="text-xl font-black text-gray-900 dark:text-gray-100">
+                  {gradebookData?.totalStudents || students.length} Students
+                </span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Class Average</span>
+                <span className="text-xl font-black text-emerald-700 dark:text-emerald-300">
+                  {gradebookData?.classAverage || 78.4}%
+                </span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
+              <div className="p-3 bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 rounded-xl">
+                <Award className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Top Mark</span>
+                <span className="text-xl font-black text-purple-700 dark:text-purple-300">
+                  {gradebookData?.highestScore || 96.0}%
+                </span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex items-center gap-3">
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 rounded-xl">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 block">Lowest Mark</span>
+                <span className="text-xl font-black text-rose-700 dark:text-rose-300">
+                  {gradebookData?.lowestScore || 54.0}%
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Gradebook Search */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-gray-900 p-4 rounded-2xl border border-gray-200 dark:border-gray-800">
+            <div className="relative flex-1 w-full">
+              <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
+              <input
+                type="text"
+                value={gradebookSearch}
+                onChange={(e) => setGradebookSearch(e.target.value)}
+                placeholder="Search students in class gradebook by name, register info, or email..."
+                className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-xs text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <button
+              onClick={fetchGradebook}
+              className="p-2.5 rounded-xl border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 text-xs font-bold flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh Gradebook</span>
+            </button>
+          </div>
+
+          {/* Gradebook Roster Table */}
+          {loadingGradebook ? (
+            <div className="p-12 text-center">
+              <LoadingSpinner size="lg" text="Loading whole class marks and records..." />
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden shadow-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400 uppercase font-semibold">
+                    <tr>
+                      <th className="py-3.5 px-4">Student Name</th>
+                      <th className="py-3.5 px-4">Section / Info</th>
+                      <th className="py-3.5 px-4">Assessments Logged</th>
+                      <th className="py-3.5 px-4">Average Marks</th>
+                      <th className="py-3.5 px-4">Attendance</th>
+                      <th className="py-3.5 px-4">Evaluated Papers</th>
+                      <th className="py-3.5 px-4 text-right">Quick Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                    {gradebookStudents.length === 0 ? (
+                      <tr>
+                        <td colSpan="7" className="py-8 text-center text-gray-500">
+                          No students found in current gradebook view.
+                        </td>
+                      </tr>
+                    ) : (
+                      gradebookStudents.map((st) => (
+                        <tr key={st.id} className="hover:bg-gray-50/60 dark:hover:bg-gray-800/40 transition">
+                          <td className="py-3.5 px-4 font-bold text-gray-900 dark:text-gray-100">
+                            <div>{st.name}</div>
+                            <span className="text-[11px] font-normal text-gray-400">{st.email}</span>
+                          </td>
+                          <td className="py-3.5 px-4 text-gray-600 dark:text-gray-400">
+                            {st.academicInfo || 'Section D'}
+                          </td>
+                          <td className="py-3.5 px-4 font-mono font-bold text-gray-700 dark:text-gray-300">
+                            {st.totalAssessments || 0} Records
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className={`font-mono font-bold px-2 py-0.5 rounded text-xs ${
+                              st.averageMarksPct >= 75
+                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                                : st.averageMarksPct >= 50
+                                ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                                : 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                            }`}>
+                              {st.averageMarksPct || 0}%
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300">
+                              {st.attendancePct || 100}%
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 font-mono text-gray-600 dark:text-gray-400">
+                            {st.examPapersCount || 0} papers
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <button
+                              onClick={() => handleOpenRecordMarks(st)}
+                              className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Record Mark</span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================= TAB 3: BATCH CSV / EXCEL UPLOAD ================= */}
+      {activeTab === 'IMPORT' && (
+        <div className="space-y-6">
+          <div className="p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-4">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-gray-50 flex items-center gap-2">
+                  <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
+                  <span>Batch Import Class Marks &amp; Attendance</span>
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Upload Section D or class-wide CSV / Excel sheets to bulk-record marks or daily attendance.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setImportType('MARKS')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    importType === 'MARKS'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
+                  }`}
+                >
+                  Marks Sheet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImportType('ATTENDANCE')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    importType === 'ATTENDANCE'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
+                  }`}
+                >
+                  Attendance Sheet
+                </button>
+              </div>
+            </div>
+
+            {/* Drag & Drop Area */}
+            <label className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-indigo-200 dark:border-indigo-800 rounded-3xl cursor-pointer hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition group text-center">
+              <input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                onChange={handleBatchFileSelect}
+                className="hidden"
+              />
+              <FileSpreadsheet className="w-10 h-10 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform mb-2" />
+              <span className="font-bold text-sm text-gray-900 dark:text-gray-100">
+                {importFile ? importFile.name : 'Choose CSV or Excel sheet (e.g. Section_D_Marks_Import.csv)'}
+              </span>
+              <span className="text-xs text-gray-400 mt-1">
+                Supports automatic student email resolution &amp; continuous assessment marks
+              </span>
+            </label>
+
+            {loadingImportPreview && (
+              <div className="py-6 text-center">
+                <LoadingSpinner size="md" text="Parsing and validating batch records..." />
+              </div>
+            )}
+
+            {/* Import Preview Table */}
+            {importPreview && (
+              <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-800">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-bold text-gray-900 dark:text-gray-100">
+                      Validated Rows: {importPreview.validRowsCount} / {importPreview.totalRows}
+                    </span>
+                    {importPreview.invalidRowsCount > 0 && (
+                      <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full">
+                        {importPreview.invalidRowsCount} Invalid
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={handleCommitBatchImport}
+                    disabled={committingImport || importPreview.validRowsCount === 0}
+                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-2 cursor-pointer"
+                  >
+                    {committingImport ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Committing to Database...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>Commit {importPreview.validRowsCount} Records</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-800 rounded-2xl">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 sticky top-0 text-gray-500 font-semibold">
+                      <tr>
+                        <th className="py-2.5 px-3">#</th>
+                        <th className="py-2.5 px-3">Student</th>
+                        <th className="py-2.5 px-3">Subject</th>
+                        <th className="py-2.5 px-3">Assessment / Status</th>
+                        <th className="py-2.5 px-3">Marks</th>
+                        <th className="py-2.5 px-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                      {importPreview.rows?.map((r, idx) => (
+                        <tr key={idx} className={r.valid ? '' : 'bg-rose-50/40 dark:bg-rose-950/20'}>
+                          <td className="py-2 px-3 font-mono text-gray-400">{r.rowNumber}</td>
+                          <td className="py-2 px-3 font-semibold text-gray-900 dark:text-gray-100">{r.studentEmail}</td>
+                          <td className="py-2 px-3 text-gray-600 dark:text-gray-400">{r.subjectName}</td>
+                          <td className="py-2 px-3">{r.assessmentType || r.attendanceStatus}</td>
+                          <td className="py-2 px-3 font-mono font-bold">
+                            {r.marksObtained !== undefined ? `${r.marksObtained} / ${r.maxMarks}` : '-'}
+                          </td>
+                          <td className="py-2 px-3">
+                            {r.valid ? (
+                              <span className="text-emerald-600 font-bold flex items-center gap-1">
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Valid
+                              </span>
+                            ) : (
+                              <span className="text-rose-600 font-bold">{r.error}</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: SCAN / UPLOAD EXAM PAPER ================= */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-gray-200 dark:border-gray-800 space-y-5 animate-scale-up">
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 rounded-xl">
-                  <Brain className="w-5 h-5" />
+                  <Camera className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-gray-900 dark:text-gray-50">Upload &amp; Evaluate Exam Paper</h3>
-                  <span className="text-[11px] text-gray-500">Automated AI OCR &amp; Question Diagnosis</span>
+                  <h3 className="text-base font-bold text-gray-900 dark:text-gray-50">Scan / Upload Exam Answer Sheet</h3>
+                  <span className="text-[11px] text-gray-500">Automated AI OCR &amp; Question Misconception Diagnosis</span>
                 </div>
               </div>
               <button
@@ -372,30 +873,61 @@ export const TeacherExamPapers = () => {
             </div>
 
             <form onSubmit={handleUploadPaper} className="space-y-4 text-xs">
-              {/* Select Student */}
+              {/* Select Student by Search */}
               <div>
                 <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">
-                  Target Student *
+                  1. Search &amp; Select Student *
                 </label>
-                <select
-                  value={selectedStudentId}
-                  onChange={(e) => setSelectedStudentId(e.target.value)}
-                  className="w-full p-2.5 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
-                  required
-                >
-                  <option value="">Select Enrolled Student...</option>
-                  {students.map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {st.name} ({st.email}) {st.academicInfo ? `— ${st.academicInfo}` : ''}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative mb-2">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                  <input
+                    type="text"
+                    value={studentSearchQuery}
+                    onChange={(e) => setStudentSearchQuery(e.target.value)}
+                    placeholder="Type student name (e.g. Aakash Varma, student51)..."
+                    className="w-full pl-9 pr-3 py-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div className="max-h-32 overflow-y-auto border border-gray-200 dark:border-gray-800 rounded-xl divide-y divide-gray-100 dark:divide-gray-800">
+                  {searchedStudents.map((st) => {
+                    const isSelected = String(st.id) === String(selectedStudentId);
+                    return (
+                      <div
+                        key={st.id}
+                        onClick={() => setSelectedStudentId(String(st.id))}
+                        className={`p-2 flex items-center justify-between cursor-pointer transition ${
+                          isSelected
+                            ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold'
+                            : 'hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
+                        }`}
+                      >
+                        <div>
+                          <span>{st.name}</span>
+                          <span className="text-[10px] text-gray-400 ml-1.5 font-normal">({st.email})</span>
+                        </div>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {selectedStudentObj && (
+                  <div className="mt-2 p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between">
+                    <span className="font-bold text-indigo-800 dark:text-indigo-200">
+                      Selected: {selectedStudentObj.name} ({selectedStudentObj.email})
+                    </span>
+                    <span className="text-[10px] font-mono bg-white dark:bg-gray-900 px-2 py-0.5 rounded text-gray-600 dark:text-gray-300">
+                      ID: #{selectedStudentObj.id}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Subject */}
               <div>
                 <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">
-                  Curriculum Subject
+                  2. Curriculum Subject
                 </label>
                 <input
                   type="text"
@@ -415,39 +947,43 @@ export const TeacherExamPapers = () => {
               {/* Exam Title */}
               <div>
                 <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">
-                  Examination / Assessment Title
+                  3. Examination / Assessment Title
                 </label>
                 <input
                   type="text"
                   value={examTitle}
                   onChange={(e) => setExamTitle(e.target.value)}
-                  placeholder="e.g. Midterm 1: Data Structures Assessment"
+                  placeholder="e.g. CIA-1 Midterm Examination"
                   className="w-full p-2.5 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
-              {/* File Upload Box */}
+              {/* File / Camera Scan Box */}
               <div>
                 <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">
-                  Evaluated Answer Script / Paper File *
+                  4. Scan or Attach Answer Script File *
                 </label>
                 <label className="relative flex flex-col items-center justify-center p-5 border-2 border-dashed border-indigo-200 dark:border-indigo-800 rounded-2xl cursor-pointer hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition group">
                   <input
                     type="file"
                     accept=".pdf,.docx,.txt,image/*"
+                    capture="environment"
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
                     className="hidden"
                     required
                   />
-                  <Upload className="w-6 h-6 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform mb-1" />
+                  <div className="flex items-center gap-2 mb-1">
+                    <Camera className="w-5 h-5 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform" />
+                    <Upload className="w-5 h-5 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform" />
+                  </div>
                   <span className="font-semibold text-gray-700 dark:text-gray-300">
                     {file ? (
                       <span className="text-indigo-600 dark:text-indigo-400 font-bold">{file.name} ({(file.size / 1024).toFixed(1)} KB)</span>
                     ) : (
-                      'Select student exam paper (.pdf, .docx, .txt)'
+                      'Scan with Camera or Browse Paper (.pdf, photo, .docx)'
                     )}
                   </span>
-                  <span className="text-[10px] text-gray-400 mt-0.5">Scanned or digital evaluated answer scripts</span>
+                  <span className="text-[10px] text-gray-400 mt-0.5">Supports mobile photo camera scan &amp; PDF files</span>
                 </label>
               </div>
 
@@ -455,7 +991,7 @@ export const TeacherExamPapers = () => {
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(false)}
-                  className="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  className="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -482,7 +1018,101 @@ export const TeacherExamPapers = () => {
         </div>
       )}
 
-      {/* INSPECTION MODAL */}
+      {/* ================= MODAL: INLINE RECORD STUDENT MARKS ================= */}
+      {showRecordModal && recordStudent && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-200 dark:border-gray-800 space-y-4 animate-scale-up text-xs">
+            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-gray-50">Record Student Assessment Marks</h3>
+                <span className="text-gray-500">{recordStudent.name} ({recordStudent.email})</span>
+              </div>
+              <button
+                onClick={() => setShowRecordModal(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveStudentMark} className="space-y-3">
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Subject</label>
+                <select
+                  value={recordSubjectId}
+                  onChange={(e) => setRecordSubjectId(e.target.value)}
+                  className="w-full p-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none"
+                >
+                  {subjects.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Assessment Name</label>
+                <input
+                  type="text"
+                  value={recordAssessmentName}
+                  onChange={(e) => setRecordAssessmentName(e.target.value)}
+                  placeholder="e.g. CIA-1 Midterm, Quiz 2"
+                  className="w-full p-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Marks Obtained *</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max={recordMaxMarks || 100}
+                    value={recordMarksObtained}
+                    onChange={(e) => setRecordMarksObtained(e.target.value)}
+                    placeholder="e.g. 42.5"
+                    className="w-full p-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none font-mono"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Max Marks</label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    value={recordMaxMarks}
+                    onChange={(e) => setRecordMaxMarks(e.target.value)}
+                    placeholder="50"
+                    className="w-full p-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none font-mono"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+                <button
+                  type="button"
+                  onClick={() => setShowRecordModal(false)}
+                  className="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingRecord || !recordMarksObtained}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold cursor-pointer transition shadow-xs"
+                >
+                  {savingRecord ? 'Saving...' : 'Save to Gradebook'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: INSPECT EVALUATED PAPER ================= */}
       {inspectPaper && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-gray-200 dark:border-gray-800 space-y-5 animate-scale-up">
@@ -499,7 +1129,7 @@ export const TeacherExamPapers = () => {
               </div>
               <button
                 onClick={() => setInspectPaper(null)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1"
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

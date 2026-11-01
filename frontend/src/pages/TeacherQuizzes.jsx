@@ -90,23 +90,53 @@ export const TeacherQuizzes = () => {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-50">Quizzes & Assessment Orchestration</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Create, assign, publish quizzes, or generate question sets with AI.
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-black text-gray-900 dark:text-gray-50 tracking-tight">Assessments &amp; Quiz Orchestration</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+              Faculty Hub
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Manage quizzes, maintain question banks, and generate curriculum-grounded quizzes with Gemini AI.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Link
-            to="/teacher/quizzes/ai-generate"
-            className="py-2.5 px-4 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-800/80 transition-colors flex items-center gap-1.5 shadow-sm"
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition flex items-center gap-1.5 shadow-sm cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> AI Quiz Generator
-          </Link>
+            <Plus className="w-4 h-4" /> Create Custom Quiz
+          </button>
         </div>
+      </div>
+
+      {/* Top Assessment Suite Tabs */}
+      <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-800 pb-3">
+        <Link
+          to="/teacher/quizzes"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm"
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>All Quizzes &amp; Assignments ({quizzes.length})</span>
+        </Link>
+        <Link
+          to="/teacher/questions"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800 transition"
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>Question Bank</span>
+        </Link>
+        <Link
+          to="/teacher/quizzes/ai-generate"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800 transition"
+        >
+          <Sparkles className="w-4 h-4 text-indigo-500" />
+          <span>AI Quiz Generator</span>
+        </Link>
       </div>
 
       {error && <Alert type="error" message={error} />}
