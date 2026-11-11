@@ -62,7 +62,7 @@ export const TeacherExamPapers = () => {
 
   // Search & Filter for Exam Papers
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterSubject, setFilterSubject] = useState('ALL');
+  const [filterSubject, setFilterSubject] = useState('Data Structures & Algorithms');
 
   // Gradebook State
   const [gradebookData, setGradebookData] = useState(null);
@@ -442,15 +442,14 @@ export const TeacherExamPapers = () => {
             </div>
           </div>
 
-          {/* 6 Semester Subject Tabs for Exam Evaluation */}
+          {/* Semester Subject Tabs for Exam Evaluation */}
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
             {[
               'Data Structures & Algorithms',
               'Database Management Systems',
               'Computer Networks',
               'Operating Systems',
-              'Software Engineering & System Design',
-              'ALL'
+              'Software Engineering & System Design'
             ].map((subName) => {
               const isSelected = activeSubjectTab === subName;
               const count = subName === 'ALL'

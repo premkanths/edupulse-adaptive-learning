@@ -22,7 +22,7 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 export const CourseMaterials = () => {
   const [materials, setMaterials] = useState([]);
   const [subjects, setSubjects] = useState([]);
-  const [selectedSubjectId, setSelectedSubjectId] = useState('ALL');
+  const [selectedSubjectId, setSelectedSubjectId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [notification, setNotification] = useState(null);
@@ -67,8 +67,8 @@ export const CourseMaterials = () => {
       if (subRes.data?.success) {
         const subs = subRes.data.data || [];
         setSubjects(subs);
-        if (subs.length > 0 && selectedSubjectId === 'ALL') {
-          // Keep ALL as initial or default to first subject
+        if (subs.length > 0) {
+          setSelectedSubjectId((prev) => (prev && subs.some((s) => String(s.id) === String(prev)) ? prev : subs[0].id));
         }
       }
     } catch (err) {
@@ -124,7 +124,7 @@ export const CourseMaterials = () => {
 
   const handleUpload = async (e) => {
     e.preventDefault();
-    const effectiveSubjectId = selectedSubjectId !== 'ALL' ? selectedSubjectId : subjects[0]?.id;
+    const effectiveSubjectId = selectedSubjectId || subjects[0]?.id;
 
     if (!effectiveSubjectId) {
       setNotification({ type: 'error', message: 'Please select a subject to upload notes.' });
@@ -182,11 +182,11 @@ export const CourseMaterials = () => {
 
   // Filter materials based on selected subject tab
   const filteredMaterials = materials.filter((m) => {
-    if (selectedSubjectId === 'ALL') return true;
+    if (!selectedSubjectId) return true;
     return String(m.subject?.id) === String(selectedSubjectId);
   });
 
-  const activeSubjectName = subjects.find((s) => String(s.id) === String(selectedSubjectId))?.name || 'All Subjects';
+  const activeSubjectName = subjects.find((s) => String(s.id) === String(selectedSubjectId))?.name || subjects[0]?.name || 'Course Subject';
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -232,19 +232,8 @@ export const CourseMaterials = () => {
         </div>
       )}
 
-      {/* 6 Semester Subject Tabs */}
+      {/* Semester Subject Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
-        <button
-          onClick={() => setSelectedSubjectId('ALL')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer shadow-xs ${
-            selectedSubjectId === 'ALL'
-              ? 'bg-indigo-600 text-white'
-              : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50'
-          }`}
-        >
-          All Subjects ({materials.length})
-        </button>
-
         {subjects.map((sub) => {
           const count = materials.filter((m) => String(m.subject?.id) === String(sub.id)).length;
           const isSelected = String(selectedSubjectId) === String(sub.id);
