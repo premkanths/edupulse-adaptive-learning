@@ -62,6 +62,31 @@ export const TeacherQuizzes = () => {
     }
   };
 
+  const handleCreateQuiz = async (e) => {
+    e.preventDefault();
+    if (!title.trim() || !subjectId) return;
+
+    setSaving(true);
+    try {
+      const res = await teacherApi.createQuiz({
+        title: title.trim(),
+        subjectId: Number(subjectId),
+        timeLimitMinutes: Number(timeLimitMinutes) || 20,
+        questionIds: []
+      });
+      if (res.success) {
+        alert('Custom quiz created as draft! You can now publish and assign it to classes.');
+        setShowCreateModal(false);
+        setTitle('');
+        loadData();
+      }
+    } catch (err) {
+      alert(err.message || 'Error creating quiz');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleOpenAssign = (quiz) => {
     setSelectedQuiz(quiz);
     setShowAssignModal(true);
@@ -198,6 +223,84 @@ export const TeacherQuizzes = () => {
           </div>
         ))}
       </div>
+
+      {/* Create Custom Quiz Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="bg-white/95 dark:bg-gray-900 backdrop-blur-xl rounded-3xl p-6 max-w-md w-full border border-gray-200 dark:border-gray-800 shadow-2xl space-y-4 animate-scale-up">
+            <h2 className="text-lg font-bold text-gray-900 dark:text-gray-50 flex items-center gap-2">
+              <Plus className="w-5 h-5 text-indigo-600" />
+              <span>Create Custom Quiz</span>
+            </h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Create a custom quiz draft. You can assign it to cohorts once published.
+            </p>
+
+            <form onSubmit={handleCreateQuiz} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                  Quiz Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Unit 2 Quiz: Trees & Graphs"
+                  className="w-full py-2 px-3 border border-gray-200 dark:border-gray-800 rounded-xl bg-gray-50 dark:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                  Target Curriculum Subject
+                </label>
+                <select
+                  value={subjectId}
+                  onChange={(e) => setSubjectId(e.target.value)}
+                  required
+                  className="w-full py-2 px-3 border border-gray-200 dark:border-gray-800 rounded-xl bg-gray-50 dark:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  {subjects.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                  Time Limit (Minutes)
+                </label>
+                <input
+                  type="number"
+                  min="5"
+                  max="180"
+                  value={timeLimitMinutes}
+                  onChange={(e) => setTimeLimitMinutes(e.target.value)}
+                  className="w-full py-2 px-3 border border-gray-200 dark:border-gray-800 rounded-xl bg-gray-50 dark:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800/80 rounded-xl font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || !title.trim()}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold rounded-xl transition-colors shadow-sm cursor-pointer"
+                >
+                  {saving ? 'Creating...' : 'Create Quiz Draft'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Assign Modal */}
       {showAssignModal && selectedQuiz && (

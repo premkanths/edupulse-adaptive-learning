@@ -57,6 +57,9 @@ export const TeacherExamPapers = () => {
   // Inspection Modal State
   const [inspectPaper, setInspectPaper] = useState(null);
 
+  // Subject Navigation for Paper Evaluation
+  const [activeSubjectTab, setActiveSubjectTab] = useState('Data Structures & Algorithms');
+
   // Search & Filter for Exam Papers
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSubject, setFilterSubject] = useState('ALL');
@@ -128,6 +131,14 @@ export const TeacherExamPapers = () => {
     } finally {
       setLoadingGradebook(false);
     }
+  };
+
+  const handleOpenUploadForStudent = (student, subName) => {
+    setSelectedStudentId(String(student.id));
+    setStudentSearchQuery(student.name);
+    setSubjectName(subName || activeSubjectTab);
+    setExamTitle(`Continuous Assessment (CIA-1) - ${subName || activeSubjectTab}`);
+    setShowUploadModal(true);
   };
 
   const handleUploadPaper = async (e) => {
@@ -431,34 +442,149 @@ export const TeacherExamPapers = () => {
             </div>
           </div>
 
-          {/* Search & Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-gray-900 p-4 rounded-2xl border border-gray-200 dark:border-gray-800">
-            <div className="relative flex-1 w-full">
-              <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by student name, email, exam title, or subject..."
-                className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-xs text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
-              />
+          {/* 6 Semester Subject Tabs for Exam Evaluation */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+            {[
+              'Data Structures & Algorithms',
+              'Database Management Systems',
+              'Computer Networks',
+              'Operating Systems',
+              'Software Engineering & System Design',
+              'ALL'
+            ].map((subName) => {
+              const isSelected = activeSubjectTab === subName;
+              const count = subName === 'ALL'
+                ? papers.length
+                : papers.filter((p) => (p.subjectName || '').toLowerCase().includes(subName.toLowerCase().split(' ')[0])).length;
+
+              return (
+                <button
+                  key={subName}
+                  onClick={() => {
+                    setActiveSubjectTab(subName);
+                    setFilterSubject(subName);
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer shadow-xs flex items-center gap-1.5 ${
+                    isSelected
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50'
+                  }`}
+                >
+                  <span>{subName === 'ALL' ? 'All Subjects' : subName}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                      isSelected ? 'bg-indigo-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Classroom Student Roster for Selected Subject */}
+          <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-gray-800 p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-4">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-gray-50 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-indigo-600" />
+                  <span>Classroom Student Evaluation Roster: {activeSubjectTab === 'ALL' ? 'All Subjects' : activeSubjectTab}</span>
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  Click "+ Upload &amp; AI Scan Paper" to submit and evaluate any student's written test with AI.
+                </p>
+              </div>
+
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search student in roster..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-xs text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs font-bold text-gray-500">Subject:</span>
-              <select
-                value={filterSubject}
-                onChange={(e) => setFilterSubject(e.target.value)}
-                className="text-xs py-2 px-3 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-gray-100 outline-none"
-              >
-                {uniqueSubjects.map((s, idx) => (
-                  <option key={idx} value={s}>{s}</option>
-                ))}
-              </select>
+            <div className="divide-y divide-gray-100 dark:divide-gray-800">
+              {students
+                .filter((st) => {
+                  if (!searchQuery.trim()) return true;
+                  const q = searchQuery.toLowerCase();
+                  return st.name?.toLowerCase().includes(q) || st.email?.toLowerCase().includes(q);
+                })
+                .slice(0, 15)
+                .map((student) => {
+                  // Find if this student has an evaluated paper in this subject
+                  const evaluatedPaper = papers.find((p) => {
+                    const matchesStudent = String(p.student?.id) === String(student.id) || p.student?.email === student.email;
+                    const matchesSubject = activeSubjectTab === 'ALL' || (p.subjectName || '').toLowerCase().includes(activeSubjectTab.toLowerCase().split(' ')[0]);
+                    return matchesStudent && matchesSubject;
+                  });
+
+                  return (
+                    <div
+                      key={student.id}
+                      className="py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/50 dark:hover:bg-gray-800/40 rounded-xl px-2 transition"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-black text-xs flex items-center justify-center shrink-0">
+                          {student.name?.charAt(0)}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-bold text-gray-900 dark:text-gray-100 truncate">
+                            {student.name}
+                          </h4>
+                          <span className="text-[11px] text-gray-400 truncate block">
+                            {student.email} &bull; {student.academicInfo || 'CS Year 4'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                        {evaluatedPaper ? (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              Evaluated: {evaluatedPaper.totalScore} / {evaluatedPaper.maxScore || 50} pts ({Math.round(evaluatedPaper.percentage || ((evaluatedPaper.totalScore / (evaluatedPaper.maxScore || 50)) * 100))}%)
+                            </span>
+                            <button
+                              onClick={() => setInspectPaper(evaluatedPaper)}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 transition cursor-pointer flex items-center gap-1 shadow-xs"
+                              title="Inspect question-by-question mistake breakdown and paper"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View Diagnosis</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-gray-400 italic px-2 py-1">
+                            Pending Evaluation
+                          </span>
+                        )}
+
+                        <button
+                          onClick={() => handleOpenUploadForStudent(student, activeSubjectTab !== 'ALL' ? activeSubjectTab : 'Data Structures & Algorithms')}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                          title="Scan and upload answer script for this student"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>+ Upload &amp; AI Scan Paper</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           </div>
 
           {/* Exam Papers Grid */}
+          <div className="space-y-4">
+            <h3 className="text-base font-bold text-gray-900 dark:text-gray-50 flex items-center gap-2">
+              <Award className="w-4 h-4 text-indigo-600" />
+              <span>Evaluated Papers Showcase ({filteredPapers.length})</span>
+            </h3>
           {loading ? (
             <div className="p-12 text-center">
               <LoadingSpinner size="lg" text="Loading evaluated student exam papers..." />
@@ -554,6 +680,7 @@ export const TeacherExamPapers = () => {
             </div>
           )}
         </div>
+      </div>
       )}
 
       {/* ================= TAB 2: WHOLE-CLASS GRADEBOOK ================= */}

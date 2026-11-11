@@ -172,6 +172,7 @@ export const AiQuizGenerator = () => {
                 <option value={5}>5 Questions (Standard Diagnostic)</option>
                 <option value={10}>10 Questions (Mid-Term Review)</option>
                 <option value={15}>15 Questions (Comprehensive)</option>
+                <option value={20}>20 Questions (Full Unit Assessment)</option>
               </select>
             </div>
 
