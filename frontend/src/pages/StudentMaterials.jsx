@@ -293,13 +293,12 @@ export const StudentMaterials = () => {
                 }`}
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                      {item.subject?.name || 'General Course'}
+                      {item.subject?.name || 'Course Subject'}
                     </span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md border bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800 flex items-center gap-1">
-                      <FileText className="w-3 h-3" />
-                      PDF Document
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md border bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 flex items-center gap-1">
+                      {item.moduleName || (item.topic?.name ? `Module: ${item.topic.name}` : 'Curriculum Module')}
                     </span>
                   </div>
 
@@ -308,19 +307,8 @@ export const StudentMaterials = () => {
                       {item.title}
                     </h3>
                     <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mt-1">
-                      {item.description || 'Comprehensive lecture notes and study material uploaded by faculty.'}
+                      {item.description || 'Comprehensive lecture notes and study material for this topic.'}
                     </p>
-                  </div>
-
-                  {/* Clean PDF Document Information Snapshot */}
-                  <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200/80 dark:border-gray-700/60 flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-300 font-medium">
-                      <User className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>{item.teacher?.name || 'Faculty Professor'}</span>
-                    </span>
-                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-                      Official Lecture PDF
-                    </span>
                   </div>
                 </div>
 

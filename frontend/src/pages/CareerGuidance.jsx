@@ -27,7 +27,6 @@ export const CareerGuidance = () => {
   const [examPapers, setExamPapers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedSemesterPlan, setSelectedSemesterPlan] = useState('SEM_5');
   const [expandedWeakConcept, setExpandedWeakConcept] = useState(null);
   const [expandedRecId, setExpandedRecId] = useState(null);
   const navigate = useNavigate();
@@ -81,34 +80,15 @@ export const CareerGuidance = () => {
     });
   });
 
-  const semesterPlans = {
-    SEM_5: {
-      name: 'Semester 5 — Current 6 Months Plan (Advanced DSA & Database Systems)',
-      duration: 'Month 1 to Month 6 (24 Weeks)',
-      milestones: [
-        { month: 'Month 1', focus: 'Linear Data Structures & Relational SQL', status: 'COMPLETED', target: 'Arrays, Linked Lists, Basic Queries' },
-        { month: 'Month 2', focus: 'Non-Linear Trees & Database Normalization', status: 'IN_PROGRESS', target: 'Binary Trees, BST, B-Trees, 1NF to BCNF' },
-        { month: 'Month 3', focus: 'Graph Algorithms & Transactions', status: 'UPCOMING', target: 'BFS, DFS, Dijkstra, ACID Properties, Concurrency' },
-        { month: 'Month 4', focus: 'Indexing & Dynamic Programming', status: 'UPCOMING', target: 'B+ Tree Indexing, Memoization, DP Patterns' },
-        { month: 'Month 5', focus: 'Comprehensive Mocks & Technical Placement', status: 'UPCOMING', target: 'Company-specific MCQs, Coding Rounds, System Design' },
-        { month: 'Month 6', focus: 'University Semester Examinations & Viva', status: 'UPCOMING', target: 'End-term evaluation, final portfolio submission' }
-      ]
-    },
-    SEM_6: {
-      name: 'Semester 6 — Upcoming 6 Months Plan (Operating Systems, Networks & Cloud)',
-      duration: 'Upcoming Semester (24 Weeks)',
-      milestones: [
-        { month: 'Month 1', focus: 'Processes, Threads & CPU Scheduling', status: 'UPCOMING', target: 'Process control blocks, scheduling algorithms' },
-        { month: 'Month 2', focus: 'Memory Management & Virtual Memory', status: 'UPCOMING', target: 'Paging, TLB, Page replacement algorithms' },
-        { month: 'Month 3', focus: 'Computer Networks: OSI & TCP/IP Stack', status: 'UPCOMING', target: 'Subnetting, routing algorithms, transport layer' },
-        { month: 'Month 4', focus: 'Application Protocols & Web Infrastructure', status: 'UPCOMING', target: 'HTTP/3, DNS, Load balancers, microservices' },
-        { month: 'Month 5', focus: 'Distributed Systems & Cloud Computing', status: 'UPCOMING', target: 'Docker, Kubernetes, AWS/GCP essentials' },
-        { month: 'Month 6', focus: 'Capstone Project Evaluation & Placement Drive', status: 'UPCOMING', target: 'Full-stack industry project defense' }
-      ]
-    }
-  };
-
-  const activePlan = semesterPlans[selectedSemesterPlan] || semesterPlans.SEM_5;
+  // Current Semester Academic Roadmap Milestones (Semester 5 Curriculum)
+  const currentSemesterMilestones = [
+    { month: 'Month 1', focus: 'Linear Data Structures & Relational SQL', status: 'COMPLETED', target: 'Arrays, Linked Lists, Basic Queries, Schema Design' },
+    { month: 'Month 2', focus: 'Non-Linear Trees & Database Normalization', status: 'IN_PROGRESS', target: 'Binary Trees, BST, B-Trees, 1NF to BCNF Forms' },
+    { month: 'Month 3', focus: 'Graph Algorithms & ACID Transactions', status: 'UPCOMING', target: 'BFS, DFS, Dijkstra, Concurrency Control, Lock Protocols' },
+    { month: 'Month 4', focus: 'B+ Tree Indexing & Dynamic Programming', status: 'UPCOMING', target: 'Secondary Indexes, Memoization, DP Optimization' },
+    { month: 'Month 5', focus: 'Comprehensive Mocks & Technical Placement', status: 'UPCOMING', target: 'Technical MCQs, System Problem Solving, Mock Vivas' },
+    { month: 'Month 6', focus: 'University End-Semester Examinations', status: 'UPCOMING', target: 'Final semester exams, project submission & portfolio defense' }
+  ];
 
   if (loading) {
     return <LoadingSpinner size="lg" text="Loading your career roadmap and guidance..." />;
@@ -119,7 +99,7 @@ export const CareerGuidance = () => {
   }
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto animate-fade-in">
+    <div className="space-y-8 max-w-7xl mx-auto animate-fade-in pb-12">
       {/* 1. PAGE HEADER */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-6">
         <div>
@@ -130,10 +110,10 @@ export const CareerGuidance = () => {
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-gray-50 tracking-tight">
-            Semester Roadmap &amp; Career Guidance
+            Career Guidance &amp; Semester Plan
           </h1>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-3xl leading-relaxed">
-            Your structured 6-month semester learning roadmap, diagnosed concepts requiring revision, and targeted practice to prepare you for college exams and industry hiring.
+            Prioritized concept remediation from exam papers, core revision topics, and your semester milestones.
           </p>
         </div>
 
@@ -146,91 +126,7 @@ export const CareerGuidance = () => {
         </Link>
       </div>
 
-      {/* 2. SEMESTER ROADMAP (6 MONTHS PLAN) */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">
-                Semester Roadmap (6 Months Plan)
-              </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Track syllabus progression month-by-month and maintain steady exam readiness
-              </p>
-            </div>
-          </div>
-
-          {/* Semester Selector Dropdown */}
-          <div className="relative min-w-[280px]">
-            <select
-              value={selectedSemesterPlan}
-              onChange={(e) => setSelectedSemesterPlan(e.target.value)}
-              className="w-full appearance-none px-4 py-2.5 rounded-xl text-xs font-bold bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer pr-10"
-            >
-              <option value="SEM_5">Semester 5 (Current: DSA &amp; DBMS 6-Month Plan)</option>
-              <option value="SEM_6">Semester 6 (Upcoming: OS, Networks &amp; Cloud)</option>
-            </select>
-            <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-3 pointer-events-none" />
-          </div>
-        </div>
-
-        {/* 6 Months Roadmap Timeline Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {activePlan.milestones.map((m, idx) => {
-            const isCompleted = m.status === 'COMPLETED';
-            const isInProgress = m.status === 'IN_PROGRESS';
-
-            return (
-              <div
-                key={idx}
-                className={`p-4 rounded-2xl border transition-all flex flex-col justify-between space-y-3 ${
-                  isInProgress
-                    ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-300 dark:border-indigo-800 ring-2 ring-indigo-500/20'
-                    : isCompleted
-                    ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40'
-                    : 'bg-gray-50/50 dark:bg-gray-800/40 border-gray-200 dark:border-gray-800'
-                }`}
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-black font-mono text-gray-500 dark:text-gray-400">
-                      {m.month}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                        isInProgress
-                          ? 'bg-indigo-600 text-white'
-                          : isCompleted
-                          ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
-                      }`}
-                    >
-                      {isInProgress ? 'Active Phase' : isCompleted ? 'Completed' : 'Upcoming'}
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50 leading-snug">
-                    {m.focus}
-                  </h3>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {m.target}
-                  </p>
-                </div>
-
-                <div className="pt-2 border-t border-gray-100 dark:border-gray-800 text-[11px] font-medium text-gray-500 dark:text-gray-400 flex items-center justify-between">
-                  <span>Target Milestones</span>
-                  <span className="text-indigo-600 dark:text-indigo-400 font-bold">Week {idx * 4 + 1}–{idx * 4 + 4}</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. WEAK CONCEPTS IDENTIFIED THROUGH QUIZZES AND EXAM PAPERS */}
+      {/* 2. WEAK CONCEPTS IDENTIFIED THROUGH QUIZZES AND EXAM PAPERS (COMES FIRST) */}
       <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-4">
           <div className="flex items-center gap-3">
@@ -296,10 +192,10 @@ export const CareerGuidance = () => {
                   {isExpanded && (
                     <div className="text-xs text-gray-600 dark:text-gray-300 space-y-1.5 p-3 rounded-xl bg-white dark:bg-gray-900 border border-rose-100 dark:border-rose-900/40 animate-fade-in">
                       <p className="text-[11px] leading-relaxed text-gray-700 dark:text-gray-300">
-                        <strong className="text-rose-600 dark:text-rose-400">Misconception:</strong> {item.diagnosis}
+                        <strong className="text-rose-600 dark:text-rose-400">Where You Got Stuck:</strong> {item.diagnosis}
                       </p>
                       <p className="text-[11px] leading-relaxed text-emerald-700 dark:text-emerald-400">
-                        <strong className="text-emerald-800 dark:text-emerald-300">Remedy:</strong> {item.action}
+                        <strong className="text-emerald-800 dark:text-emerald-300">How to Fix It:</strong> {item.action}
                       </p>
                     </div>
                   )}
@@ -327,7 +223,7 @@ export const CareerGuidance = () => {
                         className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1"
                       >
                         <span>Practise</span>
-                        <ArrowRight className="w-3 h-3" />
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </div>
@@ -346,7 +242,7 @@ export const CareerGuidance = () => {
         )}
       </div>
 
-      {/* 4. SIMPLIFIED CORE COURSE TOPICS FOR REVISION */}
+      {/* 3. CORE COURSE TOPICS FOR REVISION (COMES SECOND) */}
       <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-5">
         <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-4">
           <div className="flex items-center gap-3">
@@ -358,7 +254,7 @@ export const CareerGuidance = () => {
                 Core Course Topics for Revision
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Checklist prioritized by difficulty and prerequisite impact
+                Prioritized checklist of key concepts requiring review to build robust exam readiness
               </p>
             </div>
           </div>
@@ -398,7 +294,7 @@ export const CareerGuidance = () => {
                     className="text-[11px] font-semibold text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 flex items-center gap-1 cursor-pointer"
                   >
                     <span>{isRecOpen ? 'Hide' : 'Details'}</span>
-                    {isRecOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    {isRecOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </button>
                 </div>
 
@@ -415,8 +311,83 @@ export const CareerGuidance = () => {
                     className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition"
                   >
                     <span>Practice</span>
-                    <ArrowRight className="w-3 h-3" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 4. CURRENT SEMESTER ACADEMIC ROADMAP (COMES AT THE BOTTOM / LAST) */}
+      <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">
+                Current Semester Academic Roadmap
+              </h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Track your syllabus progression month-by-month through your active semester
+              </p>
+            </div>
+          </div>
+
+          <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 self-start sm:self-auto">
+            Semester 5 · 24-Week Term
+          </span>
+        </div>
+
+        {/* 6 Months Roadmap Timeline Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {currentSemesterMilestones.map((m, idx) => {
+            const isCompleted = m.status === 'COMPLETED';
+            const isInProgress = m.status === 'IN_PROGRESS';
+
+            return (
+              <div
+                key={idx}
+                className={`p-4 rounded-2xl border transition-all flex flex-col justify-between space-y-3 ${
+                  isInProgress
+                    ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-300 dark:border-indigo-800 ring-2 ring-indigo-500/20'
+                    : isCompleted
+                    ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40'
+                    : 'bg-gray-50/50 dark:bg-gray-800/40 border-gray-200 dark:border-gray-800'
+                }`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black font-mono text-gray-500 dark:text-gray-400">
+                      {m.month}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                        isInProgress
+                          ? 'bg-indigo-600 text-white'
+                          : isCompleted
+                          ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+                      }`}
+                    >
+                      {isInProgress ? 'Active Phase' : isCompleted ? 'Completed' : 'Upcoming'}
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50 leading-snug">
+                    {m.focus}
+                  </h3>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                    {m.target}
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-gray-100 dark:border-gray-800 text-[11px] font-medium text-gray-500 dark:text-gray-400 flex items-center justify-between">
+                  <span>Target Milestones</span>
+                  <span className="text-indigo-600 dark:text-indigo-400 font-bold">Week {idx * 4 + 1}–{idx * 4 + 4}</span>
                 </div>
               </div>
             );

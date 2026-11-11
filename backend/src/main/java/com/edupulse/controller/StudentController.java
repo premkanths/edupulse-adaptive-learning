@@ -355,9 +355,10 @@ public class StudentController {
     }
 
     @GetMapping("/exam-papers/{id}/download")
-    @Operation(summary = "Download evaluated exam paper PDF/document uploaded by faculty")
+    @Operation(summary = "Download or stream evaluated exam paper PDF/document uploaded by faculty")
     public ResponseEntity<byte[]> downloadExamPaper(
             @PathVariable Long id,
+            @RequestParam(value = "inline", defaultValue = "false") boolean inline,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         ExamPaperAnalysis paper = examPaperAnalysisService.getAnalysisById(id);
         if (!paper.getStudent().getId().equals(userPrincipal.getId())) {
@@ -375,8 +376,9 @@ public class StudentController {
         else if (fileName.toLowerCase().endsWith(".png")) mediaType = MediaType.IMAGE_PNG;
         else if (fileName.toLowerCase().endsWith(".jpg") || fileName.toLowerCase().endsWith(".jpeg")) mediaType = MediaType.IMAGE_JPEG;
 
+        String disposition = inline ? "inline" : "attachment";
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename=\"" + fileName + "\"")
                 .contentType(mediaType)
                 .body(data);
     }

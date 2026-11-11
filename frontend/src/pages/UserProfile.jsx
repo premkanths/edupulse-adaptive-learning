@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { User, Mail, Shield, BookOpen, Building, Globe, Github, Linkedin, Lock, CheckCircle, AlertCircle, Save, RefreshCw, KeyRound, Bell } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { User, Mail, Shield, BookOpen, Building, Globe, Github, Linkedin, Lock, CheckCircle, AlertCircle, Save, RefreshCw, KeyRound, Bell, UploadCloud, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { Card, CardHeader } from '../components/ui/Card';
@@ -14,6 +14,23 @@ export const UserProfile = () => {
   const [changingPassword, setChangingPassword] = useState(false);
   const [notification, setNotification] = useState(null);
   const [passwordNotification, setPasswordNotification] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        setNotification({ type: 'error', message: 'Photo size should be less than 5MB.' });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (uploadEvent) => {
+        setAvatarUrl(uploadEvent.target.result);
+        setNotification({ type: 'success', message: 'Photo ready! Click "Save Changes" to apply.' });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
 // Form states
   const [name, setName] = useState('');
@@ -202,22 +219,39 @@ export const UserProfile = () => {
               </div>
 
               <p className="text-xs text-gray-600 dark:text-gray-400">
-                Choose a preset avatar or paste a custom image URL below:
+                Choose a preset avatar or upload your own photo:
               </p>
 
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
                 {defaultAvatars.map((url, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => setAvatarUrl(url)}
-                    className={`w-8 h-8 rounded-lg overflow-hidden border-2 transition-all ${
+                    className={`w-8 h-8 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
                       avatarUrl === url ? 'border-indigo-600 scale-110' : 'border-transparent hover:opacity-80'
                     }`}
                   >
                     <img src={url} alt={`avatar-${i}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
+
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 text-indigo-600 dark:text-indigo-400 shadow-xs cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Upload Photo</span>
+                </button>
               </div>
             </div>
           </div>
@@ -287,18 +321,7 @@ export const UserProfile = () => {
               </div>
             </div>
 
-            <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-                Custom Avatar Image URL
-              </label>
-              <input
-                type="url"
-                value={avatarUrl}
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                placeholder="https:/example.com/photo.jpg"
-                className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-sm text-gray-900 dark:text-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-              />
-            </div>
+
 
             <div className="md:col-span-2">
               <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">

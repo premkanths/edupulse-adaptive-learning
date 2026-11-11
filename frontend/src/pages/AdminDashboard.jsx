@@ -274,15 +274,15 @@ export const AdminDashboard = () => {
 
       {/* Quick Action Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Link to="/admin/classes" className="block">
+        <Link to="/admin/users" className="block">
           <Card hover={true} className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
-                <Layers className="w-5 h-5" />
+                <Users className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">Class Cohorts &amp; Rosters</h4>
-                <p className="text-xs text-gray-600 dark:text-gray-400">Enroll students &amp; assign faculty</p>
+                <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">User Directory &amp; Roles</h4>
+                <p className="text-xs text-gray-600 dark:text-gray-400">Oversee students, faculty &amp; staff</p>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-gray-400" />
@@ -296,23 +296,23 @@ export const AdminDashboard = () => {
                 <FileText className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">Institutional CSV Exports</h4>
-                <p className="text-xs text-gray-600 dark:text-gray-400">1-click audit &amp; at-risk rosters</p>
+                <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">Institutional CSV Reports</h4>
+                <p className="text-xs text-gray-600 dark:text-gray-400">1-click academic &amp; at-risk rosters</p>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-gray-400" />
           </Card>
         </Link>
 
-        <Link to="/admin/audit-logs" className="block">
+        <Link to="/admin/settings" className="block">
           <Card hover={true} className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
-                <History className="w-5 h-5" />
+              <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400">
+                <Settings className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">Security Audit Trail</h4>
-                <p className="text-xs text-gray-600 dark:text-gray-400">Immutable ledger of admin actions</p>
+                <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">Platform Settings</h4>
+                <p className="text-xs text-gray-600 dark:text-gray-400">AI calibration &amp; system parameters</p>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-gray-400" />

@@ -18,6 +18,7 @@ import {
   X
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE } from '../api/client';
 
 export const StudentResultMarks = () => {
   const [data, setData] = useState(null);
@@ -28,10 +29,44 @@ export const StudentResultMarks = () => {
   const [examAnalyses, setExamAnalyses] = useState([]);
   const [expandedPaperId, setExpandedPaperId] = useState(null);
   const [previewPdfPaper, setPreviewPdfPaper] = useState(null);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState(null);
+  const [loadingPdf, setLoadingPdf] = useState(false);
   const [showContinuousAssessments, setShowContinuousAssessments] = useState(false);
   const [expandedMistakeKey, setExpandedMistakeKey] = useState(null);
 
   const navigate = useNavigate();
+
+  const handleOpenPaper = async (paper) => {
+    setPreviewPdfPaper(paper);
+    if (pdfBlobUrl) {
+      URL.revokeObjectURL(pdfBlobUrl);
+      setPdfBlobUrl(null);
+    }
+    setLoadingPdf(true);
+    try {
+      const token = localStorage.getItem('edupulse_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE}/student/exam-papers/${paper.id}/download?inline=true`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        setPdfBlobUrl(url);
+      }
+    } catch (err) {
+      console.error('Failed to stream exam paper PDF:', err);
+    } finally {
+      setLoadingPdf(false);
+    }
+  };
+
+  const handleClosePaper = () => {
+    if (pdfBlobUrl) {
+      URL.revokeObjectURL(pdfBlobUrl);
+      setPdfBlobUrl(null);
+    }
+    setPreviewPdfPaper(null);
+  };
 
   useEffect(() => {
     fetchMarksAndAnalyses();
@@ -265,7 +300,7 @@ export const StudentResultMarks = () => {
                         <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
                           <button
                             type="button"
-                            onClick={() => setPreviewPdfPaper(paper)}
+                            onClick={() => handleOpenPaper(paper)}
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -505,7 +540,7 @@ export const StudentResultMarks = () => {
                 )}
                 <button
                   type="button"
-                  onClick={() => setPreviewPdfPaper(null)}
+                  onClick={handleClosePaper}
                   className="p-2 rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
@@ -516,11 +551,33 @@ export const StudentResultMarks = () => {
             {/* Modal Body */}
             <div className="p-4 sm:p-6 flex-1 overflow-y-auto space-y-4">
               <div className="w-full min-h-[55vh] flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-950 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-                <iframe
-                  src={studentApi.getExamPaperFileUrl(previewPdfPaper.id)}
-                  title={previewPdfPaper.examTitle}
-                  className="w-full h-[65vh] border-0 rounded-2xl"
-                />
+                {loadingPdf ? (
+                  <div className="py-20">
+                    <LoadingSpinner size="md" text="Loading marked exam script..." />
+                  </div>
+                ) : pdfBlobUrl ? (
+                  <iframe
+                    src={pdfBlobUrl}
+                    title={previewPdfPaper.examTitle}
+                    className="w-full h-[65vh] border-0 rounded-2xl"
+                  />
+                ) : (
+                  <div className="p-8 text-center space-y-3 max-w-lg mx-auto">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+                      <FileText className="w-6 h-6" />
+                    </div>
+                    <h4 className="text-base font-bold text-gray-900 dark:text-gray-50">
+                      Evaluated Answer Script — {previewPdfPaper.examTitle}
+                    </h4>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Score: <strong>{previewPdfPaper.totalScore} / {previewPdfPaper.maxScore || 50} pts</strong> ({previewPdfPaper.grade || 'A'})
+                    </p>
+                    <div className="text-left text-xs p-4 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 space-y-2">
+                      <div className="font-semibold text-gray-700 dark:text-gray-300">Evaluator Rubric Summary:</div>
+                      <p className="text-gray-600 dark:text-gray-400">{previewPdfPaper.feedbackSummary || 'All answers reviewed by faculty.'}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/40 text-xs text-gray-700 dark:text-gray-300">
@@ -533,7 +590,7 @@ export const StudentResultMarks = () => {
               <span className="text-xs text-gray-500">Official Evaluated Examination Sheet</span>
               <button
                 type="button"
-                onClick={() => setPreviewPdfPaper(null)}
+                onClick={handleClosePaper}
                 className="px-4 py-2 rounded-xl bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 text-xs font-bold text-gray-800 dark:text-gray-200 transition cursor-pointer"
               >
                 Close Viewer

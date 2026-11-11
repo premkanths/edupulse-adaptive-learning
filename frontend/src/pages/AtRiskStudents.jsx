@@ -200,54 +200,6 @@ export const AtRiskStudents = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Top Automated Schedule Status Banner */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-linear-to-r from-indigo-900 via-indigo-950 to-purple-950 text-white shadow-md border border-indigo-800/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="p-3 bg-white/10 rounded-2xl shrink-0 backdrop-blur-xs">
-            <Clock className="w-5 h-5 text-indigo-300 animate-pulse" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-black tracking-wider uppercase text-indigo-300">
-                Scheduled Student Dispatch Engine
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                Active Auto-Cron
-              </span>
-            </div>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-white mt-0.5">
-              Weekly Academic Summaries Auto-Dispatch Every Monday at 6:00 AM
-            </h2>
-            <p className="text-xs text-indigo-200/80 mt-0.5">
-              Includes attendance, mastery trajectories, weak concept alerts, and direct links to assigned tests.
-            </p>
-          </div>
-        </div>
-
-        {/* Live Classroom Demonstration Buttons */}
-        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-          <button
-            onClick={() => setPreviewModal({ isOpen: true, type: 'WEEKLY', student: currentPreviewStudent })}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition flex items-center gap-1.5 cursor-pointer backdrop-blur-xs shadow-xs"
-            title="Inspect the exact email layout before sending"
-          >
-            <Eye className="w-3.5 h-3.5 text-indigo-300" />
-            <span>Preview Email Template</span>
-          </button>
-
-          <button
-            onClick={handleForceSendAllWeeklySummaries}
-            disabled={batchSendingWeekly}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
-            title="Demonstrate immediate delivery in the classroom right now"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>{batchSendingWeekly ? 'Dispatching to All...' : 'Force Send Weekly Summary to All Students'}</span>
-          </button>
-        </div>
-      </div>
-
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-5">
         <div>
@@ -264,26 +216,50 @@ export const AtRiskStudents = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            onClick={fetchAtRiskStudents}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-gray-200 dark:border-gray-800 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-
-          {highRiskCount > 0 && (
+        <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
-              onClick={handleSendBatchHighRisk}
-              disabled={batchSendingRisk}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm transition disabled:opacity-50 cursor-pointer"
-              title="Send urgent intervention alert to all students with critical attendance or performance"
+              onClick={fetchAtRiskStudents}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 dark:border-gray-800 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer"
             >
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{batchSendingRisk ? 'Dispatching Notices...' : `Send Urgent Alert to All ${highRiskCount} High Risk Students`}</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
             </button>
-          )}
+
+            {highRiskCount > 0 && (
+              <button
+                onClick={handleSendBatchHighRisk}
+                disabled={batchSendingRisk}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm transition disabled:opacity-50 cursor-pointer"
+                title="Send urgent intervention alert to all students with critical attendance or performance"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>{batchSendingRisk ? 'Dispatching...' : `Send Urgent Alert to All ${highRiskCount} High-Risk Students`}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Compact box placed directly below "Send Urgent Alert" */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setPreviewModal({ isOpen: true, type: 'WEEKLY', student: currentPreviewStudent })}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-750 transition flex items-center gap-1 cursor-pointer"
+              title="Inspect email layout before sending"
+            >
+              <Eye className="w-3.5 h-3.5 text-indigo-500" />
+              <span>Preview Email</span>
+            </button>
+
+            <button
+              onClick={handleForceSendAllWeeklySummaries}
+              disabled={batchSendingWeekly}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition disabled:opacity-50 cursor-pointer"
+              title="Demonstrate immediate delivery in the classroom right now"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>{batchSendingWeekly ? 'Dispatching...' : 'Force Send Weekly Summary to All Students'}</span>
+            </button>
+          </div>
         </div>
       </div>
 

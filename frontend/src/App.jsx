@@ -361,6 +361,14 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/student/external-profiles"
+                element={
+                  <ProtectedRoute allowedRoles={['STUDENT']}>
+                    <Layout><ConnectedAccounts /></Layout>
+                  </ProtectedRoute>
+                }
+              />
 
               {/* === Teacher Routes === */}
               <Route

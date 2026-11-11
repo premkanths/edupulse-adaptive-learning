@@ -171,9 +171,9 @@ export const ConnectedAccounts = () => {
     <div className="space-y-8 max-w-5xl mx-auto">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-50 tracking-tight">Connected Coding Portfolios</h1>
+        <h1 className="text-2xl font-black text-gray-900 dark:text-gray-50 tracking-tight">Non-Academic Learning &amp; Coding Portfolios</h1>
         <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-          Link your GitHub, LeetCode, and HackerRank profiles to showcase extracurricular coding rigor alongside your academic telemetry.
+          Showcase extracurricular coding rigor, GitHub repositories, and algorithmic problem-solving milestones alongside your academic curriculum.
         </p>
       </div>
 

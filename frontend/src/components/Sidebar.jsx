@@ -36,8 +36,6 @@ export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {
         return [
           { name: 'System Overview', path: '/admin/dashboard', icon: LayoutDashboard },
           { name: 'User Directory', path: '/admin/users', icon: Users },
-          { name: 'Class Cohorts', path: '/admin/classes', icon: Layers },
-          { name: 'Academic Records Import', path: '/admin/import', icon: UploadCloud },
           { name: 'Institutional Reports', path: '/admin/reports', icon: FileText },
           { name: 'Platform Settings', path: '/admin/settings', icon: Settings },
           { name: 'Security Audit Logs', path: '/admin/audit-logs', icon: History },
@@ -63,6 +61,7 @@ export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {
           { name: 'Exam Results', path: '/student/results', icon: GraduationCap },
           { name: 'Student Analytics', path: '/student/performance', icon: TrendingUp },
           { name: 'Jarvis AI', path: '/student/assistant', icon: Bot },
+          { name: 'Non-Academic & Portfolios', path: '/student/external-profiles', icon: Code2 },
         ];
     }
   };
