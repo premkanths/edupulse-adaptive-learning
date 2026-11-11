@@ -282,6 +282,33 @@ export const TeacherExamPapers = () => {
     }
   };
 
+  const handleDownloadSampleCsv = (type) => {
+    let content = '';
+    let filename = '';
+    if (type === 'MARKS') {
+      content = 'studentEmail,subjectName,assessmentType,marksObtained,maxMarks\n' +
+        'student51@edupulse.edu,Data Structures & Algorithms,CIA-1 Midterm,44.5,50\n' +
+        'student52@edupulse.edu,Data Structures & Algorithms,CIA-1 Midterm,38.0,50\n' +
+        'student53@edupulse.edu,Data Structures & Algorithms,CIA-1 Midterm,48.5,50\n';
+      filename = 'Section_D_Sample_Marks.csv';
+    } else {
+      content = 'studentEmail,date,attendanceStatus\n' +
+        'student51@edupulse.edu,2026-11-10,PRESENT\n' +
+        'student52@edupulse.edu,2026-11-10,PRESENT\n' +
+        'student53@edupulse.edu,2026-11-10,ABSENT\n';
+      filename = 'Section_D_Sample_Attendance.csv';
+    }
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   // Filtered lists
   const filteredPapers = papers.filter((p) => {
     const matchesSearch =
@@ -450,9 +477,7 @@ export const TeacherExamPapers = () => {
               'Software Engineering & System Design'
             ].map((subName) => {
               const isSelected = activeSubjectTab === subName;
-              const count = subName === 'ALL'
-                ? papers.length
-                : papers.filter((p) => (p.subjectName || '').toLowerCase().includes(subName.toLowerCase().split(' ')[0])).length;
+              const count = papers.filter((p) => (p.subjectName || '').toLowerCase().includes(subName.toLowerCase().split(' ')[0])).length;
 
               return (
                 <button
@@ -467,7 +492,7 @@ export const TeacherExamPapers = () => {
                       : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50'
                   }`}
                 >
-                  <span>{subName === 'ALL' ? 'All Subjects' : subName}</span>
+                  <span>{subName}</span>
                   <span
                     className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
                       isSelected ? 'bg-indigo-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'
@@ -486,7 +511,7 @@ export const TeacherExamPapers = () => {
               <div>
                 <h3 className="text-base font-bold text-gray-900 dark:text-gray-50 flex items-center gap-2">
                   <Users className="w-5 h-5 text-indigo-600" />
-                  <span>Classroom Student Evaluation Roster: {activeSubjectTab === 'ALL' ? 'All Subjects' : activeSubjectTab}</span>
+                  <span>Classroom Student Evaluation Roster: {activeSubjectTab}</span>
                 </h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Click "+ Upload &amp; AI Scan Paper" to submit and evaluate any student's written test with AI.
@@ -871,6 +896,15 @@ export const TeacherExamPapers = () => {
                   }`}
                 >
                   Attendance Sheet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadSampleCsv(importType)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-indigo-600 dark:text-indigo-400 transition flex items-center gap-1.5 shadow-xs"
+                  title="Download pre-formatted CSV template"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Sample {importType === 'MARKS' ? 'Marks' : 'Attendance'} CSV</span>
                 </button>
               </div>
             </div>

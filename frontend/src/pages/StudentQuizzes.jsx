@@ -271,7 +271,7 @@ export const StudentQuizzes = () => {
       </div>
 
       {/* 2. SINGLE HORIZONTAL LINE & COMPLETED QUIZ ATTEMPT HISTORY SECTION */}
-      <div className="pt-6 border-t border-gray-200 dark:border-gray-800 space-y-6">
+      <div className="pt-6 border-t border-gray-200 dark:border-gray-800 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
@@ -279,10 +279,10 @@ export const StudentQuizzes = () => {
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900 dark:text-gray-50">
-                Quiz Attempt History
+                Evaluated Quiz Attempt History
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Inspect your submitted tests, review answers, and inspect question-by-question scoring breakdowns
+                Click any evaluated attempt line below to open the complete question-by-question review &amp; AI score diagnosis
               </p>
             </div>
           </div>
@@ -298,49 +298,76 @@ export const StudentQuizzes = () => {
             <p>Take your first practice quiz above to see your diagnostic attempt summaries here.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {historyAttempts.map((att, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs flex flex-col justify-between space-y-3 hover:border-indigo-300 dark:hover:border-indigo-700 transition"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono text-gray-400 flex items-center gap-1">
-                      <Calendar className="w-3 h-3" /> {att.date || 'Recent Attempt'}
-                    </span>
-                    <span className="text-xs font-black font-mono px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                      Score: {att.score}%
-                    </span>
+          <div className="space-y-2.5">
+            {historyAttempts.map((att) => {
+              const scorePct = Math.round(att.score || 0);
+              const isPassing = scorePct >= 60;
+
+              return (
+                <div
+                  key={att.id}
+                  onClick={() => navigate(`/student/attempts/${att.id}/review`)}
+                  className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-indigo-400 dark:hover:border-indigo-600 shadow-xs hover:shadow-sm transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
+                >
+                  {/* Left: Checkmark + Title + Subject + Date */}
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        isPassing
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">
+                          {att.title}
+                        </h3>
+                        {att.subjectName && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
+                            {att.subjectName}
+                          </span>
+                        )}
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          Evaluated &amp; Recorded
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-2">
+                        <span>Attempted: {att.date || 'Recently'}</span>
+                        <span>&bull;</span>
+                        <span className="truncate">{att.feedback}</span>
+                      </p>
+                    </div>
                   </div>
 
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50">
-                    {att.title}
-                  </h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
-                    {att.feedback || 'Attempt evaluated and recorded in Knowledge Tracing profile.'}
-                  </p>
-                </div>
+                  {/* Right: Score + Open Action */}
+                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <div className="text-right">
+                      <span className="text-[10px] uppercase font-bold text-gray-400 block">Score</span>
+                      <span
+                        className={`text-sm font-black font-mono px-2.5 py-0.5 rounded-lg border ${
+                          scorePct >= 75
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                            : scorePct >= 50
+                            ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                        }`}
+                      >
+                        {scorePct}%
+                      </span>
+                    </div>
 
-                <div className="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                    {att.status || 'SUBMITTED'}
-                  </span>
-
-                  <button
-                    onClick={() => {
-                      // Navigate to the submitted quiz result/summary review
-                      navigate(`/student/attempts/${att.id}/review`);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-indigo-50 dark:bg-gray-800 dark:hover:bg-indigo-950/60 text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-300 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold transition cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>Inspect Summary</span>
-                    <ArrowRight className="w-3 h-3 ml-0.5" />
-                  </button>
+                    <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold group-hover:bg-indigo-600 group-hover:text-white transition">
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Inspect Review</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

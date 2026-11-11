@@ -139,14 +139,15 @@ public class DashboardService {
             ));
         }
 
-        // 5. Real Recent Quizzes (Top 4)
+        // 5. Real Recent Quizzes (Completed Attempts History)
         List<Map<String, Object>> recentList = new ArrayList<>();
         DateTimeFormatter dtf = DateTimeFormatter.ofPattern("MMM d, yyyy");
-        for (int i = 0; i < Math.min(4, completedAttempts.size()); i++) {
+        for (int i = 0; i < Math.min(15, completedAttempts.size()); i++) {
             Attempt a = completedAttempts.get(i);
             Map<String, Object> qMap = new HashMap<>();
             qMap.put("id", a.getId());
             qMap.put("title", a.getQuiz() != null ? a.getQuiz().getTitle() : "Practice Quiz");
+            qMap.put("subjectName", a.getQuiz() != null && a.getQuiz().getSubject() != null ? a.getQuiz().getSubject().getName() : "Computer Science");
             qMap.put("score", a.getScore() != null ? a.getScore() : 0.0);
             qMap.put("status", a.getStatus().name());
             qMap.put("date", a.getSubmittedAt() != null ? a.getSubmittedAt().format(dtf) : "Recently");

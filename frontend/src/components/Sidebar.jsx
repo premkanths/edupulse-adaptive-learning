@@ -55,12 +55,12 @@ export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {
         return [
           { name: 'My Learning Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
           { name: "Today's Plan", path: '/student/today-plan', icon: Lightbulb },
-          { name: 'Career Guidance', path: '/student/career-guidance', icon: Compass },
-          { name: 'Courses & Lecture Notes', path: '/student/materials', icon: FileText },
-          { name: 'Practice & Quizzes', path: '/student/quizzes', icon: HelpCircle },
+          { name: 'Assigned Quizzes & Tests', path: '/student/quizzes', icon: HelpCircle },
+          { name: 'Courses & Lecture Materials', path: '/student/materials', icon: FileText },
+          { name: 'Career Guidance & Semester Plan', path: '/student/career-guidance', icon: Compass },
           { name: 'Exam Results & Paper Review', path: '/student/results', icon: GraduationCap },
+          { name: 'Student Analytics & Growth', path: '/student/performance', icon: TrendingUp },
           { name: 'Jarvis AI Study Assistant', path: '/student/assistant', icon: Bot },
-          { name: 'Performance & Growth', path: '/student/performance', icon: TrendingUp },
         ];
     }
   };
