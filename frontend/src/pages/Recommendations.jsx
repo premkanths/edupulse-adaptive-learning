@@ -18,7 +18,9 @@ import {
   Briefcase,
   GraduationCap,
   RotateCw,
-  Compass
+  Compass,
+  Calendar,
+  ChevronDown
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -28,6 +30,34 @@ export const Recommendations = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [selectedSemesterPlan, setSelectedSemesterPlan] = useState('SEM_5');
+
+  const semesterPlans = {
+    SEM_5: {
+      name: 'Semester 5 — Current 6 Months Plan (Advanced DSA & Database Systems)',
+      duration: 'Month 1 to Month 6 (24 Weeks)',
+      milestones: [
+        { month: 'Month 1', focus: 'Linear Data Structures & Relational SQL', status: 'COMPLETED', target: 'Arrays, Linked Lists, Basic Queries' },
+        { month: 'Month 2', focus: 'Non-Linear Trees & Database Normalization', status: 'IN_PROGRESS', target: 'Binary Trees, BST, B-Trees, 1NF to BCNF' },
+        { month: 'Month 3', focus: 'Graph Algorithms & Transactions', status: 'UPCOMING', target: 'BFS, DFS, Dijkstra, ACID Properties, Concurrency' },
+        { month: 'Month 4', focus: 'Indexing & Dynamic Programming', status: 'UPCOMING', target: 'B+ Tree Indexing, Memoization, DP Patterns' },
+        { month: 'Month 5', focus: 'Comprehensive Mocks & Technical Placement', status: 'UPCOMING', target: 'Company-specific MCQs, Coding Rounds, System Design' },
+        { month: 'Month 6', focus: 'University Semester Examinations & Viva', status: 'UPCOMING', target: 'End-term evaluation, final portfolio submission' }
+      ]
+    },
+    SEM_6: {
+      name: 'Semester 6 — Upcoming 6 Months Plan (Operating Systems, Networks & Cloud)',
+      duration: 'Upcoming Semester (24 Weeks)',
+      milestones: [
+        { month: 'Month 1', focus: 'Processes, Threads & CPU Scheduling', status: 'UPCOMING', target: 'Process control blocks, scheduling algorithms' },
+        { month: 'Month 2', focus: 'Memory Management & Virtual Memory', status: 'UPCOMING', target: 'Paging, TLB, Page replacement algorithms' },
+        { month: 'Month 3', focus: 'Computer Networks: OSI & TCP/IP Stack', status: 'UPCOMING', target: 'Subnetting, routing algorithms, transport layer' },
+        { month: 'Month 4', focus: 'Application Protocols & Web Infrastructure', status: 'UPCOMING', target: 'HTTP/3, DNS, Load balancers, microservices' },
+        { month: 'Month 5', focus: 'Distributed Systems & Cloud Computing', status: 'UPCOMING', target: 'Docker, Kubernetes, AWS/GCP essentials' },
+        { month: 'Month 6', focus: 'Capstone Project Evaluation & Placement Drive', status: 'UPCOMING', target: 'Full-stack industry project defense' }
+      ]
+    }
+  };
 
   const fetchPlanData = async () => {
     try {
@@ -236,6 +266,88 @@ export const Recommendations = () => {
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
+        </div>
+      </div>
+
+      {/* 2.5 SECTION: THIS SEMESTER PLAN (6-MONTH ACADEMIC MILESTONES) */}
+      <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">
+                This Semester Plan (6-Month Academic Milestones)
+              </h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Select your academic roadmap to view monthly syllabus goals and milestones
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <select
+                value={selectedSemesterPlan}
+                onChange={(e) => setSelectedSemesterPlan(e.target.value)}
+                className="appearance-none py-2 pl-3 pr-8 rounded-xl text-xs font-bold bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="SEM_5">Semester 5 (Current 6 Months Plan)</option>
+                <option value="SEM_6">Semester 6 (Upcoming 6 Months Plan)</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-3 text-gray-400 pointer-events-none" />
+            </div>
+
+            <Link
+              to="/student/career-guidance"
+              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 shrink-0"
+            >
+              <span>Full Roadmap</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* 6 Monthly Milestone Horizontal Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          {semesterPlans[selectedSemesterPlan].milestones.map((m, idx) => (
+            <div
+              key={idx}
+              className={`p-3.5 rounded-2xl border text-xs flex flex-col justify-between space-y-2 transition ${
+                m.status === 'COMPLETED'
+                  ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800'
+                  : m.status === 'IN_PROGRESS'
+                  ? 'bg-indigo-50/60 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800 ring-2 ring-indigo-500/20'
+                  : 'bg-gray-50 dark:bg-gray-800/40 border-gray-200 dark:border-gray-800'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="font-mono font-black text-[11px] text-gray-500 dark:text-gray-400">
+                    {m.month}
+                  </span>
+                  <span
+                    className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
+                      m.status === 'COMPLETED'
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+                        : m.status === 'IN_PROGRESS'
+                        ? 'bg-indigo-600 text-white animate-pulse'
+                        : 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
+                    }`}
+                  >
+                    {m.status === 'IN_PROGRESS' ? 'Current' : m.status === 'COMPLETED' ? 'Done' : 'Next'}
+                  </span>
+                </div>
+                <h4 className="font-bold text-gray-900 dark:text-gray-100 line-clamp-2 leading-tight">
+                  {m.focus}
+                </h4>
+              </div>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-2">
+                {m.target}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
 
