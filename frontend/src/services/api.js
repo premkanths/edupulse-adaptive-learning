@@ -15,17 +15,19 @@ const api = {
     return { data };
   },
   post: async (url, body, options = {}) => {
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
     const data = await apiRequest(url, {
       method: 'POST',
-      body: typeof body === 'string' ? body : JSON.stringify(body),
+      body: isFormData || typeof body === 'string' ? body : JSON.stringify(body),
       ...options
     });
     return { data };
   },
   put: async (url, body, options = {}) => {
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
     const data = await apiRequest(url, {
       method: 'PUT',
-      body: typeof body === 'string' ? body : JSON.stringify(body),
+      body: isFormData || typeof body === 'string' ? body : JSON.stringify(body),
       ...options
     });
     return { data };

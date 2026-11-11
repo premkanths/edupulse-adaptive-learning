@@ -248,9 +248,7 @@ export const TeacherExamPapers = () => {
       formData.append('file', selected);
       formData.append('type', importType);
 
-      const res = await api.post('/admin/import/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await api.post('/admin/import/upload', formData);
       if (res.data?.success) {
         setImportPreview(res.data.data);
         setSuccessMsg(`Parsed ${selected.name} successfully. Review preview below and commit.`);

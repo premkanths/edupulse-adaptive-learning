@@ -62,9 +62,7 @@ export const AcademicImport = () => {
         formData.append('file', file);
         formData.append('type', importType);
 
-        const res = await api.post('/admin/import/upload', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await api.post('/admin/import/upload', formData);
         if (res.data?.success) {
           setPreview(res.data.data);
           setNotification({ type: 'success', message: `Parsed ${file.name} successfully.` });

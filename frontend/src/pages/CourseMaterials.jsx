@@ -146,9 +146,7 @@ export const CourseMaterials = () => {
       formData.append('description', `${moduleNumber} official course lecture material`);
       formData.append('file', file);
 
-      const res = await api.post('/teacher/materials/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await api.post('/teacher/materials/upload', formData);
 
       if (res.data?.success) {
         setNotification({ type: 'success', message: 'Lecture PDF uploaded successfully!' });
@@ -160,7 +158,7 @@ export const CourseMaterials = () => {
         fetchData();
       }
     } catch (err) {
-      setNotification({ type: 'error', message: err.response?.data?.message || 'Failed to upload material.' });
+      setNotification({ type: 'error', message: err.message || err.response?.data?.message || 'Failed to upload material.' });
     } finally {
       setUploading(false);
     }
