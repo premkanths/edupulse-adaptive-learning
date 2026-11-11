@@ -42,6 +42,7 @@ export const StudentDashboard = () => {
   const [error, setError] = useState(null);
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [launchingTopic, setLaunchingTopic] = useState(null);
+  const [expandedWeakTopic, setExpandedWeakTopic] = useState(null);
   const navigate = useNavigate();
 
   const handlePracticeTopic = async (topic) => {
@@ -184,20 +185,20 @@ export const StudentDashboard = () => {
         </div>
       </div>
 
-      {/* 2. EXECUTIVE LEARNING METRICS (ANSWERS CORE QUESTIONS 1, 2, 6) */}
+      {/* 2. EXECUTIVE LEARNING METRICS */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-black text-gray-900 dark:text-gray-50 tracking-tight flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <span>Your Performance Standing &amp; Trajectory</span>
+            <span>Performance &amp; Standing</span>
           </h2>
           <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800">
-            AI Cognitive Mastery State
+            Cognitive State
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* Question 1: How am I performing overall? */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Overall Mastery */}
           <div className="p-5 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs hover:border-gray-300 dark:hover:border-gray-700 transition space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -219,18 +220,18 @@ export const StudentDashboard = () => {
               </div>
             </div>
             <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-gray-800">
-              <span className="font-semibold text-gray-600 dark:text-gray-400">Status:</span>
+              <span className="font-semibold text-gray-500">Status</span>
               <span className={`font-bold text-${overallStatus.color}-600 dark:text-${overallStatus.color}-400`}>
                 {hasHistory ? overallStatus.label : 'Begin 1st Quiz'}
               </span>
             </div>
           </div>
 
-          {/* Question 6: Am I improving compared with previous assessments? */}
+          {/* Assessment Trajectory */}
           <div className="p-5 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs hover:border-gray-300 dark:hover:border-gray-700 transition space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                Assessment Trajectory
+                Average Score
               </span>
               <div className={`p-2 rounded-xl ${
                 trajectory?.direction === 'IMPROVING'
@@ -263,20 +264,20 @@ export const StudentDashboard = () => {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-1">
-                {hasHistory ? `Latest: ${trajectory?.latestScore || 0}% vs Avg ${trajectory?.previousAverage || 0}%` : 'Take your first quiz'}
-              </p>
             </div>
-            <div className="text-[11px] text-gray-500 dark:text-gray-400 pt-1 border-t border-gray-100 dark:border-gray-800 line-clamp-1">
-              {trajectory?.summary || 'Calculated across sequential quiz attempts.'}
+            <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-gray-800">
+              <span className="font-semibold text-gray-500">Trend</span>
+              <span className="font-bold text-gray-700 dark:text-gray-300">
+                {trajectory?.direction === 'IMPROVING' ? 'Improving' : 'Active'}
+              </span>
             </div>
           </div>
 
-          {/* Question 2: Which subjects or topics am I weak in? */}
+          {/* Topics Requiring Revision */}
           <div className="p-5 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs hover:border-gray-300 dark:hover:border-gray-700 transition space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                Topics Requiring Revision
+                Topics to Revise
               </span>
               <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="w-5 h-5" />
@@ -286,19 +287,16 @@ export const StudentDashboard = () => {
               <div className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-gray-50 tracking-tight">
                 {data?.weakTopicsCount || 0}
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                {data?.weakTopicsCount > 0 ? 'Topics below 60% mastery threshold' : 'All topics in good standing'}
-              </p>
             </div>
             <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-gray-800">
-              <span className="font-semibold text-gray-600 dark:text-gray-400">Action:</span>
+              <span className="font-semibold text-gray-500">Action</span>
               <Link to="/student/today-plan" className="font-bold text-amber-600 dark:text-amber-400 hover:underline">
-                Review Topics &rarr;
+                View Topics &rarr;
               </Link>
             </div>
           </div>
 
-          {/* Active Academic Courses & Completed Evaluations */}
+          {/* Enrolled Subjects */}
           <div className="p-5 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs hover:border-gray-300 dark:hover:border-gray-700 transition space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -312,12 +310,9 @@ export const StudentDashboard = () => {
               <div className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-gray-50 tracking-tight">
                 {data?.enrolledSubjectsCount || 0}
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                {data?.completedAttemptsCount || 0} completed evaluation{data?.completedAttemptsCount === 1 ? '' : 's'}
-              </p>
             </div>
             <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-gray-800">
-              <span className="font-semibold text-gray-600 dark:text-gray-400">Curriculum:</span>
+              <span className="font-semibold text-gray-500">Syllabus</span>
               <Link to="/student/subjects" className="font-bold text-teal-600 dark:text-teal-400 hover:underline">
                 View Subjects &rarr;
               </Link>
@@ -326,40 +321,30 @@ export const StudentDashboard = () => {
         </div>
       </div>
 
-      {/* 3. TODAY'S PRIORITIZED LEARNING PLAN (ANSWERS QUESTIONS 3 & 5: WHAT TO STUDY NEXT & WHAT TO DO TODAY) */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-indigo-50/90 via-purple-50/50 to-white dark:from-indigo-950/30 dark:via-gray-900 dark:to-gray-900 border border-indigo-200/90 dark:border-indigo-900/60 shadow-sm space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-indigo-100 dark:border-indigo-900/40 pb-5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-xs">
-                <ListTodo className="w-3.5 h-3.5" />
-                <span>Today's Prioritized Learning Plan</span>
-              </span>
-              <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> ~35 mins total
-              </span>
-            </div>
-            <h3 className="text-xl font-black text-gray-900 dark:text-gray-50 tracking-tight">
-              Action Plan to Boost Your Mastery Today
-            </h3>
-            <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 max-w-2xl">
-              Follow these 3 focused steps to turn conceptual weaknesses into lasting strengths.
-            </p>
+      {/* 3. TODAY'S PRIORITIZED LEARNING PLAN */}
+      <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-indigo-50/90 via-purple-50/50 to-white dark:from-indigo-950/30 dark:via-gray-900 dark:to-gray-900 border border-indigo-200/90 dark:border-indigo-900/60 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-100 dark:border-indigo-900/40 pb-3">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-xs">
+              <ListTodo className="w-3.5 h-3.5" />
+              <span>Today's Study Plan</span>
+            </span>
+            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" /> ~35m
+            </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              to="/student/today-plan"
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-gray-700 transition flex items-center gap-1.5 shadow-xs"
-            >
-              <span>Full Study &amp; Career Roadmap</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+          <Link
+            to="/student/today-plan"
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-gray-700 transition flex items-center gap-1.5 shadow-xs self-start sm:self-auto"
+          >
+            <span>Full Plan &amp; Roadmap</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
 
         {/* 3-Step Daily Action Plan Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {dailyPlan.map((item, idx) => {
             const stepNum = item.step || idx + 1;
             let targetUrl = '/student/quizzes?autoStart=true';
@@ -367,43 +352,40 @@ export const StudentDashboard = () => {
 
             if (stepNum === 1 || item.title?.toLowerCase().includes('note') || item.title?.toLowerCase().includes('read')) {
               targetUrl = '/student/materials?autoOpen=true';
-              actionLabel = 'Read Course Notes';
+              actionLabel = 'Read Notes';
             } else if (stepNum === 2 || item.title?.toLowerCase().includes('exam') || item.title?.toLowerCase().includes('mistake')) {
               targetUrl = '/student/results';
-              actionLabel = 'Inspect Exam Mistakes';
+              actionLabel = 'Review Mistakes';
             } else if (stepNum === 3 || item.title?.toLowerCase().includes('quiz') || item.title?.toLowerCase().includes('verify')) {
               targetUrl = '/student/quizzes?autoStart=true';
-              actionLabel = 'Take 5-Min Quiz';
+              actionLabel = 'Launch Quiz';
             }
 
             return (
               <div
                 key={idx}
-                className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-indigo-100 dark:border-gray-800 shadow-xs flex flex-col justify-between space-y-3"
+                className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-indigo-100 dark:border-gray-800 shadow-xs flex flex-col justify-between space-y-2.5 hover:border-indigo-300 dark:hover:border-indigo-700 transition"
               >
-                <div className="space-y-2">
+                <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-black text-xs flex items-center justify-center">
+                    <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-black text-[11px] flex items-center justify-center">
                       {stepNum}
                     </span>
-                    <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 flex items-center gap-1">
+                    <span className="text-[10px] font-semibold text-gray-400 dark:text-gray-500 flex items-center gap-1">
                       <Clock className="w-3 h-3" /> {item.estimatedMinutes || 10}m
                     </span>
                   </div>
-                  <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50 leading-snug">
+                  <h4 className="text-xs font-bold text-gray-900 dark:text-gray-50 leading-snug line-clamp-1">
                     {item.title}
                   </h4>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {item.description}
-                  </p>
                 </div>
 
                 <Link
                   to={targetUrl}
                   className="inline-flex items-center justify-between text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 pt-2 border-t border-gray-100 dark:border-gray-800/80 group"
                 >
-                  <span className="line-clamp-1">{item.resourceTitle ? `Open ${item.resourceTitle}` : actionLabel}</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform shrink-0 ml-1" />
+                  <span className="truncate">{item.resourceTitle ? `Open ${item.resourceTitle}` : actionLabel}</span>
+                  <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform shrink-0 ml-1" />
                 </Link>
               </div>
             );
@@ -413,60 +395,67 @@ export const StudentDashboard = () => {
 
       {/* 4. MAIN CONTENT: WEAK TOPICS, STRENGTHS & CONNECTED PORTFOLIOS */}
       <div className="space-y-6">
-        {/* Topics Requiring Revision (Answers Question 2 & Question 4: Why am I struggling?) */}
+        {/* Topics Requiring Revision (Clean & Progressive Disclosure) */}
         <Card>
           <CardHeader
             title="Topics Requiring Revision"
-            subtitle="Concepts flagged below 60% mastery with specific prerequisite guidance"
             action={
               <Link to="/student/today-plan">
                 <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1">
-                  Full Learning Path &rarr;
+                  Learning Path &rarr;
                 </span>
               </Link>
             }
           />
 
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             {data?.topicsToPractice?.length > 0 ? (
               data.topicsToPractice.map((topic, idx) => (
                 <div
                   key={idx}
-                  className="p-4 sm:p-5 rounded-2xl border border-amber-200/90 dark:border-amber-900/40 bg-amber-50/40 dark:bg-amber-950/20 space-y-3 hover:bg-amber-50/70 dark:hover:bg-amber-950/30 transition-colors"
+                  className="p-4 rounded-2xl border border-amber-200/90 dark:border-amber-900/40 bg-white dark:bg-gray-900 space-y-2.5 hover:shadow-xs transition"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                      <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">
-                        {topic.topicName}
-                      </h4>
-                      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 px-2 py-0.5 rounded-full bg-white/80 dark:bg-gray-800">
-                        {topic.subjectName}
-                      </span>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 shrink-0">
+                        <AlertTriangle className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+                          {topic.topicName}
+                        </h4>
+                        <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
+                          <span>{topic.subjectName}</span>
+                          <span>&bull;</span>
+                          <span className="font-bold text-amber-600 dark:text-amber-400 font-mono">
+                            {topic.masteryPercent}% Mastery
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 self-start sm:self-auto">
-                      <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/60 px-2.5 py-0.5 rounded-lg">
-                        {topic.masteryPercent}% Mastery
-                      </span>
-                      <Link
-                        to={`/student/assistant?topic=${encodeURIComponent(topic.topicName)}&prompt=${encodeURIComponent(`Can you explain ${topic.topicName} step-by-step and help me understand where students typically make mistakes?`)}`}
-                        className="px-3 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1"
+
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                      <button
+                        onClick={() => setExpandedWeakTopic(expandedWeakTopic === idx ? null : idx)}
+                        className="px-2.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                        title="Toggle diagnostic explanation"
                       >
-                        <Bot className="w-3.5 h-3.5" />
-                        <span>Ask Jarvis</span>
-                      </Link>
+                        <span>Why struggling?</span>
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedWeakTopic === idx ? 'rotate-180' : ''}`} />
+                      </button>
+
                       <Link
                         to={`/student/materials?topic=${encodeURIComponent(topic.topicName || '')}&subject=${encodeURIComponent(topic.subjectName || '')}&autoOpen=true`}
-                        className="px-2.5 py-1 bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold transition shadow-xs flex items-center gap-1 cursor-pointer"
-                        title="Read notes and course lecture material for this topic"
+                        className="px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                       >
-                        <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                        <span>Read Notes</span>
+                        <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+                        <span>Notes</span>
                       </Link>
+
                       <button
                         onClick={() => handlePracticeTopic(topic)}
                         disabled={launchingTopic === topic.topicName}
-                        className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 cursor-pointer"
+                        className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 cursor-pointer"
                       >
                         {launchingTopic === topic.topicName ? (
                           <Clock className="w-3.5 h-3.5 animate-spin" />
@@ -479,28 +468,40 @@ export const StudentDashboard = () => {
                   </div>
 
                   {/* Progress Bar */}
-                  <div className="w-full bg-amber-200/50 dark:bg-amber-950/80 h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-gray-100 dark:bg-gray-800 h-1.5 rounded-full overflow-hidden">
                     <div
-                      className="bg-amber-500 h-1.5 rounded-full"
+                      className="bg-amber-500 h-1.5 rounded-full transition-all duration-300"
                       style={{ width: `${Math.min(100, Math.max(5, topic.masteryPercent))}%` }}
                     />
                   </div>
 
-                  {/* Question 4: Why am I struggling with this topic? */}
-                  <div className="p-3 rounded-xl bg-white/80 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-900/30 text-xs space-y-1">
-                    <span className="font-bold text-amber-900 dark:text-amber-200 block">
-                      Why you are struggling &amp; recommended fix:
-                    </span>
-                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                      {topic.prerequisiteName ? (
-                        <>
-                          Identified concept bottleneck: <strong className="text-indigo-600 dark:text-indigo-400 font-semibold">{topic.prerequisiteName}</strong>. Reviewing this prerequisite first will make this topic much easier to master.
-                        </>
-                      ) : (
-                        topic.advice || 'A short 5-question targeted quiz will reinforce your problem-solving pattern for this topic.'
-                      )}
-                    </p>
-                  </div>
+                  {/* Progressive Disclosure: Revealed ONLY when clicked */}
+                  {expandedWeakTopic === idx && (
+                    <div className="pt-2 border-t border-amber-100 dark:border-gray-800 text-xs space-y-2 animate-fade-in">
+                      <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/40 text-gray-700 dark:text-gray-300 leading-relaxed">
+                        <strong className="text-amber-900 dark:text-amber-200 block mb-1">
+                          Diagnostic Bottleneck &amp; Advice:
+                        </strong>
+                        {topic.prerequisiteName ? (
+                          <>
+                            Review prerequisite topic: <strong className="text-indigo-600 dark:text-indigo-400 font-semibold">{topic.prerequisiteName}</strong> to unlock faster mastery.
+                          </>
+                        ) : (
+                          topic.advice || 'A short 5-question targeted quiz will reinforce your problem-solving pattern for this topic.'
+                        )}
+                      </div>
+
+                      <div className="flex justify-end">
+                        <Link
+                          to={`/student/assistant?topic=${encodeURIComponent(topic.topicName)}&prompt=${encodeURIComponent(`Can you explain ${topic.topicName} step-by-step and help me understand where students typically make mistakes?`)}`}
+                          className="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1"
+                        >
+                          <Bot className="w-3.5 h-3.5" />
+                          <span>Ask Jarvis to Explain &rarr;</span>
+                        </Link>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))
             ) : (
@@ -510,7 +511,7 @@ export const StudentDashboard = () => {
                   No critical learning gaps identified!
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
-                  You are in solid standing across all enrolled subjects. Explore new topics or test yourself with challenge problem sets.
+                  You are in solid standing across all enrolled subjects.
                 </p>
               </div>
             )}
@@ -520,45 +521,40 @@ export const StudentDashboard = () => {
         {/* Topics You've Mastered (Strengths) */}
         <Card>
           <CardHeader
-            title="Topics You've Mastered (Strengths)"
-            subtitle="Concepts where you have demonstrated high accuracy and reliable retention"
+            title="Topics You've Mastered"
           />
 
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {data?.strongTopics?.length > 0 ? (
               data.strongTopics.map((topic, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/40 bg-emerald-50/30 dark:bg-emerald-950/20 flex items-center justify-between gap-3"
                 >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 shrink-0">
+                      <CheckCircle className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
                         {topic.topicName}
                       </h4>
-                      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
-                        ({topic.subjectName})
+                      <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate block">
+                        {topic.subjectName}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-600 dark:text-gray-300">
-                      {topic.accuracy}% accuracy across {topic.attemptsCount} verified question attempts
-                    </p>
                   </div>
 
-                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-3 py-1 rounded-lg shrink-0">
-                    {topic.masteryPercent}% Mastery
+                  <span className="text-xs font-bold font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-lg shrink-0">
+                    {topic.masteryPercent}%
                   </span>
                 </div>
               ))
             ) : (
-              <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800/40 text-center space-y-2">
+              <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800/40 text-center space-y-2 col-span-full">
                 <BookOpen className="w-8 h-8 text-indigo-400 mx-auto" />
                 <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
                   Take quizzes to reveal your strengths
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
-                  As you answer questions correctly, topics you understand well will appear here.
                 </p>
               </div>
             )}

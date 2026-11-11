@@ -16,6 +16,7 @@ import {
   Target,
   Sparkles,
   ChevronDown,
+  ChevronUp,
   Clock,
   Briefcase
 } from 'lucide-react';
@@ -27,6 +28,8 @@ export const CareerGuidance = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedSemesterPlan, setSelectedSemesterPlan] = useState('SEM_5');
+  const [expandedWeakConcept, setExpandedWeakConcept] = useState(null);
+  const [expandedRecId, setExpandedRecId] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -258,62 +261,79 @@ export const CareerGuidance = () => {
 
         {examWeakTopics.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {examWeakTopics.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/80 space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-                    {item.topicName}
-                  </span>
-                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300">
-                    Lost {item.marksLost} marks
-                  </span>
-                </div>
+            {examWeakTopics.map((item, idx) => {
+              const isExpanded = expandedWeakConcept === idx;
+              return (
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/80 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                      <span className="text-xs font-bold text-gray-900 dark:text-gray-100 truncate">
+                        {item.topicName}
+                      </span>
+                      <span className="text-[10px] text-gray-400 truncate hidden sm:inline">
+                        ({item.paperTitle})
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 shrink-0">
+                      Lost {item.marksLost}m
+                    </span>
+                  </div>
 
-                <div className="text-xs text-gray-600 dark:text-gray-300 space-y-1">
-                  <p className="text-[11px] leading-relaxed">
-                    <strong className="text-gray-900 dark:text-gray-100">Paper:</strong> {item.paperTitle} ({item.subjectName})
-                  </p>
-                  <p className="text-[11px] leading-relaxed text-gray-700 dark:text-gray-300">
-                    <strong className="text-rose-600 dark:text-rose-400">Misconception:</strong> {item.diagnosis}
-                  </p>
-                  <p className="text-[11px] leading-relaxed text-emerald-700 dark:text-emerald-400">
-                    <strong className="text-emerald-800 dark:text-emerald-300">Suggested Action:</strong> {item.action}
-                  </p>
-                </div>
-
-                <div className="pt-2 border-t border-gray-200/60 dark:border-gray-700/60 flex items-center justify-between text-xs">
-                  <Link
-                    to={`/student/materials?topic=${encodeURIComponent(item.topicName)}&autoOpen=true`}
-                    className="text-xs font-semibold text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1"
+                  {/* Progressive Disclosure Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedWeakConcept(isExpanded ? null : idx)}
+                    className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
                   >
-                    <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
-                    <span>Read Notes</span>
-                  </Link>
+                    <span>{isExpanded ? 'Hide diagnostic reason' : 'Why marks were lost'}</span>
+                    {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </button>
 
-                  <div className="flex items-center gap-2">
+                  {isExpanded && (
+                    <div className="text-xs text-gray-600 dark:text-gray-300 space-y-1.5 p-3 rounded-xl bg-white dark:bg-gray-900 border border-rose-100 dark:border-rose-900/40 animate-fade-in">
+                      <p className="text-[11px] leading-relaxed text-gray-700 dark:text-gray-300">
+                        <strong className="text-rose-600 dark:text-rose-400">Misconception:</strong> {item.diagnosis}
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-emerald-700 dark:text-emerald-400">
+                        <strong className="text-emerald-800 dark:text-emerald-300">Remedy:</strong> {item.action}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="pt-2 border-t border-gray-200/60 dark:border-gray-700/60 flex items-center justify-between text-xs">
                     <Link
-                      to={`/student/assistant?topic=${encodeURIComponent(item.topicName)}&prompt=${encodeURIComponent(`On my exam paper, I lost marks on ${item.topicName} due to: "${item.diagnosis}". Please teach me step-by-step how to solve this correctly.`)}`}
-                      className="px-2.5 py-1 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 rounded-lg text-xs font-bold hover:bg-teal-100 transition flex items-center gap-1"
+                      to={`/student/materials?topic=${encodeURIComponent(item.topicName)}&autoOpen=true`}
+                      className="text-xs font-semibold text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1"
                     >
-                      <Bot className="w-3.5 h-3.5" />
-                      <span>Ask Jarvis</span>
+                      <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>Notes</span>
                     </Link>
 
-                    <Link
-                      to={`/student/quizzes?topic=${encodeURIComponent(item.topicName)}&autoStart=true`}
-                      className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1"
-                    >
-                      <span>Practise</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/student/assistant?topic=${encodeURIComponent(item.topicName)}&prompt=${encodeURIComponent(`On my exam paper, I lost marks on ${item.topicName} due to: "${item.diagnosis}". Please teach me step-by-step how to solve this correctly.`)}`}
+                        className="px-2.5 py-1 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 rounded-lg text-xs font-bold hover:bg-teal-100 transition flex items-center gap-1"
+                      >
+                        <Bot className="w-3.5 h-3.5" />
+                        <span>Jarvis</span>
+                      </Link>
+
+                      <Link
+                        to={`/student/quizzes?topic=${encodeURIComponent(item.topicName)}&autoStart=true`}
+                        className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1"
+                      >
+                        <span>Practise</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="p-6 text-center bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-gray-200 dark:border-gray-700/80 space-y-2">
@@ -338,54 +358,69 @@ export const CareerGuidance = () => {
                 Core Course Topics for Revision
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Simplified curriculum checklist prioritized by concept difficulty and prerequisite impact
+                Checklist prioritized by difficulty and prerequisite impact
               </p>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {recs.slice(0, 6).map((rec) => (
-            <div
-              key={rec.id}
-              className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-950/40 space-y-3 flex flex-col justify-between hover:border-indigo-300 dark:hover:border-indigo-700 transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                    {rec.topic?.subject?.name || 'Computer Science'}
-                  </span>
-                  <span className="text-[11px] text-gray-400 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> ~{rec.estimatedMinutes || 15}m
-                  </span>
+          {recs.slice(0, 6).map((rec) => {
+            const isRecOpen = expandedRecId === rec.id;
+            return (
+              <div
+                key={rec.id}
+                className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-950/40 space-y-3 flex flex-col justify-between hover:border-indigo-300 dark:hover:border-indigo-700 transition"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                      {rec.topic?.subject?.name || 'Computer Science'}
+                    </span>
+                    <span className="text-[11px] text-gray-400 flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> ~{rec.estimatedMinutes || 15}m
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50">
+                    {rec.topic?.name}
+                  </h3>
+
+                  {isRecOpen ? (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed animate-fade-in">
+                      {rec.explanation}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() => setExpandedRecId(isRecOpen ? null : rec.id)}
+                    className="text-[11px] font-semibold text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>{isRecOpen ? 'Hide' : 'Details'}</span>
+                    {isRecOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  </button>
                 </div>
 
-                <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50">
-                  {rec.topic?.name}
-                </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
-                  {rec.explanation}
-                </p>
-              </div>
+                <div className="pt-2 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between">
+                  <Link
+                    to={`/student/materials?topic=${encodeURIComponent(rec.topic?.name || '')}&autoOpen=true`}
+                    className="text-xs font-semibold text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+                  >
+                    Notes
+                  </Link>
 
-              <div className="pt-2 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between">
-                <Link
-                  to={`/student/materials?topic=${encodeURIComponent(rec.topic?.name || '')}&autoOpen=true`}
-                  className="text-xs font-semibold text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
-                >
-                  Notes
-                </Link>
-
-                <Link
-                  to={`/student/quizzes?topic=${encodeURIComponent(rec.topic?.name || '')}&autoStart=true`}
-                  className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition"
-                >
-                  <span>Practice</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
+                  <Link
+                    to={`/student/quizzes?topic=${encodeURIComponent(rec.topic?.name || '')}&autoStart=true`}
+                    className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition"
+                  >
+                    <span>Practice</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

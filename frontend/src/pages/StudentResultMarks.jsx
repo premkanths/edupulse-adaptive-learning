@@ -29,6 +29,7 @@ export const StudentResultMarks = () => {
   const [expandedPaperId, setExpandedPaperId] = useState(null);
   const [previewPdfPaper, setPreviewPdfPaper] = useState(null);
   const [showContinuousAssessments, setShowContinuousAssessments] = useState(false);
+  const [expandedMistakeKey, setExpandedMistakeKey] = useState(null);
 
   const navigate = useNavigate();
 
@@ -308,56 +309,74 @@ export const StudentResultMarks = () => {
                           </div>
                         ) : (
                           <div className="space-y-2.5">
-                            {mistakes.map((m, idx) => (
-                              <div
-                                key={idx}
-                                className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-2 text-xs flex flex-col justify-between"
-                              >
-                                <div>
-                                  <div className="flex items-center justify-between mb-1">
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                                        {m.question || `Question ${idx + 1}`}
-                                      </span>
-                                      <span className="text-gray-400">&bull;</span>
-                                      <span className="font-semibold text-gray-900 dark:text-gray-100">
-                                        {m.topic}
+                            {mistakes.map((m, idx) => {
+                              const mistakeKey = `${paper.id}_${idx}`;
+                              const isMistakeOpen = expandedMistakeKey === mistakeKey;
+                              return (
+                                <div
+                                  key={idx}
+                                  className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-2 text-xs flex flex-col justify-between"
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between mb-1">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                                          {m.question || `Question ${idx + 1}`}
+                                        </span>
+                                        <span className="text-gray-400">&bull;</span>
+                                        <span className="font-semibold text-gray-900 dark:text-gray-100">
+                                          {m.topic}
+                                        </span>
+                                      </div>
+                                      <span className="px-2 py-0.5 rounded font-mono font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-[11px]">
+                                        Lost {m.marksLost}m
                                       </span>
                                     </div>
-                                    <span className="px-2 py-0.5 rounded font-mono font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-[11px]">
-                                      Lost {m.marksLost} marks
-                                    </span>
+
+                                    {/* Progressive Disclosure Toggle */}
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandedMistakeKey(isMistakeOpen ? null : mistakeKey)}
+                                      className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer pt-0.5"
+                                    >
+                                      <span>{isMistakeOpen ? 'Hide diagnosis' : 'Why marks were deducted'}</span>
+                                      {isMistakeOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                                    </button>
+
+                                    {isMistakeOpen && (
+                                      <div className="mt-2 p-3 rounded-xl bg-gray-50 dark:bg-gray-850 border border-gray-100 dark:border-gray-800 space-y-1.5 animate-fade-in">
+                                        <div className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                                          <strong className="text-gray-900 dark:text-gray-100">Misconception: </strong>
+                                          {m.errorReason}
+                                        </div>
+
+                                        <div className="text-emerald-700 dark:text-emerald-400 leading-relaxed">
+                                          <strong className="text-emerald-800 dark:text-emerald-300">How to Fix: </strong>
+                                          {m.suggestedReview}
+                                        </div>
+                                      </div>
+                                    )}
                                   </div>
 
-                                  <div className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                                    <strong className="text-gray-900 dark:text-gray-100">Misconception: </strong>
-                                    {m.errorReason}
-                                  </div>
-
-                                  <div className="text-emerald-700 dark:text-emerald-400 leading-relaxed">
-                                    <strong className="text-emerald-800 dark:text-emerald-300">How to Fix: </strong>
-                                    {m.suggestedReview}
+                                  <div className="pt-2 flex justify-end">
+                                    <button
+                                      onClick={() =>
+                                        navigate(
+                                          `/student/assistant?prompt=${encodeURIComponent(
+                                            `On my ${paper.examTitle}, I lost ${m.marksLost} marks on ${m.question} (${m.topic}). My mistake was: "${m.errorReason}". Please teach me step-by-step how to solve this correctly.`
+                                          )}`
+                                        )
+                                      }
+                                      className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition"
+                                    >
+                                      <Bot className="w-3.5 h-3.5" />
+                                      <span>Ask Jarvis: {m.topic}</span>
+                                      <ArrowRight className="w-3 h-3" />
+                                    </button>
                                   </div>
                                 </div>
-
-                                <div className="pt-2 flex justify-end">
-                                  <button
-                                    onClick={() =>
-                                      navigate(
-                                        `/student/assistant?prompt=${encodeURIComponent(
-                                          `On my ${paper.examTitle}, I lost ${m.marksLost} marks on ${m.question} (${m.topic}). My mistake was: "${m.errorReason}". Please teach me step-by-step how to solve this correctly.`
-                                        )}`
-                                      )
-                                    }
-                                    className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition"
-                                  >
-                                    <Bot className="w-3.5 h-3.5" />
-                                    <span>Ask Jarvis to Explain {m.topic}</span>
-                                    <ArrowRight className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </div>

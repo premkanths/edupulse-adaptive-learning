@@ -23,7 +23,9 @@ import {
   Award,
   AlertTriangle,
   FileCheck,
-  Target
+  Target,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -33,6 +35,8 @@ export const TeacherDashboard = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [expandedRemedyIndex, setExpandedRemedyIndex] = useState(null);
+  const [showAktGuide, setShowAktGuide] = useState(false);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -169,98 +173,116 @@ export const TeacherDashboard = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {remedialItems.map((item, idx) => (
-            <div
-              key={idx}
-              className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950/50 flex flex-col justify-between space-y-3"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gray-900 dark:text-gray-50 flex items-center gap-1.5">
-                    <Target className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                    {item.topic}
-                  </span>
-                  <Badge variant={item.severity === 'HIGH' ? 'danger' : 'warning'} size="sm">
-                    {item.severity} Priority
-                  </Badge>
-                </div>
-                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                  {item.issue}
-                </p>
-                <div className="text-[11px] text-teal-700 dark:text-teal-300 font-medium bg-teal-50 dark:bg-teal-950/40 p-2 rounded-xl border border-teal-100 dark:border-teal-900/30">
-                  <strong>Recommended Remedy:</strong> {item.remedy}
-                </div>
-              </div>
+          {remedialItems.map((item, idx) => {
+            const isRemedyOpen = expandedRemedyIndex === idx;
+            return (
+              <div
+                key={idx}
+                className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950/50 flex flex-col justify-between space-y-3"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gray-900 dark:text-gray-50 flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                      {item.topic}
+                    </span>
+                    <Badge variant={item.severity === 'HIGH' ? 'danger' : 'warning'} size="sm">
+                      {item.severity} Priority
+                    </Badge>
+                  </div>
 
-              <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
-                <Link to={item.actionUrl || '/teacher/quizzes/ai-generate'}>
-                  <Button variant="outline" size="sm" className="w-full justify-between">
-                    <span>Generate Remedial Quiz</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Button>
-                </Link>
+                  {/* Progressive Disclosure Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedRemedyIndex(isRemedyOpen ? null : idx)}
+                    className="text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>{isRemedyOpen ? 'Hide struggle diagnosis' : 'Why students struggle'}</span>
+                    {isRemedyOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </button>
+
+                  {isRemedyOpen && (
+                    <div className="space-y-1.5 animate-fade-in pt-1">
+                      <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                        {item.issue}
+                      </p>
+                      <div className="text-[11px] text-teal-700 dark:text-teal-300 font-medium bg-teal-50 dark:bg-teal-950/40 p-2.5 rounded-xl border border-teal-100 dark:border-teal-900/30">
+                        <strong>Remedy:</strong> {item.remedy}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+                  <Link to={item.actionUrl || '/teacher/quizzes/ai-generate'}>
+                    <Button variant="outline" size="sm" className="w-full justify-between">
+                      <span>Generate Remedial Quiz</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
       {/* 4. ACTIVE KNOWLEDGE TRACING STATUS */}
       {data?.knowledgeTracingModel && (
-        <div className="bg-white/95 dark:bg-gray-900 backdrop-blur-xl rounded-3xl p-6 sm:p-7 border border-teal-200/60 dark:border-teal-900/40 shadow-sm relative overflow-hidden">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4 mb-4">
+        <div className="bg-white/95 dark:bg-gray-900 backdrop-blur-xl rounded-3xl p-5 sm:p-6 border border-teal-200/60 dark:border-teal-900/40 shadow-sm relative overflow-hidden space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400">
-                <Brain className="w-6 h-6" />
+                <Brain className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-base font-bold text-gray-900 dark:text-gray-50">
-                    Active Cognitive Learning Model: {data.knowledgeTracingModel.displayName || 'Attentive Knowledge Tracing (AKT)'}
+                  <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-50">
+                    Active Cognitive Model: {data.knowledgeTracingModel.displayName || 'Attentive Knowledge Tracing (AKT)'}
                   </h3>
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                    data.knowledgeTracingModel.status === 'ACTIVE'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                  }`}>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Neural Knowledge Tracing Engine Online</span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Online
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  {data.knowledgeTracingModel.architecture || 'Context-Aware Attention with Monotonic Temporal Distance Decay'}
+                  Context-Aware Attention with Monotonic Temporal Decay
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span className="font-semibold text-gray-700 dark:text-gray-300">Calibration:</span>
-              <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 font-mono text-[11px] text-gray-700 dark:text-gray-300">
-                Multi-Model Ensemble Active
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowAktGuide(!showAktGuide)}
+              className="text-xs font-bold text-teal-700 dark:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer self-start sm:self-auto"
+            >
+              <span>{showAktGuide ? 'Hide model details' : 'How AKT works'}</span>
+              {showAktGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-950/60 border border-gray-100 dark:border-gray-800">
-              <span className="font-bold text-gray-900 dark:text-gray-100 block mb-1">What Predictions Represent</span>
-              <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-                Calculates the exact probability (0% to 100%) that a student has mastered each topic by observing their sequence of quiz responses over time rather than simple raw test averages.
-              </p>
+          {showAktGuide && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs pt-3 border-t border-gray-100 dark:border-gray-800 animate-fade-in">
+              <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-950/60 border border-gray-100 dark:border-gray-800">
+                <span className="font-bold text-gray-900 dark:text-gray-100 block mb-1">Predictions</span>
+                <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-[11px]">
+                  Estimates true concept mastery probability (0–100%) from response sequences over time.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-950/60 border border-gray-100 dark:border-gray-800">
+                <span className="font-bold text-gray-900 dark:text-gray-100 block mb-1">Learning Gaps</span>
+                <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-[11px]">
+                  Concepts below 50% mastery flag prerequisites and targeted formative practice.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-950/60 border border-gray-100 dark:border-gray-800">
+                <span className="font-bold text-gray-900 dark:text-gray-100 block mb-1">Targeted Remediation</span>
+                <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-[11px]">
+                  Generates 1-click quizzes and study passages based on detected student bottlenecks.
+                </p>
+              </div>
             </div>
-            <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-950/60 border border-gray-100 dark:border-gray-800">
-              <span className="font-bold text-gray-900 dark:text-gray-100 block mb-1">Student Trends &amp; Learning Gaps</span>
-              <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-                Topics below 50% mastery are flagged as learning gaps. The system guides students through prerequisite topics before testing them on complex algorithms.
-              </p>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-950/60 border border-gray-100 dark:border-gray-800">
-              <span className="font-bold text-gray-900 dark:text-gray-100 block mb-1">How Recommendations Are Generated</span>
-              <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-                Formative quizzes, study guides, and lecture passages are recommended dynamically by synthesizing AKT cognitive state, curriculum dependencies, and ML risk scores.
-              </p>
-            </div>
-          </div>
+          )}
         </div>
       )}
 

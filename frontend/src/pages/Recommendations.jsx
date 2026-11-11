@@ -20,7 +20,8 @@ import {
   RotateCw,
   Compass,
   Calendar,
-  ChevronDown
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -31,6 +32,9 @@ export const Recommendations = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [selectedSemesterPlan, setSelectedSemesterPlan] = useState('SEM_5');
+  const [showStepDetails, setShowStepDetails] = useState(false);
+  const [showGhTips, setShowGhTips] = useState(false);
+  const [showLcTips, setShowLcTips] = useState(false);
 
   const semesterPlans = {
     SEM_5: {
@@ -174,27 +178,38 @@ export const Recommendations = () => {
       </div>
 
       {/* 2. SECTION 1: 3-STEP DAILY ACADEMIC WORKFLOW */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-5">
-        <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
+      <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
               <Layers className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">
-                Your 3-Step Daily Academic Workflow
+                Daily Academic Routine
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Follow this focused 30-minute daily routine to turn identified learning gaps into verified mastery
+                3 focused steps to turn learning gaps into verified mastery
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" /> ~30m total
-          </span>
+
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" /> ~30m
+            </span>
+            <button
+              onClick={() => setShowStepDetails(!showStepDetails)}
+              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <span>{showStepDetails ? 'Hide details' : 'Show details'}</span>
+              {showStepDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Step 1 */}
           <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/80 space-y-2 flex flex-col justify-between">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -204,21 +219,24 @@ export const Recommendations = () => {
                 <BookOpen className="w-4 h-4 text-indigo-500" />
               </div>
               <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
-                1. Read Course Lecture Notes
+                Read Lecture Notes
               </h3>
-              <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                Open your faculty's uploaded lecture PDF for {primaryRec?.topic?.name || 'your key topic'} and review key definitions and solved examples.
-              </p>
+              {showStepDetails && (
+                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed animate-fade-in">
+                  Open your faculty's uploaded lecture PDF for {primaryRec?.topic?.name || 'your key topic'} and review key definitions and solved examples.
+                </p>
+              )}
             </div>
             <Link
               to={`/student/materials?topic=${encodeURIComponent(primaryRec?.topic?.name || '')}&autoOpen=true`}
               className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline pt-2 border-t border-gray-200/60 dark:border-gray-700/60"
             >
-              <span>Open Lecture Notes</span>
+              <span>Open Notes</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
 
+          {/* Step 2 */}
           <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/80 space-y-2 flex flex-col justify-between">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -228,21 +246,24 @@ export const Recommendations = () => {
                 <FileText className="w-4 h-4 text-rose-500" />
               </div>
               <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
-                2. Inspect Scanned Exam Mistakes
+                Inspect Exam Mistakes
               </h3>
-              <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                Review points lost on your marked test answer sheets and understand the teacher's AI diagnosis.
-              </p>
+              {showStepDetails && (
+                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed animate-fade-in">
+                  Review points lost on your marked test answer sheets and understand the teacher's AI diagnosis.
+                </p>
+              )}
             </div>
             <Link
               to="/student/results"
               className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline pt-2 border-t border-gray-200/60 dark:border-gray-700/60"
             >
-              <span>Review Exam Deductions</span>
+              <span>Review Deductions</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
 
+          {/* Step 3 */}
           <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/80 space-y-2 flex flex-col justify-between">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -252,17 +273,19 @@ export const Recommendations = () => {
                 <CheckCircle2 className="w-4 h-4 text-emerald-500" />
               </div>
               <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
-                3. Verify with 5-Question Quiz
+                Verify with Practice Quiz
               </h3>
-              <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                Attempt a brief multiple-choice quiz to update your cognitive mastery score and confirm concept retention.
-              </p>
+              {showStepDetails && (
+                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed animate-fade-in">
+                  Attempt a brief multiple-choice quiz to update your cognitive mastery score and confirm concept retention.
+                </p>
+              )}
             </div>
             <Link
               to={`/student/quizzes?topic=${encodeURIComponent(primaryRec?.topic?.name || '')}&autoStart=true`}
               className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline pt-2 border-t border-gray-200/60 dark:border-gray-700/60"
             >
-              <span>Launch Practice Quiz</span>
+              <span>Launch Quiz</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
@@ -442,19 +465,29 @@ export const Recommendations = () => {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/70 space-y-2">
-                <span className="text-xs font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  Portfolio Advice for College Placement:
-                </span>
-                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                  Pin 3 full-stack projects showing clean directory structure, README setup instructions, API error handling, and test suites.
-                </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowGhTips(!showGhTips)}
+                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/70 text-xs font-bold text-gray-800 dark:text-gray-200 flex items-center justify-between cursor-pointer transition"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Portfolio Placement Tips</span>
+                  </span>
+                  {showGhTips ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+
+                {showGhTips && (
+                  <p className="mt-2 p-3 rounded-xl bg-slate-100/70 dark:bg-slate-800/80 text-xs text-gray-600 dark:text-gray-300 leading-relaxed border border-slate-200 dark:border-slate-700 animate-fade-in">
+                    Pin 3 full-stack projects showing clean directory structure, README setup instructions, API error handling, and test suites.
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
-              <span className="text-xs text-gray-500">Status: Active Contributor</span>
+              <span className="text-xs text-gray-500">Active Contributor</span>
               <Link
                 to="/student/connected-accounts"
                 className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
@@ -478,7 +511,7 @@ export const Recommendations = () => {
                       <span>LeetCode Algorithmic Readiness</span>
                     </h3>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Data structures &amp; algorithmic coding interview prep
+                      Coding interview prep &amp; problem metrics
                     </p>
                   </div>
                 </div>
@@ -533,14 +566,24 @@ export const Recommendations = () => {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/40 space-y-2">
-                <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
-                  Interview Readiness Milestone:
-                </span>
-                <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
-                  Focus on mastering <strong>Binary Search Trees</strong> and <strong>Graph BFS/DFS</strong> to cross the 100+ problem solved milestone for technical campus interviews.
-                </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowLcTips(!showLcTips)}
+                  className="w-full p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 border border-amber-200/80 dark:border-amber-900/40 text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center justify-between cursor-pointer transition"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Interview Milestone Guidance</span>
+                  </span>
+                  {showLcTips ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+
+                {showLcTips && (
+                  <p className="mt-2 p-3 rounded-xl bg-amber-100/50 dark:bg-amber-950/40 text-xs text-gray-700 dark:text-gray-300 leading-relaxed border border-amber-200 dark:border-amber-900/40 animate-fade-in">
+                    Focus on mastering <strong>Binary Search Trees</strong> and <strong>Graph BFS/DFS</strong> to cross the 100+ problem solved milestone for technical campus interviews.
+                  </p>
+                )}
               </div>
             </div>
 
