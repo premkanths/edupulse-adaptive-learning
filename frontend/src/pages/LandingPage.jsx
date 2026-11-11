@@ -27,11 +27,17 @@ export const LandingPage = () => {
 
   const handlePortalSelect = (role) => {
     if (isAuthenticated) {
-      if (user?.role === 'STUDENT') navigate('/student/dashboard');
-      else if (user?.role === 'TEACHER') navigate('/teacher/dashboard');
-      else if (user?.role === 'ADMIN') navigate('/admin/dashboard');
+      if (!role || user?.role === role) {
+        if (user?.role === 'STUDENT') navigate('/student/dashboard');
+        else if (user?.role === 'TEACHER') navigate('/teacher/dashboard');
+        else if (user?.role === 'ADMIN') navigate('/admin/dashboard');
+        else navigate('/login');
+      } else {
+        // Logged in under a different role — redirect to login for requested portal
+        navigate(`/login?role=${role}`);
+      }
     } else {
-      navigate(`/login?role=${role}`);
+      navigate(`/login?role=${role || 'STUDENT'}`);
     }
   };
 

@@ -140,6 +140,15 @@ export default function App() {
                 }
               />
 
+              {/* Convenience Base Redirections */}
+              <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
+              <Route path="/student/" element={<Navigate to="/student/dashboard" replace />} />
+              <Route path="/teacher" element={<Navigate to="/teacher/dashboard" replace />} />
+              <Route path="/teacher/" element={<Navigate to="/teacher/dashboard" replace />} />
+              <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="/admin/" element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="/dashboard" element={<RootRoute />} />
+
               {/* === Student Routes === */}
               <Route
                 path="/student/dashboard"

@@ -55,9 +55,19 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse login(AuthRequest request) {
-        String email = request.getEmail().trim().toLowerCase();
+        String inputEmail = request.getEmail().trim().toLowerCase();
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmail(inputEmail)
+                .or(() -> {
+                    if (!inputEmail.contains("@")) {
+                        return userRepository.findByEmail(inputEmail + "@edupulse.local");
+                    }
+                    if (inputEmail.endsWith("@edupulse.edu") || inputEmail.endsWith("@edupulse.com")) {
+                        String prefix = inputEmail.substring(0, inputEmail.indexOf("@"));
+                        return userRepository.findByEmail(prefix + "@edupulse.local");
+                    }
+                    return java.util.Optional.empty();
+                })
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password."));
 
         if (!user.isActive()) {
@@ -65,7 +75,7 @@ public class AuthService {
         }
 
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(email, request.getPassword())
+                new UsernamePasswordAuthenticationToken(user.getEmail(), request.getPassword())
         );
 
         String token = tokenProvider.generateToken(authentication);

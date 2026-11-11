@@ -78,6 +78,11 @@ export const StudentDashboard = () => {
           setProfiles(extRes.data.data);
         }
       } catch (err) {
+        if (err.status === 401 || err.message?.includes('401') || err.message?.toLowerCase().includes('authentication') || err.message?.toLowerCase().includes('forbidden')) {
+          localStorage.removeItem('edupulse_token');
+          navigate('/login?role=STUDENT');
+          return;
+        }
         setError(err.message || 'Failed to load student dashboard data.');
       } finally {
         setLoading(false);
@@ -85,7 +90,7 @@ export const StudentDashboard = () => {
     };
 
     fetchDashboard();
-  }, []);
+  }, [navigate]);
 
   if (loading) {
     return <LoadingSpinner size="lg" text="Loading your learning progress..." />;
@@ -93,8 +98,25 @@ export const StudentDashboard = () => {
 
   if (error) {
     return (
-      <div className="p-8">
+      <div className="p-8 max-w-xl mx-auto space-y-4">
         <Alert type="error" title="Dashboard Error" message={error} />
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+          >
+            Retry Loading
+          </button>
+          <button
+            onClick={() => {
+              localStorage.removeItem('edupulse_token');
+              navigate('/login?role=STUDENT');
+            }}
+            className="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-bold transition cursor-pointer"
+          >
+            Sign In with Student Account
+          </button>
+        </div>
       </div>
     );
   }
