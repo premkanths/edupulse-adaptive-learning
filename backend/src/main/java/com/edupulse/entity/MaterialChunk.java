@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "material_chunks")
+@Table(name = "material_chunks", indexes = {
+    @Index(name = "idx_mc_material_id", columnList = "material_id")
+})
 public class MaterialChunk {
 
     @Id

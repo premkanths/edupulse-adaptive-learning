@@ -12,13 +12,29 @@ export const QuizTaking = () => {
   const [quizData, setQuizData] = useState(location.state?.quizData || null);
   const [loading, setLoading] = useState(!location.state?.quizData);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState({}) // qId -> chosenIndex
-  const [timeTaken, setTimeTaken] = useState({}) // qId -> seconds
+  const [answers, setAnswers] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(`quiz_answers_${quizId}`);
+      return saved ? JSON.parse(saved) : {};
+    } catch (e) {
+      return {};
+    }
+  }); // qId -> chosenIndex
+  const [timeTaken, setTimeTaken] = useState({}); // qId -> seconds
   const [timeLeft, setTimeLeft] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const questionStartTime = useRef(Date.now());
+
+  // Autosave answers to sessionStorage to guard against accidental page reloads
+  useEffect(() => {
+    if (quizId && Object.keys(answers).length > 0) {
+      try {
+        sessionStorage.setItem(`quiz_answers_${quizId}`, JSON.stringify(answers));
+      } catch (e) {}
+    }
+  }, [quizId, answers]);
 
 // Load quiz attempt data if not passed in state
   useEffect(() => {
@@ -111,6 +127,9 @@ export const QuizTaking = () => {
     try {
       const res = await studentApi.submitQuizAttempt(quizData.attemptId, answers, timeTaken);
       if (res.success) {
+        try {
+          sessionStorage.removeItem(`quiz_answers_${quizId}`);
+        } catch (e) {}
         navigate(`/student/attempts/${quizData.attemptId}/result`, { state: { evaluation: res.data } });
       }
     } catch (err) {

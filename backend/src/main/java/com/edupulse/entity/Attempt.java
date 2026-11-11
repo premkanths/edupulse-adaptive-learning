@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "attempts")
+@Table(name = "attempts", indexes = {
+    @Index(name = "idx_attempts_quiz_student", columnList = "quiz_id, student_id"),
+    @Index(name = "idx_attempts_submitted", columnList = "submitted_at DESC")
+})
 public class Attempt {
 
     public enum Status {

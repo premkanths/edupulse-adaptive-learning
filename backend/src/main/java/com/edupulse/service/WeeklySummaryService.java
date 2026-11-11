@@ -87,14 +87,19 @@ public class WeeklySummaryService {
         List<User> students = userRepository.findByRoleAndIsActiveTrue(Role.STUDENT);
         LocalDate weekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         List<WeeklySummary> created = new ArrayList<>();
+        final int BATCH_SIZE = 20;
 
-        for (User student : students) {
-            try {
-                WeeklySummary summary = generateSummaryForStudent(student, weekStart);
-                created.add(summary);
-            } catch (Exception ex) {
-                log.error("Failed to generate weekly summary for student {}: {}", student.getEmail(), ex.getMessage());
+        for (int i = 0; i < students.size(); i += BATCH_SIZE) {
+            List<User> batch = students.subList(i, Math.min(i + BATCH_SIZE, students.size()));
+            for (User student : batch) {
+                try {
+                    WeeklySummary summary = generateSummaryForStudent(student, weekStart);
+                    created.add(summary);
+                } catch (Exception ex) {
+                    log.error("Failed to generate weekly summary for student {}: {}", student.getEmail(), ex.getMessage());
+                }
             }
+            log.info("Completed weekly summary batch: students {} to {} of {}", i + 1, Math.min(i + BATCH_SIZE, students.size()), students.size());
         }
         return created;
     }

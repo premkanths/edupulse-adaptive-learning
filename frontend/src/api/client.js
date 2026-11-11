@@ -77,6 +77,16 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      localStorage.removeItem('edupulse_token');
+      // If we are not already on public auth pages, gracefully redirect to login
+      if (typeof window !== 'undefined' && 
+          !window.location.pathname.startsWith('/login') && 
+          !window.location.pathname.startsWith('/register') && 
+          window.location.pathname !== '/') {
+        window.location.href = '/login?expired=true';
+      }
+    }
     const errorMessage = data?.message || (typeof data === 'string' ? data : `HTTP ${response.status}`);
     const error = new Error(errorMessage);
     error.status = response.status;

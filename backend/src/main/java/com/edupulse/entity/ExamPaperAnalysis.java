@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "exam_paper_analyses")
+@Table(name = "exam_paper_analyses", indexes = {
+    @Index(name = "idx_epa_student_subject", columnList = "student_id, subject_name"),
+    @Index(name = "idx_epa_created", columnList = "created_at DESC")
+})
 public class ExamPaperAnalysis {
 
     @Id

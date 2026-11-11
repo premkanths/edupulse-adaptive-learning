@@ -246,7 +246,7 @@ export const TeacherDashboard = () => {
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  Context-Aware Attention with Monotonic Temporal Decay
+                  Continuous Concept Tracking &amp; Memory Retention Assessment
                 </p>
               </div>
             </div>

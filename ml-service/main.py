@@ -23,6 +23,39 @@ MODEL_PATH = os.path.join(os.path.dirname(__file__), "risk_model.joblib")
 METRICS_PATH = os.path.join(os.path.dirname(__file__), "metrics.json")
 BENCHMARK_PATH = os.path.join(os.path.dirname(__file__), "benchmark.json")
 
+FAISS_DIR = os.path.join(os.path.dirname(__file__), "data")
+FAISS_INDEX_PATH = os.path.join(FAISS_DIR, "faiss_index.bin")
+FAISS_META_PATH = os.path.join(FAISS_DIR, "faiss_metadata.json")
+FAISS_DIM = 384
+
+faiss_index = None
+faiss_metadata = []
+
+def init_faiss():
+    global faiss_index, faiss_metadata
+    os.makedirs(FAISS_DIR, exist_ok=True)
+    if os.path.exists(FAISS_INDEX_PATH):
+        try:
+            import faiss
+            faiss_index = faiss.read_index(FAISS_INDEX_PATH)
+            if os.path.exists(FAISS_META_PATH):
+                with open(FAISS_META_PATH, "r", encoding="utf-8") as f:
+                    faiss_metadata = json.load(f)
+            print(f"Loaded persistent FAISS index with {faiss_index.ntotal} vectors")
+            return
+        except Exception as e:
+            print(f"Error loading FAISS index: {e}")
+    try:
+        import faiss
+        faiss_index = faiss.IndexFlatIP(FAISS_DIM)
+        faiss_metadata = []
+        faiss.write_index(faiss_index, FAISS_INDEX_PATH)
+        with open(FAISS_META_PATH, "w", encoding="utf-8") as f:
+            json.dump(faiss_metadata, f)
+        print("Initialized new persistent FAISS index on disk")
+    except Exception as e:
+        print(f"Failed to initialize FAISS index: {e}")
+
 model = None
 
 def load_or_train_model():
@@ -43,6 +76,7 @@ def load_or_train_model():
 @app.on_event("startup")
 def startup_event():
     load_or_train_model()
+    init_faiss()
     if not akt_engine.is_loaded:
         akt_engine.load()
 
@@ -71,7 +105,8 @@ def health_check():
         "status": "UP",
         "service": "EduPulse ML Risk Prediction & AKT Service",
         "risk_model_loaded": model is not None,
-        "akt_model_loaded": akt_engine.is_loaded
+        "akt_model_loaded": akt_engine.is_loaded,
+        "faiss_vectors_indexed": faiss_index.ntotal if faiss_index is not None else 0
     }
 
 @app.get("/metrics")
@@ -236,3 +271,67 @@ def batch_predict_akt(data: AKTBatchPredictRequest):
         "predictions": results,
         "model": "Attentive Knowledge Tracing (AKT-v1)"
     }
+
+
+# ==========================================
+# 3. Persistent FAISS RAG Endpoints
+# ==========================================
+
+class RAGIndexItem(BaseModel):
+    id: str
+    vector: List[float]
+    text: Optional[str] = ""
+    metadata: Optional[Dict[str, Any]] = None
+
+class RAGSearchRequest(BaseModel):
+    vector: List[float]
+    top_k: Optional[int] = 5
+
+@app.post("/rag/index")
+def index_vector(item: RAGIndexItem):
+    global faiss_index, faiss_metadata
+    import faiss
+    if faiss_index is None:
+        init_faiss()
+    vec = np.array([item.vector], dtype=np.float32)
+    norm = np.linalg.norm(vec)
+    if norm > 0:
+        vec = vec / norm
+    faiss_index.add(vec)
+    faiss.write_index(faiss_index, FAISS_INDEX_PATH)
+    meta_entry = {
+        "id": item.id,
+        "text": item.text,
+        "metadata": item.metadata or {}
+    }
+    faiss_metadata.append(meta_entry)
+    with open(FAISS_META_PATH, "w", encoding="utf-8") as f:
+        json.dump(faiss_metadata, f)
+    return {
+        "success": True,
+        "indexed_id": item.id,
+        "total_vectors": faiss_index.ntotal
+    }
+
+@app.post("/rag/search")
+def search_vectors(req: RAGSearchRequest):
+    global faiss_index, faiss_metadata
+    if faiss_index is None or faiss_index.ntotal == 0:
+        return {"results": [], "total_vectors": 0}
+    vec = np.array([req.vector], dtype=np.float32)
+    norm = np.linalg.norm(vec)
+    if norm > 0:
+        vec = vec / norm
+    k = min(req.top_k, faiss_index.ntotal)
+    distances, indices = faiss_index.search(vec, k)
+    results = []
+    for dist, idx in zip(distances[0], indices[0]):
+        if 0 <= idx < len(faiss_metadata):
+            entry = faiss_metadata[idx].copy()
+            entry["score"] = float(dist)
+            results.append(entry)
+    return {
+        "results": results,
+        "total_vectors": faiss_index.ntotal
+    }
+

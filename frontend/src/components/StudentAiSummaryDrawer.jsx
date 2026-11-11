@@ -151,7 +151,7 @@ export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
           {loading && !data ? (
             <div className="flex flex-col items-center justify-center py-20 space-y-3">
               <RefreshCw className="w-8 h-8 text-indigo-600 animate-spin" />
-              <p className="text-xs font-semibold text-gray-500">Synthesizing Attentive Knowledge Tracing &amp; Academic Data...</p>
+              <p className="text-xs font-semibold text-gray-500">Synthesizing Concept Strength &amp; Academic Progress...</p>
             </div>
           ) : error ? (
             <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
