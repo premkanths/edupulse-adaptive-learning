@@ -23,7 +23,8 @@ import {
   Network,
   User,
   X,
-  LogOut
+  LogOut,
+  Compass
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {

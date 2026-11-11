@@ -16,7 +16,8 @@ import {
   Mail,
   ArrowRight,
   ShieldAlert,
-  GraduationCap
+  GraduationCap,
+  Sparkles
 } from 'lucide-react';
 import {
   ResponsiveContainer,
