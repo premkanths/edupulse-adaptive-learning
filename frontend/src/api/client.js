@@ -166,7 +166,10 @@ export const teacherApi = {
   getExamPapers: (options) => apiRequest('/teacher/exam-papers', options),
   getExamPaperFileUrl: (id) => `${API_BASE}/teacher/exam-papers/${id}/download`,
   deleteExamPaper: (id) => apiRequest(`/teacher/exam-papers/${id}`, { method: 'DELETE' }),
-  sendWeeklySummaryToStudent: (studentId) => apiRequest('/teacher/notifications/send-weekly-summary', { method: 'POST', body: JSON.stringify({ studentId }) }),
+  sendWeeklySummaryToStudent: (studentId, overrideEmail) => apiRequest('/teacher/notifications/send-weekly-summary', { method: 'POST', body: JSON.stringify({ studentId, overrideEmail }) }),
+  sendWeeklySummariesAll: () => apiRequest('/teacher/notifications/send-weekly-summaries-all', { method: 'POST' }),
+  sendBatchRiskAlerts: (data) => apiRequest('/teacher/notifications/send-batch-risk-alerts', { method: 'POST', body: JSON.stringify(data || {}) }),
+  sendRiskAlert: (data) => apiRequest('/teacher/notifications/send-risk-alert', { method: 'POST', body: JSON.stringify(data) }),
   getClassMarks: (subjectId) => apiRequest(`/teacher/class-marks${subjectId ? `?subjectId=${subjectId}` : ''}`),
   recordStudentMark: (data) => apiRequest('/teacher/class-marks/record', { method: 'POST', body: JSON.stringify(data) }),
 };

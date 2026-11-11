@@ -25,19 +25,22 @@ public class WeeklySummaryService {
     private final RecommendationRecordRepository recommendationRecordRepository;
     private final WeeklySummaryRepository weeklySummaryRepository;
     private final EmailService emailService;
+    private final QuizRepository quizRepository;
 
     public WeeklySummaryService(UserRepository userRepository,
                                 AttemptRepository attemptRepository,
                                 TopicMasteryRepository topicMasteryRepository,
                                 RecommendationRecordRepository recommendationRecordRepository,
                                 WeeklySummaryRepository weeklySummaryRepository,
-                                EmailService emailService) {
+                                EmailService emailService,
+                                QuizRepository quizRepository) {
         this.userRepository = userRepository;
         this.attemptRepository = attemptRepository;
         this.topicMasteryRepository = topicMasteryRepository;
         this.recommendationRecordRepository = recommendationRecordRepository;
         this.weeklySummaryRepository = weeklySummaryRepository;
         this.emailService = emailService;
+        this.quizRepository = quizRepository;
     }
 
     @Scheduled(cron = "${edupulse.summary.cron:0 0 6 * * MON}")
@@ -211,8 +214,23 @@ public class WeeklySummaryService {
             html.append("</div>");
         }
 
+        List<Quiz> activeQuizzes = quizRepository != null ? quizRepository.findByStatus(Quiz.Status.PUBLISHED) : Collections.emptyList();
+        if (!activeQuizzes.isEmpty()) {
+            html.append("<div style='background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 18px; margin: 20px 0;'>");
+            html.append("<h4 style='margin: 0 0 10px 0; color: #166534; font-size: 15px;'>&#128221; Assigned Tests &amp; Quizzes to Complete:</h4>");
+            html.append("<p style='font-size: 13px; color: #15803d; margin: 0 0 12px 0;'>You have continuous assessment quizzes assigned. Completing these tests records your score into the professor gradebook and refreshes your AKT mastery model.</p>");
+            html.append("<ul style='margin: 0; padding-left: 20px; font-size: 13px; color: #166534;'>");
+            for (Quiz q : activeQuizzes.subList(0, Math.min(activeQuizzes.size(), 3))) {
+                html.append("<li style='margin-bottom: 6px;'><strong>").append(q.getTitle()).append("</strong> (")
+                    .append(q.getSubject() != null ? q.getSubject().getName() : "Curriculum Assessment")
+                    .append(" &bull; ").append(q.getTimeLimitMinutes() != null ? q.getTimeLimitMinutes() : 20).append(" mins)</li>");
+            }
+            html.append("</ul>");
+            html.append("</div>");
+        }
+
         html.append("<div style='text-align: center; margin: 28px 0;'>");
-        html.append("<a href='").append(clientBase).append("/student/quizzes' class='btn'>Launch Your Weekly 5-Minute Practice Quiz &rarr;</a>");
+        html.append("<a href='").append(clientBase).append("/student/quizzes' class='btn'>Attend Your Assigned Quizzes &amp; Tests Now &rarr;</a>");
         html.append("</div>");
 
         html.append("<p style='font-size: 13px; color: #64748b;'>Consistency is the foundation of academic excellence. Dedicate just 5 to 10 minutes today to keep your knowledge tracing model up to date.</p>");

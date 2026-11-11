@@ -14,9 +14,17 @@ import {
   TrendingUp,
   BookOpen,
   CalendarCheck,
-  Award
+  Award,
+  Clock,
+  Eye,
+  X,
+  ExternalLink,
+  Flame,
+  CheckCircle2,
+  Calendar
 } from 'lucide-react';
 import api from '../services/api';
+import { teacherApi } from '../api/client';
 
 export const AtRiskStudents = () => {
   const [students, setStudents] = useState([]);
@@ -25,7 +33,15 @@ export const AtRiskStudents = () => {
   const [expandedStudentId, setExpandedStudentId] = useState(null);
   const [notification, setNotification] = useState(null);
   const [emailStatusMap, setEmailStatusMap] = useState({});
-  const [batchSending, setBatchSending] = useState(false);
+  const [batchSendingWeekly, setBatchSendingWeekly] = useState(false);
+  const [batchSendingRisk, setBatchSendingRisk] = useState(false);
+
+  // Email Preview Modal for Classroom Demos
+  const [previewModal, setPreviewModal] = useState({
+    isOpen: false,
+    type: 'WEEKLY', // 'WEEKLY' | 'HIGH_RISK'
+    student: null
+  });
 
   useEffect(() => {
     fetchAtRiskStudents();
@@ -49,18 +65,63 @@ export const AtRiskStudents = () => {
     setExpandedStudentId((prev) => (prev === studentId ? null : studentId));
   };
 
-  const handleSendReminder = async (studentId, studentName) => {
+  // 1. Send Individual Weekly Summary (with assigned quiz links & mastery report)
+  const handleSendWeeklySummary = async (studentId, studentName) => {
     try {
-      setEmailStatusMap((prev) => ({ ...prev, [`reminder_${studentId}`]: 'sending' }));
-      await api.post('/teacher/notifications/send-quiz-reminder', { studentId });
-      setNotification({ type: 'success', message: `Assessment reminder sent to ${studentName}.` });
-      setEmailStatusMap((prev) => ({ ...prev, [`reminder_${studentId}`]: 'sent' }));
+      setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: 'sending' }));
+      await teacherApi.sendWeeklySummaryToStudent(studentId);
+      setNotification({
+        type: 'success',
+        message: `Weekly Academic Summary dispatched to ${studentName} (Includes AKT mastery & assigned quiz links).`
+      });
+      setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: 'sent' }));
     } catch (err) {
-      setNotification({ type: 'error', message: `Failed to dispatch reminder to ${studentName}.` });
-      setEmailStatusMap((prev) => ({ ...prev, [`reminder_${studentId}`]: 'failed' }));
+      setNotification({ type: 'error', message: `Failed to dispatch weekly summary to ${studentName}.` });
+      setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: 'failed' }));
     }
   };
 
+  // 2. Send Individual High-Risk Urgent Alert
+  const handleSendRiskAlert = async (studentId, studentName) => {
+    try {
+      setEmailStatusMap((prev) => ({ ...prev, [`risk_${studentId}`]: 'sending' }));
+      await teacherApi.sendRiskAlert({
+        studentId,
+        reason: 'Low class attendance (<65%) and concept gaps in continuous evaluations'
+      });
+      setNotification({
+        type: 'success',
+        message: `Urgent Academic Intervention Notice dispatched to ${studentName}.`
+      });
+      setEmailStatusMap((prev) => ({ ...prev, [`risk_${studentId}`]: 'sent' }));
+    } catch (err) {
+      setNotification({ type: 'error', message: `Failed to dispatch risk alert to ${studentName}.` });
+      setEmailStatusMap((prev) => ({ ...prev, [`risk_${studentId}`]: 'failed' }));
+    }
+  };
+
+  // 3. Batch Send: Force Dispatch Weekly Summary to ALL Students (For Live Classroom Demos)
+  const handleForceSendAllWeeklySummaries = async () => {
+    if (!window.confirm('Force dispatch Weekly Academic Summary to ALL 50 classroom students right now? (Note: This is also automated every Monday at 6:00 AM)')) {
+      return;
+    }
+
+    try {
+      setBatchSendingWeekly(true);
+      const res = await teacherApi.sendWeeklySummariesAll();
+      const count = res.data?.dispatchedCount || students.length;
+      setNotification({
+        type: 'success',
+        message: `✓ Force-dispatched Weekly Academic Summary to all ${count} students! (Scheduled auto-run: Every Monday at 6:00 AM)`
+      });
+    } catch (err) {
+      setNotification({ type: 'error', message: 'Failed to complete whole-class weekly summary dispatch.' });
+    } finally {
+      setBatchSendingWeekly(false);
+    }
+  };
+
+  // 4. Batch Send: Urgent Intervention Alerts to All High-Risk Students
   const handleSendBatchHighRisk = async () => {
     const highRiskStudents = students.filter((s) => s.riskLevel === 'HIGH');
     if (highRiskStudents.length === 0) {
@@ -68,22 +129,24 @@ export const AtRiskStudents = () => {
       return;
     }
 
+    if (!window.confirm(`Send urgent academic intervention notices to all ${highRiskStudents.length} high-risk students?`)) {
+      return;
+    }
+
     try {
-      setBatchSending(true);
-      for (const st of highRiskStudents) {
-        await api.post('/teacher/notifications/send-risk-alert', {
-          studentId: st.studentId,
-          reason: 'Academic performance support required across core subjects.'
-        }).catch(() => {});
-      }
+      setBatchSendingRisk(true);
+      const res = await teacherApi.sendBatchRiskAlerts({
+        reason: 'Critical attendance and concept gaps in continuous evaluations'
+      });
+      const count = res.data?.dispatchedCount || highRiskStudents.length;
       setNotification({
         type: 'success',
-        message: `Dispatched academic support notices to all ${highRiskStudents.length} high-risk students.`
+        message: `✓ Dispatched urgent intervention notices to all ${count} high-risk students.`
       });
     } catch (err) {
-      setNotification({ type: 'error', message: 'Failed to complete batch notification dispatch.' });
+      setNotification({ type: 'error', message: 'Failed to complete batch high-risk notification dispatch.' });
     } finally {
-      setBatchSending(false);
+      setBatchSendingRisk(false);
     }
   };
 
@@ -100,7 +163,6 @@ export const AtRiskStudents = () => {
 
     // 2. Attendance percentage
     let attendance = isHigh ? 58 : isMod ? 79 : 94;
-    // Extract attendance from reasons if present
     const attReason = (student.reasons || []).find((r) => r.toLowerCase().includes('attendance'));
     if (attReason) {
       const match = attReason.match(/(\d+(\.\d+)?)%/);
@@ -128,8 +190,64 @@ export const AtRiskStudents = () => {
   const modRiskCount = students.filter((s) => s.riskLevel === 'MODERATE').length;
   const lowRiskCount = students.filter((s) => s.riskLevel === 'LOW').length;
 
+  const currentPreviewStudent = previewModal.student || students[0] || {
+    studentName: 'Rohan Gupta',
+    studentEmail: 'student3@edupulse.local',
+    riskLevel: 'HIGH',
+    riskScore: 84
+  };
+  const previewMetrics = getStudentMetrics(currentPreviewStudent);
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {/* Top Automated Schedule Status Banner */}
+      <div className="p-4 sm:p-5 rounded-3xl bg-linear-to-r from-indigo-900 via-indigo-950 to-purple-950 text-white shadow-md border border-indigo-800/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className="p-3 bg-white/10 rounded-2xl shrink-0 backdrop-blur-xs">
+            <Clock className="w-5 h-5 text-indigo-300 animate-pulse" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-black tracking-wider uppercase text-indigo-300">
+                Scheduled Student Dispatch Engine
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                Active Auto-Cron
+              </span>
+            </div>
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-white mt-0.5">
+              Weekly Academic Summaries Auto-Dispatch Every Monday at 6:00 AM
+            </h2>
+            <p className="text-xs text-indigo-200/80 mt-0.5">
+              Includes attendance, mastery trajectories, weak concept alerts, and direct links to assigned tests.
+            </p>
+          </div>
+        </div>
+
+        {/* Live Classroom Demonstration Buttons */}
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+          <button
+            onClick={() => setPreviewModal({ isOpen: true, type: 'WEEKLY', student: currentPreviewStudent })}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition flex items-center gap-1.5 cursor-pointer backdrop-blur-xs shadow-xs"
+            title="Inspect the exact email layout before sending"
+          >
+            <Eye className="w-3.5 h-3.5 text-indigo-300" />
+            <span>Preview Email Template</span>
+          </button>
+
+          <button
+            onClick={handleForceSendAllWeeklySummaries}
+            disabled={batchSendingWeekly}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+            title="Demonstrate immediate delivery in the classroom right now"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            <span>{batchSendingWeekly ? 'Dispatching to All...' : 'Force Send Weekly Summary to All Students'}</span>
+          </button>
+        </div>
+      </div>
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-5">
         <div>
@@ -146,7 +264,7 @@ export const AtRiskStudents = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={fetchAtRiskStudents}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-gray-200 dark:border-gray-800 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer"
@@ -158,11 +276,12 @@ export const AtRiskStudents = () => {
           {highRiskCount > 0 && (
             <button
               onClick={handleSendBatchHighRisk}
-              disabled={batchSending}
+              disabled={batchSendingRisk}
               className="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm transition disabled:opacity-50 cursor-pointer"
+              title="Send urgent intervention alert to all students with critical attendance or performance"
             >
-              <Mail className="w-3.5 h-3.5" />
-              <span>{batchSending ? 'Sending Notices...' : `Send Email to All ${highRiskCount} High Risk Students`}</span>
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>{batchSendingRisk ? 'Dispatching Notices...' : `Send Urgent Alert to All ${highRiskCount} High Risk Students`}</span>
             </button>
           )}
         </div>
@@ -206,7 +325,7 @@ export const AtRiskStudents = () => {
         >
           <p className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">High Risk</p>
           <p className="text-2xl font-black text-rose-600 mt-1">{highRiskCount}</p>
-          <p className="text-[11px] text-rose-500 mt-0.5">Need Academic Remedy</p>
+          <p className="text-[11px] text-rose-500 mt-0.5">Urgent Intervention Needed</p>
         </button>
 
         <button
@@ -303,35 +422,65 @@ export const AtRiskStudents = () => {
                     </div>
                   </div>
 
-                  {/* Right Actions: Quick Percentage Badges + Send Email + Accordion Toggle */}
-                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                  {/* Right Actions: Quick Badges + Distinct Action Buttons + Dropdown Toggle */}
+                  <div className="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap shrink-0">
                     {/* Quick Preview Indicators */}
-                    <div className="flex items-center gap-3 text-xs">
+                    <div className="flex items-center gap-3 text-xs pr-1">
                       <div className="text-right">
                         <span className="text-[10px] text-gray-400 block uppercase font-bold">Overall</span>
                         <span className="font-mono font-bold text-gray-900 dark:text-gray-100">{metrics.overallScore}%</span>
                       </div>
                       <div className="text-right">
                         <span className="text-[10px] text-gray-400 block uppercase font-bold">Attendance</span>
-                        <span className="font-mono font-bold text-gray-900 dark:text-gray-100">{metrics.attendance}%</span>
+                        <span className={`font-mono font-bold ${metrics.attendance < 75 ? 'text-rose-600 dark:text-rose-400' : 'text-gray-900 dark:text-gray-100'}`}>
+                          {metrics.attendance}%
+                        </span>
                       </div>
                     </div>
 
-                    {/* Send Email Button */}
+                    {/* Button 1: Send Urgent High-Risk Alert (Only if High-Risk) */}
+                    {isHigh && (
+                      <button
+                        onClick={() => handleSendRiskAlert(s.studentId, s.studentName)}
+                        disabled={emailStatusMap[`risk_${s.studentId}`] === 'sending'}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        title="Send urgent intervention notice about attendance and low scores"
+                      >
+                        <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                        <span>
+                          {emailStatusMap[`risk_${s.studentId}`] === 'sent'
+                            ? 'Alert Sent ✓'
+                            : emailStatusMap[`risk_${s.studentId}`] === 'sending'
+                            ? 'Sending...'
+                            : 'Send Urgent Alert'}
+                        </span>
+                      </button>
+                    )}
+
+                    {/* Button 2: Send Weekly Academic Summary */}
                     <button
-                      onClick={() => handleSendReminder(s.studentId, s.studentName)}
-                      disabled={emailStatusMap[`reminder_${s.studentId}`] === 'sending'}
+                      onClick={() => handleSendWeeklySummary(s.studentId, s.studentName)}
+                      disabled={emailStatusMap[`weekly_${s.studentId}`] === 'sending'}
                       className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-                      title="Send assessment or remedial notice to student"
+                      title="Send complete weekly progress summary, topic review, and quiz link"
                     >
-                      <Mail className="w-3.5 h-3.5" />
+                      <Mail className="w-3.5 h-3.5 text-indigo-600" />
                       <span>
-                        {emailStatusMap[`reminder_${s.studentId}`] === 'sent'
-                          ? 'Email Sent ✓'
-                          : emailStatusMap[`reminder_${s.studentId}`] === 'sending'
+                        {emailStatusMap[`weekly_${s.studentId}`] === 'sent'
+                          ? 'Summary Sent ✓'
+                          : emailStatusMap[`weekly_${s.studentId}`] === 'sending'
                           ? 'Sending...'
-                          : 'Send Email'}
+                          : 'Send Weekly Summary'}
                       </span>
+                    </button>
+
+                    {/* Button 3: Inspect / Preview Email for this student */}
+                    <button
+                      onClick={() => setPreviewModal({ isOpen: true, type: isHigh ? 'HIGH_RISK' : 'WEEKLY', student: s })}
+                      className="p-2 rounded-xl text-gray-500 hover:text-indigo-600 dark:text-gray-400 bg-gray-50 hover:bg-indigo-50 dark:bg-gray-800 transition cursor-pointer"
+                      title="Preview how email will appear to this student"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
                     </button>
 
                     {/* Dropdown Button (Down Arrow) */}
@@ -414,7 +563,7 @@ export const AtRiskStudents = () => {
                         {metrics.subjectsList.map((sub, idx) => (
                           <div
                             key={idx}
-                            className="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-750 flex items-center justify-between"
+                            className="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-755 flex items-center justify-between"
                           >
                             <span className="text-xs text-gray-700 dark:text-gray-300 truncate pr-2 font-medium">
                               {sub.name}
@@ -439,7 +588,7 @@ export const AtRiskStudents = () => {
                     {s.reasons && s.reasons.length > 0 && (
                       <div className="p-3.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs text-xs space-y-1.5">
                         <span className="font-bold text-gray-700 dark:text-gray-300 block uppercase tracking-wider text-[11px]">
-                          Identified Factors:
+                          Identified Factors &amp; Recommended Faculty Actions:
                         </span>
                         <ul className="list-disc pl-4 space-y-0.5 text-gray-600 dark:text-gray-400">
                           {s.reasons.map((r, i) => (
@@ -455,6 +604,223 @@ export const AtRiskStudents = () => {
           })
         )}
       </div>
+
+      {/* ================= LIVE EMAIL PREVIEW MODAL (FOR CLASSROOM DEMOS) ================= */}
+      {previewModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-2xl w-full border border-gray-200 dark:border-gray-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between bg-gray-50/50 dark:bg-gray-950/50">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-gray-50 flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-indigo-600" />
+                  <span>Student Email Template Preview (Classroom Demonstration)</span>
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  Recipient: <strong className="text-indigo-600 dark:text-indigo-400">{currentPreviewStudent.studentName}</strong> ({currentPreviewStudent.studentEmail})
+                </p>
+              </div>
+
+              <button
+                onClick={() => setPreviewModal({ isOpen: false, type: 'WEEKLY', student: null })}
+                className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Template Selector Tabs */}
+            <div className="flex border-b border-gray-200 dark:border-gray-800 bg-gray-100/60 dark:bg-gray-950 px-5 pt-3 gap-2">
+              <button
+                onClick={() => setPreviewModal((prev) => ({ ...prev, type: 'WEEKLY' }))}
+                className={`px-4 py-2 text-xs font-bold rounded-t-xl transition cursor-pointer border-t border-x ${
+                  previewModal.type === 'WEEKLY'
+                    ? 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 border-gray-200 dark:border-gray-800'
+                    : 'text-gray-500 border-transparent hover:text-gray-800 dark:hover:text-gray-200'
+                }`}
+              >
+                1. Weekly Academic Summary (Every Monday 6 AM)
+              </button>
+
+              <button
+                onClick={() => setPreviewModal((prev) => ({ ...prev, type: 'HIGH_RISK' }))}
+                className={`px-4 py-2 text-xs font-bold rounded-t-xl transition cursor-pointer border-t border-x ${
+                  previewModal.type === 'HIGH_RISK'
+                    ? 'bg-white dark:bg-gray-900 text-rose-600 dark:text-rose-400 border-gray-200 dark:border-gray-800'
+                    : 'text-gray-500 border-transparent hover:text-gray-800 dark:hover:text-gray-200'
+                }`}
+              >
+                2. Urgent High-Risk Intervention Notice
+              </button>
+            </div>
+
+            {/* Email Preview Body */}
+            <div className="p-6 overflow-y-auto space-y-4 text-xs font-sans bg-gray-50 dark:bg-gray-950/40">
+              {previewModal.type === 'WEEKLY' ? (
+                /* Weekly Digest Preview */
+                <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden shadow-xs">
+                  {/* Top Header */}
+                  <div className="bg-linear-to-r from-indigo-600 to-purple-600 p-6 text-white text-center space-y-1">
+                    <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full inline-block">
+                      EduPulse Academic Telemetry
+                    </span>
+                    <h3 className="text-lg font-black text-white">EduPulse Weekly Learning Digest</h3>
+                    <p className="text-xs text-indigo-100">
+                      Week of Continuous Evaluation &bull; Automated Monday Dispatch
+                    </p>
+                  </div>
+
+                  {/* Content */}
+                  <div className="p-6 space-y-4 text-gray-800 dark:text-gray-200">
+                    <p className="text-sm">
+                      Hello <strong>{currentPreviewStudent.studentName}</strong>,
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      Here is your personalized summary of academic engagement, topic mastery standing, and immediate study priorities for the upcoming week:
+                    </p>
+
+                    {/* Progress Metrics Grid */}
+                    <div className="grid grid-cols-3 gap-3 text-center my-3">
+                      <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <span className="text-lg font-black text-indigo-600 dark:text-indigo-400 block">{previewMetrics.overallScore}%</span>
+                        <span className="text-[10px] font-bold text-gray-500 uppercase">Average Score</span>
+                      </div>
+                      <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <span className="text-lg font-black text-teal-600 dark:text-teal-400 block">{previewMetrics.attendance}%</span>
+                        <span className="text-[10px] font-bold text-gray-500 uppercase">Attendance</span>
+                      </div>
+                      <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <span className="text-lg font-black text-purple-600 dark:text-purple-400 block">5</span>
+                        <span className="text-[10px] font-bold text-gray-500 uppercase">Quizzes Taken</span>
+                      </div>
+                    </div>
+
+                    {/* What needs to be improved */}
+                    <div className="p-4 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/80 space-y-1.5">
+                      <h4 className="text-xs font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1.5">
+                        <Flame className="w-4 h-4 text-purple-600" />
+                        <span>🎯 What Needs to Be Improved (Recommended Focus):</span>
+                      </h4>
+                      <p className="text-xs text-purple-800 dark:text-purple-300">
+                        <strong>Graph Algorithms &amp; Dynamic Programming</strong> (Current Mastery: 42%)
+                      </p>
+                      <p className="text-[11px] text-purple-700 dark:text-purple-400 italic">
+                        Study Tip: Review teacher lecture slides in Course Materials and ask Jarvis AI Study Assistant to walk you through sample questions.
+                      </p>
+                    </div>
+
+                    {/* Assigned Quizzes to Attend */}
+                    <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 space-y-2">
+                      <h4 className="text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>📝 Assigned Tests &amp; Quizzes to Complete This Week:</span>
+                      </h4>
+                      <ul className="text-xs text-emerald-800 dark:text-emerald-300 list-disc pl-4 space-y-1">
+                        <li><strong>Continuous Assessment 1 (CIA-1)</strong> &bull; Data Structures &amp; Algorithms (20 mins)</li>
+                        <li><strong>Unit 2 Adaptive Practice Quiz</strong> &bull; Database Management Systems (15 mins)</li>
+                      </ul>
+                    </div>
+
+                    {/* Action Button */}
+                    <div className="text-center pt-2">
+                      <a
+                        href="/student/quizzes"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-block px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl text-xs hover:bg-indigo-700 shadow-md transition"
+                      >
+                        Attend Your Assigned Quizzes &amp; Tests Now &rarr;
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* High Risk Urgent Alert Preview */
+                <div className="bg-white dark:bg-gray-900 border border-rose-300 dark:border-rose-900 rounded-2xl overflow-hidden shadow-xs">
+                  {/* Top Header */}
+                  <div className="bg-linear-to-r from-rose-600 to-amber-600 p-6 text-white text-center space-y-1">
+                    <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full inline-block">
+                      Action Required &bull; Confidential
+                    </span>
+                    <h3 className="text-lg font-black text-white">⚠️ Urgent Academic Intervention Notice</h3>
+                    <p className="text-xs text-rose-100">
+                      Attendance &amp; Continuous Performance Review
+                    </p>
+                  </div>
+
+                  {/* Content */}
+                  <div className="p-6 space-y-4 text-gray-800 dark:text-gray-200">
+                    <p className="text-sm">
+                      Dear <strong>{currentPreviewStudent.studentName}</strong>,
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      Your course instructors have reviewed recent academic telemetries and flagged areas requiring immediate attention:
+                    </p>
+
+                    <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 text-rose-800 dark:text-rose-300 space-y-1">
+                      <strong className="block font-bold">Critical Risk Indicators:</strong>
+                      <p className="text-xs">
+                        Class attendance is at <strong>{previewMetrics.attendance}%</strong> (Minimum requirement is 75%) and continuous test marks are below the required threshold.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h4 className="text-xs font-bold text-gray-900 dark:text-gray-100">
+                        Mandatory Remedial Actions:
+                      </h4>
+                      <ol className="list-decimal pl-4 space-y-1 text-xs text-gray-600 dark:text-gray-400">
+                        <li>Review module notes and lecture recordings under <strong>Course Materials &amp; Notes</strong>.</li>
+                        <li>Complete the targeted <strong>Remedial Diagnostic Quiz</strong> assigned to your account.</li>
+                        <li>Attend professor mentoring hours to review foundational concept gaps.</li>
+                      </ol>
+                    </div>
+
+                    {/* Action Button */}
+                    <div className="text-center pt-2">
+                      <a
+                        href="/student/quizzes"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-block px-6 py-3 bg-rose-600 text-white font-bold rounded-xl text-xs hover:bg-rose-700 shadow-md transition"
+                      >
+                        Take Assigned Remedial Quiz Now &rarr;
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between bg-gray-50/50 dark:bg-gray-950/50">
+              <span className="text-[11px] text-gray-500">
+                {previewModal.type === 'WEEKLY'
+                  ? 'Scheduled automatically every Monday at 6:00 AM'
+                  : 'Sent on-demand to students flagged as high risk'}
+              </span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    if (previewModal.type === 'WEEKLY') {
+                      handleSendWeeklySummary(currentPreviewStudent.studentId, currentPreviewStudent.studentName);
+                    } else {
+                      handleSendRiskAlert(currentPreviewStudent.studentId, currentPreviewStudent.studentName);
+                    }
+                    setPreviewModal({ isOpen: false, type: 'WEEKLY', student: null });
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition cursor-pointer flex items-center gap-1.5 ${
+                    previewModal.type === 'WEEKLY' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-rose-600 hover:bg-rose-700'
+                  }`}
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send This Email Now</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

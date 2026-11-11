@@ -44,11 +44,11 @@ export const Sidebar = ({ mobileOpen = false, setMobileOpen = () => {} }) => {
       case 'TEACHER':
         return [
           { name: 'Faculty Hub', path: '/teacher/dashboard', icon: LayoutDashboard },
+          { name: 'Classroom Students & Monitor', path: '/teacher/at-risk', icon: Users },
           { name: 'Course Materials & Notes', path: '/teacher/materials', icon: FileText },
           { name: 'Assessments & Quizzes', path: '/teacher/quizzes', icon: BookOpen },
           { name: 'Exam Papers & Gradebook', path: '/teacher/exam-papers', icon: Award },
           { name: 'Class Analytics', path: '/teacher/analytics', icon: TrendingUp },
-          { name: 'Classroom Students & Monitor', path: '/teacher/at-risk', icon: Users },
         ];
       case 'STUDENT':
       default:
