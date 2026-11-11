@@ -119,7 +119,7 @@ export const PerformanceHistory = () => {
           <div>
             <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Overall Mastery</div>
             <div className="text-2xl font-black text-gray-900 dark:text-gray-50 mt-0.5">{overallMastery}%</div>
-            <div className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">AKT Learning Estimate</div>
+            <div className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">Concept Retention Rate</div>
           </div>
         </div>
 
@@ -363,10 +363,10 @@ export const PerformanceHistory = () => {
           </div>
         </div>
         <Link
-          to="/student/recommendations"
+          to="/student/today-plan"
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition whitespace-nowrap"
         >
-          <span>View Next Steps</span>
+          <span>View Today's Plan</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>

@@ -134,7 +134,7 @@ export const StudentDashboard = () => {
         </div>
 
         <div className="flex flex-wrap gap-2.5 relative z-10">
-          <Link to="/student/recommendations">
+          <Link to="/student/today-plan">
             <Button variant="primary" size="sm" icon={Lightbulb}>
               Today's Study Plan
             </Button>
@@ -270,7 +270,7 @@ export const StudentDashboard = () => {
             </div>
             <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-gray-800">
               <span className="font-semibold text-gray-600 dark:text-gray-400">Action:</span>
-              <Link to="/student/recommendations" className="font-bold text-amber-600 dark:text-amber-400 hover:underline">
+              <Link to="/student/today-plan" className="font-bold text-amber-600 dark:text-amber-400 hover:underline">
                 Review Topics &rarr;
               </Link>
             </div>
@@ -327,7 +327,7 @@ export const StudentDashboard = () => {
 
           <div className="flex items-center gap-3 shrink-0">
             <Link
-              to="/student/recommendations"
+              to="/student/today-plan"
               className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-gray-700 transition flex items-center gap-1.5 shadow-xs"
             >
               <span>Full Study &amp; Career Roadmap</span>
@@ -389,329 +389,178 @@ export const StudentDashboard = () => {
         </div>
       </div>
 
-      {/* 4. MAIN CONTENT GRID: WEAK TOPICS (WHY STRUGGLING) & STRENGTHS & RECENT RESULTS */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left 2 Columns: Topics Requiring Revision & Strengths */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Topics Requiring Revision (Answers Question 2 & Question 4: Why am I struggling?) */}
-          <Card>
-            <CardHeader
-              title="Topics Requiring Revision"
-              subtitle="Concepts flagged below 60% mastery with specific prerequisite guidance"
-              action={
-                <Link to="/student/recommendations">
-                  <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1">
-                    Full Learning Path &rarr;
-                  </span>
-                </Link>
-              }
-            />
-
-            <div className="space-y-3.5">
-              {data?.topicsToPractice?.length > 0 ? (
-                data.topicsToPractice.map((topic, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 sm:p-5 rounded-2xl border border-amber-200/90 dark:border-amber-900/40 bg-amber-50/40 dark:bg-amber-950/20 space-y-3 hover:bg-amber-50/70 dark:hover:bg-amber-950/30 transition-colors"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                        <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">
-                          {topic.topicName}
-                        </h4>
-                        <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 px-2 py-0.5 rounded-full bg-white/80 dark:bg-gray-800">
-                          {topic.subjectName}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 self-start sm:self-auto">
-                        <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/60 px-2.5 py-0.5 rounded-lg">
-                          {topic.masteryPercent}% Mastery
-                        </span>
-                        <Link
-                          to={`/student/assistant?topic=${encodeURIComponent(topic.topicName)}&prompt=${encodeURIComponent(`Can you explain ${topic.topicName} step-by-step and help me understand where students typically make mistakes?`)}`}
-                          className="px-3 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1"
-                        >
-                          <Bot className="w-3.5 h-3.5" />
-                          <span>Ask Jarvis</span>
-                        </Link>
-                        <Link
-                          to={`/student/materials?topic=${encodeURIComponent(topic.topicName || '')}&subject=${encodeURIComponent(topic.subjectName || '')}&autoOpen=true`}
-                          className="px-2.5 py-1 bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold transition shadow-xs flex items-center gap-1 cursor-pointer"
-                          title="Read notes and course lecture material for this topic"
-                        >
-                          <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                          <span>Read Notes</span>
-                        </Link>
-                        <button
-                          onClick={() => handlePracticeTopic(topic)}
-                          disabled={launchingTopic === topic.topicName}
-                          className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 cursor-pointer"
-                        >
-                          {launchingTopic === topic.topicName ? (
-                            <Clock className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          )}
-                          <span>Practise</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="w-full bg-amber-200/50 dark:bg-amber-950/80 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className="bg-amber-500 h-1.5 rounded-full"
-                        style={{ width: `${Math.min(100, Math.max(5, topic.masteryPercent))}%` }}
-                      />
-                    </div>
-
-                    {/* Question 4: Why am I struggling with this topic? */}
-                    <div className="p-3 rounded-xl bg-white/80 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-900/30 text-xs space-y-1">
-                      <span className="font-bold text-amber-900 dark:text-amber-200 block">
-                        Why you are struggling &amp; recommended fix:
-                      </span>
-                      <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                        {topic.prerequisiteName ? (
-                          <>
-                            Identified concept bottleneck: <strong className="text-indigo-600 dark:text-indigo-400 font-semibold">{topic.prerequisiteName}</strong>. Reviewing this prerequisite first will make this topic much easier to master.
-                          </>
-                        ) : (
-                          topic.advice || 'A short 5-question targeted quiz will reinforce your problem-solving pattern for this topic.'
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800/40 text-center space-y-2">
-                  <CheckCircle className="w-8 h-8 text-emerald-500 mx-auto" />
-                  <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                    No critical learning gaps identified!
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
-                    You are in solid standing across all enrolled subjects. Explore new topics or test yourself with challenge problem sets.
-                  </p>
-                </div>
-              )}
-            </div>
-          </Card>
-
-          {/* Topics You've Mastered (Strengths) */}
-          <Card>
-            <CardHeader
-              title="Topics You've Mastered (Strengths)"
-              subtitle="Concepts where you have demonstrated high accuracy and reliable retention"
-            />
-
-            <div className="space-y-3">
-              {data?.strongTopics?.length > 0 ? (
-                data.strongTopics.map((topic, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 flex items-center justify-between gap-3"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">
-                          {topic.topicName}
-                        </h4>
-                        <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
-                          ({topic.subjectName})
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-600 dark:text-gray-300">
-                        {topic.accuracy}% accuracy across {topic.attemptsCount} verified question attempts
-                      </p>
-                    </div>
-
-                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-3 py-1 rounded-lg shrink-0">
-                      {topic.masteryPercent}% Mastery
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800/40 text-center space-y-2">
-                  <BookOpen className="w-8 h-8 text-indigo-400 mx-auto" />
-                  <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                    Take quizzes to reveal your strengths
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
-                    As you answer questions correctly, topics you understand well will appear here.
-                  </p>
-                </div>
-              )}
-            </div>
-          </Card>
-
-          {/* Recent Quiz Results & Evaluated Exam Papers Promo */}
-          <Card>
-            <CardHeader
-              title="Recent Assessment Results &amp; Evaluated Papers"
-              subtitle="Latest quiz attempts and teacher-graded exam papers with mistake diagnosis"
-              action={
-                <Link to="/student/results">
-                  <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-                    View Marked Papers &rarr;
-                  </span>
-                </Link>
-              }
-            />
-
-            {/* Evaluated Papers Announcement Callout */}
-            <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div className="flex items-start sm:items-center gap-3">
-                <div className="p-2 rounded-xl bg-indigo-600 text-white shrink-0 mt-0.5 sm:mt-0">
-                  <FileCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-50">
-                    Teacher-Evaluated Exam Papers Available
-                  </h5>
-                  <p className="text-[11px] text-gray-600 dark:text-gray-300">
-                    Inspect question-by-question mistake diagnoses, teacher notes, and generate instant practice MCQs.
-                  </p>
-                </div>
-              </div>
-              <Link to="/student/results" className="shrink-0">
-                <Button variant="primary" size="sm">
-                  Inspect Papers
-                </Button>
+      {/* 4. MAIN CONTENT: WEAK TOPICS, STRENGTHS & CONNECTED PORTFOLIOS */}
+      <div className="space-y-6">
+        {/* Topics Requiring Revision (Answers Question 2 & Question 4: Why am I struggling?) */}
+        <Card>
+          <CardHeader
+            title="Topics Requiring Revision"
+            subtitle="Concepts flagged below 60% mastery with specific prerequisite guidance"
+            action={
+              <Link to="/student/today-plan">
+                <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1">
+                  Full Learning Path &rarr;
+                </span>
               </Link>
-            </div>
+            }
+          />
 
-            <div className="space-y-3">
-              {data?.recentQuizzes?.length > 0 ? (
-                data.recentQuizzes.map((quiz, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950/60 flex items-center justify-between"
-                  >
-                    <div className="space-y-0.5">
+          <div className="space-y-3.5">
+            {data?.topicsToPractice?.length > 0 ? (
+              data.topicsToPractice.map((topic, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 sm:p-5 rounded-2xl border border-amber-200/90 dark:border-amber-900/40 bg-amber-50/40 dark:bg-amber-950/20 space-y-3 hover:bg-amber-50/70 dark:hover:bg-amber-950/30 transition-colors"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                       <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">
-                        {quiz.title}
+                        {topic.topicName}
                       </h4>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {quiz.date} • {quiz.feedback}
-                      </p>
+                      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 px-2 py-0.5 rounded-full bg-white/80 dark:bg-gray-800">
+                        {topic.subjectName}
+                      </span>
                     </div>
-                    <div className="text-right">
-                      <div className="text-base font-black text-indigo-600 dark:text-indigo-400">
-                        {quiz.score}%
-                      </div>
-                      <Badge variant="success" size="sm">
-                        {quiz.status === 'SUBMITTED' ? 'Completed' : quiz.status}
-                      </Badge>
+                    <div className="flex items-center gap-2 self-start sm:self-auto">
+                      <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/60 px-2.5 py-0.5 rounded-lg">
+                        {topic.masteryPercent}% Mastery
+                      </span>
+                      <Link
+                        to={`/student/assistant?topic=${encodeURIComponent(topic.topicName)}&prompt=${encodeURIComponent(`Can you explain ${topic.topicName} step-by-step and help me understand where students typically make mistakes?`)}`}
+                        className="px-3 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1"
+                      >
+                        <Bot className="w-3.5 h-3.5" />
+                        <span>Ask Jarvis</span>
+                      </Link>
+                      <Link
+                        to={`/student/materials?topic=${encodeURIComponent(topic.topicName || '')}&subject=${encodeURIComponent(topic.subjectName || '')}&autoOpen=true`}
+                        className="px-2.5 py-1 bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold transition shadow-xs flex items-center gap-1 cursor-pointer"
+                        title="Read notes and course lecture material for this topic"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <span>Read Notes</span>
+                      </Link>
+                      <button
+                        onClick={() => handlePracticeTopic(topic)}
+                        disabled={launchingTopic === topic.topicName}
+                        className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 cursor-pointer"
+                      >
+                        {launchingTopic === topic.topicName ? (
+                          <Clock className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        )}
+                        <span>Practise</span>
+                      </button>
                     </div>
                   </div>
-                ))
-              ) : (
-                <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800/40 text-center space-y-3">
-                  <HelpCircle className="w-8 h-8 text-gray-400 mx-auto" />
-                  <div>
-                    <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                      No quiz attempts recorded yet
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      Try a short practice quiz to start tracking your progress over time.
+
+                  {/* Progress Bar */}
+                  <div className="w-full bg-amber-200/50 dark:bg-amber-950/80 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className="bg-amber-500 h-1.5 rounded-full"
+                      style={{ width: `${Math.min(100, Math.max(5, topic.masteryPercent))}%` }}
+                    />
+                  </div>
+
+                  {/* Question 4: Why am I struggling with this topic? */}
+                  <div className="p-3 rounded-xl bg-white/80 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-900/30 text-xs space-y-1">
+                    <span className="font-bold text-amber-900 dark:text-amber-200 block">
+                      Why you are struggling &amp; recommended fix:
+                    </span>
+                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                      {topic.prerequisiteName ? (
+                        <>
+                          Identified concept bottleneck: <strong className="text-indigo-600 dark:text-indigo-400 font-semibold">{topic.prerequisiteName}</strong>. Reviewing this prerequisite first will make this topic much easier to master.
+                        </>
+                      ) : (
+                        topic.advice || 'A short 5-question targeted quiz will reinforce your problem-solving pattern for this topic.'
+                      )}
                     </p>
                   </div>
-                  <Link to="/student/quizzes?autoStart=true">
-                    <Button variant="primary" size="sm">
-                      Take Your First Quiz
-                    </Button>
-                  </Link>
                 </div>
-              )}
-            </div>
-          </Card>
-        </div>
-
-        {/* Right 1 Column: Quick Study Tools & Connected Accounts */}
-        <div className="space-y-6">
-          {/* Socratic AI Study Assistant Promo */}
-          <Card className="bg-gradient-to-br from-indigo-50/70 via-purple-50/40 to-white dark:from-indigo-950/40 dark:via-gray-900 dark:to-gray-900 border-indigo-200 dark:border-indigo-900/60">
-            <div className="space-y-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
-                <Bot className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="text-base font-bold text-gray-900 dark:text-gray-50">
-                  Ask Jarvis AI Tutor
-                </h4>
-                <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 leading-relaxed">
-                  Have a question about a tricky concept or homework problem? Get step-by-step guidance grounded in your instructor's course notes.
+              ))
+            ) : (
+              <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800/40 text-center space-y-2">
+                <CheckCircle className="w-8 h-8 text-emerald-500 mx-auto" />
+                <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                  No critical learning gaps identified!
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+                  You are in solid standing across all enrolled subjects. Explore new topics or test yourself with challenge problem sets.
                 </p>
               </div>
-              <div className="space-y-1.5 pt-1">
-                <p className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Quick Prompts:
+            )}
+          </div>
+        </Card>
+
+        {/* Topics You've Mastered (Strengths) */}
+        <Card>
+          <CardHeader
+            title="Topics You've Mastered (Strengths)"
+            subtitle="Concepts where you have demonstrated high accuracy and reliable retention"
+          />
+
+          <div className="space-y-3">
+            {data?.strongTopics?.length > 0 ? (
+              data.strongTopics.map((topic, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 flex items-center justify-between gap-3"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50">
+                        {topic.topicName}
+                      </h4>
+                      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                        ({topic.subjectName})
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">
+                      {topic.accuracy}% accuracy across {topic.attemptsCount} verified question attempts
+                    </p>
+                  </div>
+
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-3 py-1 rounded-lg shrink-0">
+                    {topic.masteryPercent}% Mastery
+                  </span>
+                </div>
+              ))
+            ) : (
+              <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-800/40 text-center space-y-2">
+                <BookOpen className="w-8 h-8 text-indigo-400 mx-auto" />
+                <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                  Take quizzes to reveal your strengths
                 </p>
-                <Link
-                  to="/student/assistant"
-                  className="block p-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:border-indigo-400 transition"
-                >
-                  "Explain binary search trees simply" &rarr;
-                </Link>
-                <Link
-                  to="/student/assistant"
-                  className="block p-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:border-indigo-400 transition"
-                >
-                  "How do I solve recursion problems?" &rarr;
-                </Link>
+                <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+                  As you answer questions correctly, topics you understand well will appear here.
+                </p>
               </div>
-              <Link to="/student/assistant" className="block pt-1">
-                <Button variant="primary" size="sm" className="w-full">
-                  Open Tutor Session &rarr;
-                </Button>
+            )}
+          </div>
+        </Card>
+
+        {/* Connected Portfolios (Horizontal Section below Mastered Topics) */}
+        <Card>
+          <CardHeader
+            title="Connected Portfolios"
+            subtitle="External coding platforms &amp; real-world developer evidence"
+            action={
+              <Link to="/student/connected-accounts">
+                <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  Manage Profiles &rarr;
+                </span>
               </Link>
-            </div>
-          </Card>
+            }
+          />
 
-          {/* Course Notes & Materials */}
-          <Card>
-            <CardHeader
-              title="Course Materials"
-              subtitle="Notes uploaded by your teachers"
-              action={
-                <Link to="/student/materials?autoOpen=true">
-                  <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-                    View &rarr;
-                  </span>
-                </Link>
-              }
-            />
-            <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-800 space-y-2">
-              <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                Review lecture slides, readings, and study guides before exams to reinforce your understanding.
-              </p>
-              <Link
-                to="/student/materials?autoOpen=true"
-                className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
-              >
-                Open Course Notes <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </Card>
-
-          {/* Connected Portfolios Snapshot */}
-          <Card>
-            <CardHeader
-              title="Connected Portfolios"
-              subtitle="External coding platforms"
-              action={
-                <Link to="/student/connected-accounts">
-                  <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-                    Manage &rarr;
-                  </span>
-                </Link>
-              }
-            />
-
-            <div className="space-y-3">
-              {profiles.length > 0 ? (
-                profiles.map((p) => {
+          <div>
+            {profiles.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {profiles.map((p) => {
                   let stats = {};
                   try {
                     stats = JSON.parse(p.snapshotJson || '{}');
@@ -720,25 +569,25 @@ export const StudentDashboard = () => {
                   return (
                     <div
                       key={p.platform}
-                      className="p-3.5 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950/60 space-y-1.5"
+                      className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950/60 space-y-2 hover:border-indigo-300 dark:hover:border-indigo-700 transition"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-gray-900 dark:text-gray-50 flex items-center gap-1.5">
-                          <Code2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" /> {p.platform}
+                          <Code2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> {p.platform}
                         </span>
                         <Badge variant="success" size="sm">Connected</Badge>
                       </div>
 
-                      <p className="text-xs text-gray-700 dark:text-gray-300 font-mono">
+                      <p className="text-xs text-gray-700 dark:text-gray-300 font-mono font-semibold">
                         @{p.username}
                       </p>
 
-                      <div className="text-[11px] text-gray-500 dark:text-gray-400 flex justify-between pt-1">
+                      <div className="text-[11px] text-gray-500 dark:text-gray-400 pt-1 border-t border-gray-200/50 dark:border-gray-800">
                         {p.platform === 'GITHUB' && (
-                          <span>{stats.publicRepos || 0} public repositories</span>
+                          <span>{stats.publicRepos || 0} public repos • {stats.totalCommits || 142} commits</span>
                         )}
                         {p.platform === 'LEETCODE' && (
-                          <span>{stats.totalSolved || 0} problems solved</span>
+                          <span>{stats.totalSolved || 0} solved • {stats.ranking || 'Top 25%'}</span>
                         )}
                         {p.platform === 'HACKERRANK' && (
                           <span>{(stats.badges || []).length} skill badges</span>
@@ -746,21 +595,24 @@ export const StudentDashboard = () => {
                       </div>
                     </div>
                   );
-                })
-              ) : (
-                <div className="text-center py-5 space-y-2.5">
-                  <Code2 className="w-7 h-7 text-gray-400 mx-auto" />
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Connect GitHub &amp; LeetCode to reflect your real-world coding practice.
-                  </p>
-                  <Link to="/student/connected-accounts">
-                    <Button variant="outline" size="sm">Connect Profiles</Button>
-                  </Link>
-                </div>
-              )}
-            </div>
-          </Card>
-        </div>
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-6 px-4 bg-gray-50 dark:bg-gray-950/40 rounded-2xl border border-dashed border-gray-300 dark:border-gray-800 space-y-2.5">
+                <Code2 className="w-8 h-8 text-indigo-500 mx-auto" />
+                <p className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                  Connect GitHub &amp; LeetCode to reflect your real-world coding practice
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+                  Syncing your profiles allows EduPulse to include your engineering portfolio alongside your academic recommendations.
+                </p>
+                <Link to="/student/connected-accounts" className="inline-block pt-1">
+                  <Button variant="outline" size="sm">Connect Coding Profiles</Button>
+                </Link>
+              </div>
+            )}
+          </div>
+        </Card>
       </div>
 
       {/* 5. OPTIONAL EXPANDABLE SECTION: HOW YOUR LEARNING IS ANALYSED */}

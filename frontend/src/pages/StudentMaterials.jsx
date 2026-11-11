@@ -224,23 +224,31 @@ export const StudentMaterials = () => {
 
       {error && <Alert type="error" message={error} />}
 
-      {/* Filter and Search Bar */}
+      {/* Subject Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-gray-900 p-4 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xs">
         {/* Subject Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar">
-          {subjects.map((sub) => (
-            <button
-              key={sub}
-              onClick={() => setSelectedSubject(sub)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                selectedSubject === sub
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-              }`}
-            >
-              {sub === 'ALL' ? 'All Subjects' : sub}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar">
+          {subjects.map((sub) => {
+            const count = sub === 'ALL' ? materials.length : materials.filter(m => m.subject?.name === sub).length;
+            return (
+              <button
+                key={sub}
+                onClick={() => setSelectedSubject(sub)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                  selectedSubject === sub
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                }`}
+              >
+                <span>{sub === 'ALL' ? 'All Subjects' : sub}</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                  selectedSubject === sub ? 'bg-indigo-500 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+                }`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Search Input */}
@@ -250,7 +258,7 @@ export const StudentMaterials = () => {
           </div>
           <input
             type="text"
-            placeholder="Search notes, topics, keywords..."
+            placeholder="Search lecture notes, topics..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-4 py-2 rounded-xl text-xs bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 dark:text-gray-100 transition"
@@ -274,7 +282,6 @@ export const StudentMaterials = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredMaterials.map((item) => {
-            const badgeColor = getFileTypeBadge(item.fileType);
             const isTargeted = highlightedMaterialId === item.id;
             return (
               <div
@@ -287,18 +294,12 @@ export const StudentMaterials = () => {
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                        {item.subject?.name || 'General Course'}
-                      </span>
-                      {isTargeted && (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 flex items-center gap-1">
-                          🎯 Target Reading
-                        </span>
-                      )}
-                    </div>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${badgeColor}`}>
-                      {item.fileType || 'TXT'}
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                      {item.subject?.name || 'General Course'}
+                    </span>
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md border bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800 flex items-center gap-1">
+                      <FileText className="w-3 h-3" />
+                      PDF Document
                     </span>
                   </div>
 
@@ -307,54 +308,45 @@ export const StudentMaterials = () => {
                       {item.title}
                     </h3>
                     <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mt-1">
-                      {item.description || 'Comprehensive notes and curriculum materials prepared for classroom study.'}
+                      {item.description || 'Comprehensive lecture notes and study material uploaded by faculty.'}
                     </p>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60 text-xs text-gray-600 dark:text-gray-300 line-clamp-3 font-mono text-[11px] leading-relaxed">
-                    {item.textContent?.substring(0, 200)}...
+                  {/* Clean PDF Document Information Snapshot */}
+                  <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/40 border border-gray-200/80 dark:border-gray-700/60 flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-300 font-medium">
+                      <User className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>{item.teacher?.name || 'Faculty Professor'}</span>
+                    </span>
+                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                      Official Lecture PDF
+                    </span>
                   </div>
                 </div>
 
                 <div className="pt-3 border-t border-gray-100 dark:border-gray-800 space-y-3">
-                  <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
-                    <span className="flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5" />
-                      <span>{item.teacher?.name || 'Faculty'}</span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>{item.chunkCount || 1} RAG Chunks</span>
-                    </span>
-                  </div>
-
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleOpenMaterial(item, 'pdf')}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
-                      title="Read original PDF document"
+                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
+                      title="Open and read the full original PDF"
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-4 h-4" />
                       <span>View PDF</span>
                     </button>
-                    <button
-                      onClick={() => handleOpenMaterial(item, 'text')}
-                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition cursor-pointer"
-                      title="Read plain text"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                    </button>
+
                     <button
                       onClick={() => handleDownloadFile(item)}
-                      title="Download original file"
-                      className="p-2 rounded-xl text-gray-700 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 transition cursor-pointer"
+                      title="Download PDF Document"
+                      className="p-2.5 rounded-xl text-gray-700 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 transition cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-4 h-4" />
                     </button>
+
                     <button
                       onClick={() => navigate('/student/assistant?prompt=' + encodeURIComponent(`Can you explain the key concepts of "${item.title}" from our course materials?`))}
                       title="Ask Jarvis AI tutor about this material"
-                      className="p-2 rounded-xl text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-gray-800 hover:bg-indigo-100 dark:hover:bg-gray-700 border border-indigo-200 dark:border-gray-700 transition cursor-pointer"
+                      className="p-2.5 rounded-xl text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-gray-800 hover:bg-indigo-100 dark:hover:bg-gray-700 border border-indigo-200 dark:border-gray-700 transition cursor-pointer"
                     >
                       <Bot className="w-4 h-4" />
                     </button>

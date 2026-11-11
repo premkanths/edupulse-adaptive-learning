@@ -26,6 +26,7 @@ const StudentQuizzes = lazy(() => import('./pages/StudentQuizzes').then(m => ({ 
 const QuizTaking = lazy(() => import('./pages/QuizTaking').then(m => ({ default: m.QuizTaking })));
 const QuizResult = lazy(() => import('./pages/QuizResult').then(m => ({ default: m.QuizResult })));
 const Recommendations = lazy(() => import('./pages/Recommendations').then(m => ({ default: m.Recommendations })));
+const CareerGuidance = lazy(() => import('./pages/CareerGuidance').then(m => ({ default: m.CareerGuidance })));
 const PerformanceHistory = lazy(() => import('./pages/PerformanceHistory').then(m => ({ default: m.PerformanceHistory })));
 const AiStudyAssistant = lazy(() => import('./pages/AiStudyAssistant').then(m => ({ default: m.AiStudyAssistant })));
 const StudentResultMarks = lazy(() => import('./pages/StudentResultMarks').then(m => ({ default: m.StudentResultMarks })));
@@ -276,6 +277,30 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['STUDENT']}>
                     <Layout><Recommendations /></Layout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/student/today-plan"
+                element={
+                  <ProtectedRoute allowedRoles={['STUDENT']}>
+                    <Layout><Recommendations /></Layout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/student/plan"
+                element={
+                  <ProtectedRoute allowedRoles={['STUDENT']}>
+                    <Layout><Recommendations /></Layout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/student/career-guidance"
+                element={
+                  <ProtectedRoute allowedRoles={['STUDENT']}>
+                    <Layout><CareerGuidance /></Layout>
                   </ProtectedRoute>
                 }
               />

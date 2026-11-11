@@ -13,7 +13,9 @@ import {
   Bot,
   Sparkles,
   AlertTriangle,
-  ArrowRight
+  ArrowRight,
+  Eye,
+  X
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -25,6 +27,8 @@ export const StudentResultMarks = () => {
   // Evaluated Exam Paper State
   const [examAnalyses, setExamAnalyses] = useState([]);
   const [expandedPaperId, setExpandedPaperId] = useState(null);
+  const [previewPdfPaper, setPreviewPdfPaper] = useState(null);
+  const [showContinuousAssessments, setShowContinuousAssessments] = useState(false);
 
   const navigate = useNavigate();
 
@@ -98,14 +102,14 @@ export const StudentResultMarks = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-gray-50 tracking-tight">
-              Exam Marks &amp; Mistake Inspector
+              Exam Results &amp; Paper Evaluation
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
               Verified Diagnostics
             </span>
           </div>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-2xl">
-            Inspect your marked examination answer sheets, understand conceptual errors, and resolve misconceptions with Jarvis AI.
+            Inspect your marked examination answer sheets, view evaluator comments, and resolve question misconceptions with Jarvis AI.
           </p>
         </div>
 
@@ -153,7 +157,7 @@ export const StudentResultMarks = () => {
         </div>
       </div>
 
-      {/* 3. EVALUATED EXAM PAPERS & MISTAKE INSPECTOR */}
+      {/* 3. EVALUATED EXAM PAPERS & MISTAKE DIAGNOSIS */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
@@ -238,11 +242,50 @@ export const StudentResultMarks = () => {
                     </div>
                   </div>
 
-                  {/* Expanded Mistake Inspector */}
+                  {/* Expanded Paper Details */}
                   {isExpanded && (
                     <div className="border-t border-gray-100 dark:border-gray-800 p-5 bg-gray-50/50 dark:bg-gray-950/40 space-y-4 animate-fade-in">
+                      {/* IN THE MIDDLE: PROMINENT VIEW PAPER BANNER */}
+                      <div className="p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 rounded-xl bg-indigo-600 text-white shrink-0">
+                            <FileText className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h4 className="text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-50">
+                              Evaluated Answer Paper Script
+                            </h4>
+                            <p className="text-[11px] text-gray-600 dark:text-gray-300">
+                              View evaluator marks, red ink annotations, and rubrics directly on your submitted answer sheet.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPdfPaper(paper)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View Exam Paper</span>
+                          </button>
+
+                          {paper.fileData && (
+                            <a
+                              href={studentApi.getExamPaperFileUrl(paper.id)}
+                              download
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold transition cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Download</span>
+                            </a>
+                          )}
+                        </div>
+                      </div>
+
                       {/* Faculty Diagnostic Summary */}
-                      <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40 text-xs space-y-1">
+                      <div className="p-4 rounded-2xl bg-white dark:bg-gray-900 border border-indigo-100 dark:border-indigo-900/40 text-xs space-y-1">
                         <div className="flex items-center gap-1.5 font-bold text-indigo-900 dark:text-indigo-200 uppercase tracking-wider">
                           <Sparkles className="w-4 h-4 text-indigo-600" />
                           <span>AI Feedback &amp; Exam Diagnosis</span>
@@ -327,66 +370,161 @@ export const StudentResultMarks = () => {
         )}
       </div>
 
-      {/* 4. CLEAN CONTINUOUS ASSESSMENT ROSTER TABLE */}
+      {/* 4. CONTINUOUS ASSESSMENT ROSTER TABLE (COLLAPSED / CLOSED BY DEFAULT) */}
       {marks.length > 0 && (
-        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-gray-800 p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-            <div className="flex items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
-              <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">
-                Continuous Internal Assessments ({marks.length})
-              </h3>
+        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-gray-800 shadow-xs overflow-hidden transition-all">
+          <button
+            type="button"
+            onClick={() => setShowContinuousAssessments(!showContinuousAssessments)}
+            className="w-full p-5 flex items-center justify-between text-left cursor-pointer hover:bg-gray-50/70 dark:hover:bg-gray-850/50 transition"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                <FileSpreadsheet className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                  <span>Continuous Internal Assessments ({marks.length})</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500">
+                    Faculty Gradebook
+                  </span>
+                </h3>
+                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                  Internal class tests, assignments, and continuous assessment marks
+                </p>
+              </div>
             </div>
-            <span className="text-[11px] text-gray-400">Recorded by Course Faculty</span>
-          </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 text-gray-500 font-semibold">
-                <tr>
-                  <th className="py-2.5 px-3">Assessment Name</th>
-                  <th className="py-2.5 px-3">Subject</th>
-                  <th className="py-2.5 px-3">Date</th>
-                  <th className="py-2.5 px-3">Marks Obtained</th>
-                  <th className="py-2.5 px-3">Percentage</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {marks.map((rec) => {
-                  const pct = rec.maximumMarks ? Math.round((rec.marksObtained / rec.maximumMarks) * 100) : 0;
-                  return (
-                    <tr key={rec.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition">
-                      <td className="py-2.5 px-3 font-bold text-gray-900 dark:text-gray-100">
-                        {rec.assessmentName}
-                      </td>
-                      <td className="py-2.5 px-3 text-gray-600 dark:text-gray-400">
-                        {rec.subject?.name || 'General'}
-                      </td>
-                      <td className="py-2.5 px-3 text-gray-400 font-mono">
-                        {rec.assessmentDate || '2026-10-15'}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono font-bold text-gray-900 dark:text-gray-100">
-                        {rec.marksObtained} / {rec.maximumMarks}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span className={`font-mono font-bold px-2 py-0.5 rounded text-[11px] ${
-                          pct >= 75
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                            : pct >= 50
-                            ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                            : 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                        }`}>
-                          {pct}%
-                        </span>
-                      </td>
+            <div className="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+              <span>{showContinuousAssessments ? 'Hide Records' : 'View Records'}</span>
+              {showContinuousAssessments ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </div>
+          </button>
+
+          {showContinuousAssessments && (
+            <div className="p-5 pt-0 border-t border-gray-100 dark:border-gray-800 animate-fade-in">
+              <div className="overflow-x-auto pt-3">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50 dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 text-gray-500 font-semibold">
+                    <tr>
+                      <th className="py-2.5 px-3">Assessment Name</th>
+                      <th className="py-2.5 px-3">Subject</th>
+                      <th className="py-2.5 px-3">Date</th>
+                      <th className="py-2.5 px-3">Marks Obtained</th>
+                      <th className="py-2.5 px-3">Percentage</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                    {marks.map((rec) => {
+                      const pct = rec.maximumMarks ? Math.round((rec.marksObtained / rec.maximumMarks) * 100) : 0;
+                      return (
+                        <tr key={rec.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition">
+                          <td className="py-2.5 px-3 font-bold text-gray-900 dark:text-gray-100">
+                            {rec.assessmentName}
+                          </td>
+                          <td className="py-2.5 px-3 text-gray-600 dark:text-gray-400">
+                            {rec.subject?.name || 'General'}
+                          </td>
+                          <td className="py-2.5 px-3 text-gray-400 font-mono">
+                            {rec.assessmentDate || '2026-10-15'}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono font-bold text-gray-900 dark:text-gray-100">
+                            {rec.marksObtained} / {rec.maximumMarks}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <span className={`font-mono font-bold px-2 py-0.5 rounded text-[11px] ${
+                              pct >= 75
+                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                                : pct >= 50
+                                ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                                : 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                            }`}>
+                              {pct}%
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 5. PDF VIEWER MODAL FOR EVALUATED EXAM PAPER */}
+      {previewPdfPaper && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-xs animate-fade-in">
+          <div className="bg-white dark:bg-gray-900 w-full max-w-4xl max-h-[92vh] rounded-3xl border border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between bg-gray-50/80 dark:bg-gray-950/80">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-indigo-600 text-white">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-50">
+                    {previewPdfPaper.examTitle}
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    {previewPdfPaper.subjectName} • Scored {previewPdfPaper.totalScore} / {previewPdfPaper.maxScore || 50} pts ({previewPdfPaper.grade || 'A'})
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {previewPdfPaper.fileData && (
+                  <a
+                    href={studentApi.getExamPaperFileUrl(previewPdfPaper.id)}
+                    download
+                    className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition"
+                    title="Download Marked Script"
+                  >
+                    <Download className="w-4 h-4" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewPdfPaper(null)}
+                  className="p-2 rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-4 sm:p-6 flex-1 overflow-y-auto space-y-4">
+              <div className="w-full min-h-[55vh] flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-950 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+                <iframe
+                  src={studentApi.getExamPaperFileUrl(previewPdfPaper.id)}
+                  title={previewPdfPaper.examTitle}
+                  className="w-full h-[65vh] border-0 rounded-2xl"
+                />
+              </div>
+
+              <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/40 text-xs text-gray-700 dark:text-gray-300">
+                <strong>Evaluator Notes:</strong> {previewPdfPaper.feedbackSummary || 'Evaluation complete. Check question mistake breakdown.'}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-950/80 flex items-center justify-between">
+              <span className="text-xs text-gray-500">Official Evaluated Examination Sheet</span>
+              <button
+                type="button"
+                onClick={() => setPreviewPdfPaper(null)}
+                className="px-4 py-2 rounded-xl bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 text-xs font-bold text-gray-800 dark:text-gray-200 transition cursor-pointer"
+              >
+                Close Viewer
+              </button>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
 };
+
+export default StudentResultMarks;
