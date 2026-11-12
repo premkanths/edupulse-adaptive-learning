@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { studentApi } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { MarkdownRenderer } from '../components/MarkdownRenderer';
-import { Bot, User, Send, Plus, Trash2, Sparkles, Shield, BookOpen, HelpCircle, Compass, CheckCircle, ArrowRight, History, X, MessageSquare } from 'lucide-react';
+import { Bot, User, Send, Plus, Trash2, Sparkles, Shield, BookOpen, HelpCircle, Compass, CheckCircle, ArrowRight, History, X, MessageSquare, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 
 export const AiStudyAssistant = () => {
   const [searchParams] = useSearchParams();
@@ -19,8 +19,11 @@ export const AiStudyAssistant = () => {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [showMobileHistory, setShowMobileHistory] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [speakingMessageId, setSpeakingMessageId] = useState(null);
 
   const messagesEndRef = useRef(null);
+  const recognitionRef = useRef(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -76,6 +79,73 @@ export const AiStudyAssistant = () => {
     } finally {
       setLoadingMessages(false);
     }
+  };
+
+  const toggleListening = () => {
+    if (isListening) {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Speech recognition is not supported in this browser. Please try Chrome, Edge, or Safari.');
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => setIsListening(true);
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results)
+          .map((result) => result[0].transcript)
+          .join('');
+        setInputText(transcript);
+      };
+      recognition.onerror = () => setIsListening(false);
+      recognition.onend = () => setIsListening(false);
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (e) {
+      console.warn('Speech recognition start failed:', e);
+      setIsListening(false);
+    }
+  };
+
+  const toggleSpeech = (msgId, text) => {
+    if (!('speechSynthesis' in window)) {
+      alert('Text-to-speech is not supported in this browser.');
+      return;
+    }
+
+    if (speakingMessageId === msgId) {
+      window.speechSynthesis.cancel();
+      setSpeakingMessageId(null);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    // Clean markdown characters for spoken reading
+    const cleanText = text
+      .replace(/[*#`_~[\]]/g, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/---\s*Referenced Course Notes:[\s\S]*/i, '');
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.rate = 1.0;
+    utterance.onend = () => setSpeakingMessageId(null);
+    utterance.onerror = () => setSpeakingMessageId(null);
+
+    setSpeakingMessageId(msgId);
+    window.speechSynthesis.speak(utterance);
   };
 
   const handleCreateSession = async () => {
@@ -439,12 +509,31 @@ export const AiStudyAssistant = () => {
                     </div>
 
                     <div
-                      className={`max-w-[88%] sm:max-w-[80%] p-3 sm:p-4 rounded-2xl text-xs leading-relaxed space-y-2 ${
+                      className={`max-w-[88%] sm:max-w-[80%] p-3 sm:p-4 rounded-2xl text-xs leading-relaxed space-y-2 relative group ${
                         isUser
                           ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-tr-none shadow-md shadow-indigo-500/20 whitespace-pre-wrap'
                           : 'bg-gray-50 dark:bg-gray-950/70 border border-gray-200 dark:border-gray-800 text-slate-800 dark:text-gray-200 rounded-tl-none shadow-xs'
                       }`}
                     >
+                      {!isUser && (
+                        <div className="flex items-center justify-between pb-1 mb-1 border-b border-gray-200/60 dark:border-gray-800/60">
+                          <span className="font-bold text-[10px] uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                            J.A.R.V.I.S.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleSpeech(m.id, m.content)}
+                            title={speakingMessageId === m.id ? "Stop voice reading" : "Read explanation aloud"}
+                            className="p-1 rounded-md hover:bg-gray-200 dark:hover:bg-gray-800 text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-300 transition"
+                          >
+                            {speakingMessageId === m.id ? (
+                              <VolumeX className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
+                            ) : (
+                              <Volume2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      )}
                       {isUser ? m.content : renderMessageContent(m.content)}
                     </div>
                   </div>
@@ -493,14 +582,28 @@ export const AiStudyAssistant = () => {
 
           {/* Chat Input Bar */}
           <form onSubmit={handleSendMessage} className="p-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleListening}
+              title={isListening ? "Listening... click to stop" : "Speak your doubt (Voice Dictation)"}
+              className={`p-2.5 rounded-xl transition-all cursor-pointer ${
+                isListening
+                  ? 'bg-rose-500 text-white animate-pulse shadow-md shadow-rose-500/30'
+                  : 'bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'
+              }`}
+            >
+              {isListening ? <MicOff className="w-4 h-4 text-white" /> : <Mic className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
+            </button>
             <input
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder={
-                tutoringMode === 'SOCRATIC'
-                  ? 'Ask a question or explain your reasoning for Socratic guidance...'
-                  : 'Ask a question about your courses, topics, or quiz errors...'
+                isListening
+                  ? 'Listening to your voice...'
+                  : tutoringMode === 'SOCRATIC'
+                  ? 'Ask a question or speak your reasoning for Socratic guidance...'
+                  : 'Type or speak a question about courses, topics, or exam doubts...'
               }
               className="flex-1 py-2.5 px-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-900 dark:text-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-xs"
             />
