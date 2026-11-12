@@ -29,6 +29,7 @@ public class RiskPredictionService {
     private final AttendanceRecordRepository attendanceRecordRepository;
     private final TopicMasteryRepository topicMasteryRepository;
     private final ObjectMapper objectMapper;
+    private final NotificationService notificationService;
     private final RestClient restClient;
 
     @Value("${edupulse.ml-service.url:http://localhost:8001}")
@@ -39,13 +40,15 @@ public class RiskPredictionService {
                                  AttemptRepository attemptRepository,
                                  AttendanceRecordRepository attendanceRecordRepository,
                                  TopicMasteryRepository topicMasteryRepository,
-                                 ObjectMapper objectMapper) {
+                                 ObjectMapper objectMapper,
+                                 NotificationService notificationService) {
         this.riskPredictionRepository = riskPredictionRepository;
         this.userRepository = userRepository;
         this.attemptRepository = attemptRepository;
         this.attendanceRecordRepository = attendanceRecordRepository;
         this.topicMasteryRepository = topicMasteryRepository;
         this.objectMapper = objectMapper;
+        this.notificationService = notificationService;
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(2500));
@@ -183,7 +186,18 @@ public class RiskPredictionService {
         }
 
         RiskPrediction prediction = new RiskPrediction(student, riskScore, riskLevel, reasonsJson, isFallback);
-        return riskPredictionRepository.save(prediction);
+        RiskPrediction saved = riskPredictionRepository.save(prediction);
+
+        if (riskLevel == RiskPrediction.RiskLevel.HIGH) {
+            notificationService.broadcastFacultyAlert(
+                    "High-Risk Student Alert: " + student.getName(),
+                    student.getName() + " flagged as HIGH RISK (" + Math.round(riskScore) + "%) - requires academic intervention.",
+                    "DANGER",
+                    Map.of("studentId", student.getId(), "studentName", student.getName(), "riskScore", riskScore)
+            );
+        }
+
+        return saved;
     }
 
     public List<Map<String, Object>> getAtRiskStudentsForTeacher(Long teacherId) {

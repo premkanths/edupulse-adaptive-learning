@@ -137,6 +137,54 @@ export const studentApi = {
       method: 'POST',
       body: JSON.stringify({ message, tutoringMode, subjectId: subjectId ? String(subjectId) : null }),
     }),
+  streamChatMessage: async (sessionId, message, tutoringMode = 'EXPLANATORY', subjectId = null, onToken, onComplete, onError) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${API_BASE}/student/chat/sessions/${sessionId}/messages/stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ message, tutoringMode, subjectId: subjectId ? String(subjectId) : null })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Streaming failed: HTTP ${response.status}`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop();
+
+      for (const block of blocks) {
+        if (!block.trim()) continue;
+        const eventMatch = block.match(/event:\s*([^\n]+)/);
+        const dataMatch = block.match(/data:\s*([^\n]+)/);
+        const eventName = eventMatch ? eventMatch[1].trim() : 'token';
+        const rawData = dataMatch ? dataMatch[1].trim() : '';
+
+        try {
+          const parsed = JSON.parse(rawData);
+          if (eventName === 'token' && parsed.token && onToken) {
+            onToken(parsed.token);
+          } else if (eventName === 'complete' && onComplete) {
+            onComplete(parsed);
+          } else if (eventName === 'error' && onError) {
+            onError(parsed.error);
+          }
+        } catch (e) {
+          if (onToken && rawData) onToken(rawData);
+        }
+      }
+    }
+  },
   deleteChatSession: (sessionId) => apiRequest(`/student/chat/sessions/${sessionId}`, { method: 'DELETE' }),
   exportMyData: () => apiRequest('/student/export-my-data'),
   getAvailableMaterials: (options) => apiRequest('/student/materials', options),
@@ -190,4 +238,9 @@ export const adminApi = {
   createUser: (userData) => apiRequest('/admin/users', { method: 'POST', body: JSON.stringify(userData) }),
   getProfile: (options) => apiRequest('/admin/profile', options),
   dispatchWeeklySummaries: () => apiRequest('/admin/notifications/send-weekly-summaries', { method: 'POST' }),
+};
+
+export const notificationApi = {
+  getFacultyNotifications: () => apiRequest('/notifications/faculty', { noCache: true }),
+  getStudentNotifications: () => apiRequest('/notifications/student', { noCache: true }),
 };

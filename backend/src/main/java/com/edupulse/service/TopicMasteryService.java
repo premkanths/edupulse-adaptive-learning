@@ -26,12 +26,14 @@ public class TopicMasteryService {
     }
 
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = {"topicMastery", "studentDashboard"}, key = "#student.id")
     public TopicMastery processTopicAnswer(User student, Topic topic, boolean isCorrect) {
         // Upgrade to Attentive Knowledge Tracing (AKT) model with automatic BKT fallback
         return aktService.updateStudentMastery(student, topic, isCorrect);
     }
 
     @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable(value = "topicMastery", key = "#studentId")
     public List<TopicMastery> getStudentMastery(Long studentId) {
         return topicMasteryRepository.findByStudentId(studentId);
     }

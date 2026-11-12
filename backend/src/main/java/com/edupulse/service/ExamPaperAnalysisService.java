@@ -35,6 +35,10 @@ public class ExamPaperAnalysisService {
     private final AiClientService aiClientService;
     private final ObjectMapper objectMapper;
     private final RecommendationService recommendationService;
+    private final NotificationService notificationService;
+
+    @org.springframework.beans.factory.annotation.Value("${edupulse.ml-service.url:http://localhost:8001}")
+    private String mlServiceUrl;
 
     public ExamPaperAnalysisService(ExamPaperAnalysisRepository analysisRepository,
                                     QuestionRepository questionRepository,
@@ -43,7 +47,8 @@ public class ExamPaperAnalysisService {
                                     TopicMasteryRepository topicMasteryRepository,
                                     AiClientService aiClientService,
                                     ObjectMapper objectMapper,
-                                    RecommendationService recommendationService) {
+                                    RecommendationService recommendationService,
+                                    NotificationService notificationService) {
         this.analysisRepository = analysisRepository;
         this.questionRepository = questionRepository;
         this.topicRepository = topicRepository;
@@ -52,6 +57,7 @@ public class ExamPaperAnalysisService {
         this.aiClientService = aiClientService;
         this.objectMapper = objectMapper;
         this.recommendationService = recommendationService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -137,6 +143,25 @@ public class ExamPaperAnalysisService {
 
         // Store & record weak topics into student's topic mastery storage
         recordWeakTopicsToMastery(student, weakTopicsJson, subject);
+
+        // Real-time WebSocket notifications
+        try {
+            notificationService.sendStudentAlert(
+                    student.getId(),
+                    "Exam Graded: " + title,
+                    "Your paper '" + title + "' was evaluated. Score: " + totalScore + "/" + maxScore + " (" + percentage + "% - Grade " + grade + ").",
+                    "INFO",
+                    Map.of("examId", saved.getId(), "score", totalScore, "percentage", percentage)
+            );
+            notificationService.broadcastFacultyAlert(
+                    "Exam Evaluated: " + student.getName(),
+                    "Answer script for " + student.getName() + " in " + subject + " has been diagnosed.",
+                    "SUCCESS",
+                    Map.of("studentId", student.getId(), "examId", saved.getId())
+            );
+        } catch (Exception ex) {
+            log.warn("Notification dispatch skipped: {}", ex.getMessage());
+        }
 
         // Immediately refresh student's personalized learning recommendations and daily study plan
         try {
@@ -290,10 +315,18 @@ public class ExamPaperAnalysisService {
     private String extractDocumentText(MultipartFile file, String fileName) {
         String lower = fileName.toLowerCase();
         try {
-            if (lower.endsWith(".pdf")) {
+            if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp")) {
+                // Call ML Service Handwritten Script OCR Pipeline
+                return extractHandwrittenScriptViaOcr(file.getBytes(), fileName);
+            } else if (lower.endsWith(".pdf")) {
                 try (PDDocument doc = Loader.loadPDF(file.getBytes())) {
                     PDFTextStripper stripper = new PDFTextStripper();
-                    return stripper.getText(doc);
+                    String text = stripper.getText(doc);
+                    // If PDF has no digital text (scanned raster PDF), invoke OCR pipeline
+                    if (text == null || text.trim().length() < 20) {
+                        return extractHandwrittenScriptViaOcr(file.getBytes(), fileName);
+                    }
+                    return text;
                 }
             } else if (lower.endsWith(".docx")) {
                 try (InputStream is = file.getInputStream(); XWPFDocument doc = new XWPFDocument(is)) {
@@ -310,6 +343,32 @@ public class ExamPaperAnalysisService {
             log.warn("Text extraction warning for {}: {}", fileName, ex.getMessage());
             return "";
         }
+    }
+
+    private String extractHandwrittenScriptViaOcr(byte[] fileBytes, String fileName) {
+        try {
+            String b64 = Base64.getEncoder().encodeToString(fileBytes);
+            Map<String, Object> req = Map.of(
+                    "image_base64", b64,
+                    "exam_title", fileName
+            );
+
+            org.springframework.web.client.RestClient restClient = org.springframework.web.client.RestClient.builder().build();
+            Map<?, ?> resp = restClient.post()
+                    .uri(mlServiceUrl + "/ocr/analyze-script")
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(req)
+                    .retrieve()
+                    .body(Map.class);
+
+            if (resp != null && resp.containsKey("full_transcription")) {
+                log.info("Successfully processed handwritten answer script via OCR pipeline for {}", fileName);
+                return (String) resp.get("full_transcription");
+            }
+        } catch (Exception ex) {
+            log.warn("ML OCR service not available or failed ({}). Using heuristic document parser.", ex.getMessage());
+        }
+        return "";
     }
 
     private Map<String, Object> evaluateWithAi(String extractedText, String userTitle, String userSubject, String fileName) {

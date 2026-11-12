@@ -38,8 +38,13 @@ public class AiClientService {
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final PiiAnonymizerService piiAnonymizerService;
+    private final com.edupulse.config.AiTelemetryMetrics aiTelemetryMetrics;
 
-    public AiClientService() {
+    public AiClientService(PiiAnonymizerService piiAnonymizerService,
+                           com.edupulse.config.AiTelemetryMetrics aiTelemetryMetrics) {
+        this.piiAnonymizerService = piiAnonymizerService;
+        this.aiTelemetryMetrics = aiTelemetryMetrics;
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(6));
         requestFactory.setReadTimeout(Duration.ofSeconds(12));
@@ -62,38 +67,81 @@ public class AiClientService {
 
     /**
      * Executes prompt through provider fallback chain: Gemini -> Groq -> Ollama -> Educational Local Fallback.
+     * Integrates PII anonymization and Micrometer 4-tier telemetry metrics.
      */
     public String executePrompt(String systemPrompt, String userMessage) {
+        // Sanitize student PII (FERPA/GDPR guardrail)
+        String safeSystemPrompt = piiAnonymizerService.maskPii(systemPrompt);
+        String safeUserMessage = piiAnonymizerService.maskPii(userMessage);
+
+        long start = System.nanoTime();
+
         // Provider 1: Gemini
         if (geminiApiKey != null && !geminiApiKey.trim().isEmpty()) {
             try {
                 logger.info("Attempting AI generation with Gemini ({})", geminiModel);
-                return callGemini(systemPrompt, userMessage);
+                String res = callGemini(safeSystemPrompt, safeUserMessage);
+                aiTelemetryMetrics.recordAiRequest("gemini", true, Duration.ofNanos(System.nanoTime() - start));
+                return res;
             } catch (Exception ex) {
+                aiTelemetryMetrics.recordAiRequest("gemini", false, Duration.ofNanos(System.nanoTime() - start));
                 logger.warn("Gemini provider failed: {}. Falling back to next provider...", ex.getMessage());
             }
         }
 
         // Provider 2: Groq
         if (groqApiKey != null && !groqApiKey.trim().isEmpty()) {
+            start = System.nanoTime();
             try {
                 logger.info("Attempting AI generation with Groq ({})", groqModel);
-                return callGroq(systemPrompt, userMessage);
+                String res = callGroq(safeSystemPrompt, safeUserMessage);
+                aiTelemetryMetrics.recordAiRequest("groq", true, Duration.ofNanos(System.nanoTime() - start));
+                return res;
             } catch (Exception ex) {
+                aiTelemetryMetrics.recordAiRequest("groq", false, Duration.ofNanos(System.nanoTime() - start));
                 logger.warn("Groq provider failed: {}. Falling back to next provider...", ex.getMessage());
             }
         }
 
         // Provider 3: Local Ollama
+        start = System.nanoTime();
         try {
             logger.info("Attempting local AI generation with Ollama ({})", ollamaModel);
-            return callOllama(systemPrompt, userMessage);
+            String res = callOllama(safeSystemPrompt, safeUserMessage);
+            aiTelemetryMetrics.recordAiRequest("ollama", true, Duration.ofNanos(System.nanoTime() - start));
+            return res;
         } catch (Exception ex) {
+            aiTelemetryMetrics.recordAiRequest("ollama", false, Duration.ofNanos(System.nanoTime() - start));
             logger.info("Local Ollama not reachable or offline: {}. Using EduPulse offline deterministic fallback engine.", ex.getMessage());
         }
 
         // Provider 4: EduPulse Built-in Offline Fallback
-        return generateOfflineResponse(systemPrompt, userMessage);
+        start = System.nanoTime();
+        String offlineRes = generateOfflineResponse(safeSystemPrompt, safeUserMessage);
+        aiTelemetryMetrics.recordAiRequest("rule_engine", true, Duration.ofNanos(System.nanoTime() - start));
+        return offlineRes;
+    }
+
+    /**
+     * Progressive streaming helper that emits tokens smoothly for real-time SSE delivery.
+     */
+    public void streamPrompt(String systemPrompt, String userMessage, java.util.function.Consumer<String> chunkConsumer) {
+        String fullReply = executePrompt(systemPrompt, userMessage);
+        if (fullReply == null || fullReply.isEmpty()) {
+            return;
+        }
+        
+        // Tokenize words and punctuation while preserving markdown structure
+        String[] tokens = fullReply.split("(?<=\\s+)|(?<=\\n)");
+        for (String token : tokens) {
+            chunkConsumer.accept(token);
+            try {
+                Thread.sleep(15); // Smooth 60 wpm typing pacing
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
     }
 
     private String callGemini(String systemPrompt, String userMessage) {

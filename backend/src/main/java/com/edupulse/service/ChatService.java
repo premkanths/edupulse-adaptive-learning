@@ -255,4 +255,131 @@ public class ChatService {
         sb.append("========================================\n");
         return sb.toString();
     }
+
+    /**
+     * Server-Sent Events (SSE) streaming method for real-time J.A.R.V.I.S. response delivery.
+     */
+    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter streamMessage(
+            Long sessionId, User student, String userMessage, String tutoringMode, Long subjectId) {
+        if (userMessage == null || userMessage.trim().isEmpty()) {
+            throw new BadRequestException("Message content cannot be empty.");
+        }
+
+        ChatSession session = chatSessionRepository.findById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Chat session not found: " + sessionId));
+
+        if (!session.getStudent().getId().equals(student.getId())) {
+            throw new UnauthorizedException("You are not authorized to interact with this chat session.");
+        }
+
+        // 1. Save Student Message
+        ChatMessage userMsg = new ChatMessage(session, ChatMessage.Role.USER, userMessage.trim());
+        chatMessageRepository.save(userMsg);
+
+        // 2. Prepare Context & RAG
+        String personalizedContext = buildStudentContext(student);
+        List<Long> targetSubjectIds = new ArrayList<>();
+        if (subjectId != null) {
+            targetSubjectIds.add(subjectId);
+        } else {
+            List<TopicMastery> masteries = topicMasteryRepository.findByStudentId(student.getId());
+            targetSubjectIds = masteries.stream()
+                    .map(m -> m.getTopic().getSubject().getId())
+                    .distinct()
+                    .collect(Collectors.toList());
+        }
+
+        List<Map<String, Object>> retrievedChunks = Collections.emptyList();
+        try {
+            retrievedChunks = courseMaterialService.retrieveRelevantPassages(userMessage, targetSubjectIds, 3);
+        } catch (Exception ex) {
+            log.warn("RAG retrieval failed: {}", ex.getMessage());
+        }
+
+        StringBuilder ragContext = new StringBuilder();
+        StringBuilder citationsFooter = new StringBuilder();
+        if (!retrievedChunks.isEmpty()) {
+            ragContext.append("\nOFFICIAL COURSE MATERIALS (UPLOADED BY INSTRUCTORS):\n");
+            citationsFooter.append("\n\n---\n**Referenced Course Notes:**\n");
+            for (Map<String, Object> chunk : retrievedChunks) {
+                String title = (String) chunk.get("materialTitle");
+                String subjectName = (String) chunk.get("subjectName");
+                int chunkIdx = (int) chunk.get("chunkIndex");
+                String snippet = (String) chunk.get("snippet");
+                ragContext.append(String.format("- [%s - %s (Section %d)]: %s\n\n", subjectName, title, chunkIdx, snippet));
+                citationsFooter.append(String.format("- 📄 *%s* (%s, Section %d)\n", title, subjectName, chunkIdx));
+            }
+        }
+
+        List<ChatMessage> previousMessages = chatMessageRepository.findBySessionIdOrderByCreatedAtAsc(sessionId);
+        StringBuilder conversationHistory = new StringBuilder();
+        int startIndex = Math.max(0, previousMessages.size() - 8);
+        for (int i = startIndex; i < previousMessages.size(); i++) {
+            ChatMessage m = previousMessages.get(i);
+            conversationHistory.append(m.getRole().name()).append(": ").append(m.getContent()).append("\n");
+        }
+
+        boolean isSocratic = "SOCRATIC".equalsIgnoreCase(tutoringMode);
+        String systemPrompt = "You are J.A.R.V.I.S., EduPulse's dedicated adaptive AI academic tutor and study assistant.\n" +
+                "You are helping " + student.getName() + ".\n" +
+                "STUDENT'S LIVE LEARNING CONTEXT:\n" + personalizedContext + "\n" +
+                (ragContext.length() > 0 ? ragContext.toString() + "\n" : "") +
+                "TUTORING MODE: " + (isSocratic ? "GUIDED PRACTICE" : "DIRECT STEP-BY-STEP TEACHING") + "\n";
+
+        String fullPrompt = "Previous Conversation:\n" + conversationHistory + "\nStudent: " + userMessage;
+
+        org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter =
+                new org.springframework.web.servlet.mvc.method.annotation.SseEmitter(180_000L);
+
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            StringBuilder fullResponseBuffer = new StringBuilder();
+            try {
+                aiClientService.streamPrompt(systemPrompt, fullPrompt, token -> {
+                    try {
+                        fullResponseBuffer.append(token);
+                        emitter.send(org.springframework.web.servlet.mvc.method.annotation.SseEmitter.event()
+                                .name("token")
+                                .data(Map.of("token", token)));
+                    } catch (Exception e) {
+                        log.warn("Error sending SSE token: {}", e.getMessage());
+                    }
+                });
+
+                String finalText = fullResponseBuffer.toString();
+                if (citationsFooter.length() > 0 && !finalText.contains("Referenced Course Notes")) {
+                    finalText += citationsFooter.toString();
+                    emitter.send(org.springframework.web.servlet.mvc.method.annotation.SseEmitter.event()
+                            .name("token")
+                            .data(Map.of("token", citationsFooter.toString())));
+                }
+
+                // Save assistant message to database
+                ChatMessage assistantMsg = new ChatMessage(session, ChatMessage.Role.ASSISTANT, finalText);
+                ChatMessage savedMsg = chatMessageRepository.save(assistantMsg);
+
+                session.setUpdatedAt(LocalDateTime.now());
+                if ("New Study Chat".equals(session.getTitle())) {
+                    String autoTitle = userMessage.length() > 30 ? userMessage.substring(0, 27) + "..." : userMessage;
+                    session.setTitle(autoTitle);
+                }
+                chatSessionRepository.save(session);
+
+                // Send completion event
+                emitter.send(org.springframework.web.servlet.mvc.method.annotation.SseEmitter.event()
+                        .name("complete")
+                        .data(Map.of("messageId", savedMsg.getId(), "role", "ASSISTANT")));
+                emitter.complete();
+            } catch (Exception ex) {
+                log.error("SSE stream error", ex);
+                try {
+                    emitter.send(org.springframework.web.servlet.mvc.method.annotation.SseEmitter.event()
+                            .name("error")
+                            .data(Map.of("error", ex.getMessage())));
+                } catch (Exception ignored) {}
+                emitter.completeWithError(ex);
+            }
+        });
+
+        return emitter;
+    }
 }

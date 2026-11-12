@@ -321,6 +321,25 @@ public class StudentController {
         return ResponseEntity.ok(ApiResponse.success("Assistant reply received", reply));
     }
 
+    @PostMapping(value = "/chat/sessions/{sessionId}/messages/stream", produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "Real-time SSE token streaming for AI study assistant")
+    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter streamChatMessage(
+            @PathVariable Long sessionId,
+            @RequestBody Map<String, String> payload,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User student = getStudentUser(userPrincipal);
+        String message = payload.get("message");
+        String tutoringMode = payload.getOrDefault("tutoringMode", "EXPLANATORY");
+        Long subjectId = null;
+        if (payload.containsKey("subjectId") && payload.get("subjectId") != null && !payload.get("subjectId").trim().isEmpty()) {
+            try {
+                subjectId = Long.parseLong(payload.get("subjectId").trim());
+            } catch (NumberFormatException ignored) {}
+        }
+
+        return chatService.streamMessage(sessionId, student, message, tutoringMode, subjectId);
+    }
+
     @DeleteMapping("/chat/sessions/{sessionId}")
     @Operation(summary = "Delete chat session and associated messages")
     public ResponseEntity<ApiResponse<String>> deleteChatSession(

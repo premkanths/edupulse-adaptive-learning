@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { teacherApi } from '../api/client';
+import { teacherApi, notificationApi } from '../api/client';
 import { StatCard } from '../components/StatCard';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { Alert } from '../components/Alert';
@@ -25,7 +25,8 @@ import {
   FileCheck,
   Target,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Bell
 } from 'lucide-react';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -37,16 +38,25 @@ export const TeacherDashboard = () => {
   const [error, setError] = useState(null);
   const [expandedRemedyIndex, setExpandedRemedyIndex] = useState(null);
   const [showAktGuide, setShowAktGuide] = useState(false);
+  const [liveAlerts, setLiveAlerts] = useState([]);
 
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
         setLoading(true);
-        const res = await teacherApi.getDashboard();
-        if (res.success) {
-          setData(res.data);
-        } else {
-          setError(res.message);
+        const [dashRes, notifRes] = await Promise.allSettled([
+          teacherApi.getDashboard(),
+          notificationApi.getFacultyNotifications()
+        ]);
+
+        if (dashRes.status === 'fulfilled' && dashRes.value.success) {
+          setData(dashRes.value.data);
+        } else if (dashRes.status === 'fulfilled') {
+          setError(dashRes.value.message);
+        }
+
+        if (notifRes.status === 'fulfilled' && Array.isArray(notifRes.value)) {
+          setLiveAlerts(notifRes.value);
         }
       } catch (err) {
         setError(err.message || 'Failed to load teacher analytics.');
@@ -110,6 +120,38 @@ export const TeacherDashboard = () => {
           </Link>
         </div>
       </div>
+
+      {/* LIVE REAL-TIME FACULTY NOTIFICATION FEED */}
+      {liveAlerts && liveAlerts.length > 0 && (
+        <div className="bg-amber-500/10 dark:bg-amber-950/20 border border-amber-500/30 rounded-2xl p-4 flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+              <Bell className="w-5 h-5 animate-bounce" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  Real-Time Faculty Alert
+                </span>
+                <span className="text-[10px] bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-full font-semibold">
+                  Live WebSocket
+                </span>
+              </div>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
+                {liveAlerts[0]?.title}
+              </p>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                {liveAlerts[0]?.message}
+              </p>
+            </div>
+          </div>
+          <Link to="/teacher/at-risk">
+            <Button variant="outline" size="xs">
+              Review Student
+            </Button>
+          </Link>
+        </div>
+      )}
 
       {/* 2. CORE METRICS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

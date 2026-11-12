@@ -30,10 +30,14 @@ public class SecurityConfig {
 
     private final JwtAuthEntryPoint authEntryPoint;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final com.edupulse.security.RateLimitingFilter rateLimitingFilter;
 
-    public SecurityConfig(JwtAuthEntryPoint authEntryPoint, JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(JwtAuthEntryPoint authEntryPoint,
+                          JwtAuthenticationFilter jwtAuthenticationFilter,
+                          com.edupulse.security.RateLimitingFilter rateLimitingFilter) {
         this.authEntryPoint = authEntryPoint;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.rateLimitingFilter = rateLimitingFilter;
     }
 
     @Bean
@@ -71,6 +75,7 @@ public class SecurityConfig {
                     "/api/auth/**",
                     "/auth/**",
                     "/actuator/**",
+                    "/ws/**",
                     "/error",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
@@ -88,6 +93,7 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             );
 
+        http.addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

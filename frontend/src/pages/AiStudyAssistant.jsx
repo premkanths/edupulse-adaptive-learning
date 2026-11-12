@@ -140,18 +140,63 @@ export const AiStudyAssistant = () => {
       content: userMessage,
       createdAt: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, optimisticMessage]);
+    const streamAssistantId = Date.now() + 1;
+    const initialAssistantMessage = {
+      id: streamAssistantId,
+      role: 'ASSISTANT',
+      content: '',
+      createdAt: new Date().toISOString(),
+      isStreaming: true,
+    };
+
+    setMessages((prev) => [...prev, optimisticMessage, initialAssistantMessage]);
     setSending(true);
 
     try {
-      const res = await studentApi.sendChatMessage(currentSessionId, userMessage, tutoringMode);
-      if (res.success) {
-        setMessages((prev) => [...prev, res.data]);
-      } else {
-        alert(res.message || 'Error communicating with AI assistant.');
-      }
+      let accumulated = '';
+      await studentApi.streamChatMessage(
+        currentSessionId,
+        userMessage,
+        tutoringMode,
+        null,
+        // onToken
+        (token) => {
+          accumulated += token;
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === streamAssistantId ? { ...msg, content: accumulated, isStreaming: true } : msg
+            )
+          );
+        },
+        // onComplete
+        (payload) => {
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === streamAssistantId ? { ...msg, isStreaming: false, id: payload.messageId || streamAssistantId } : msg
+            )
+          );
+        },
+        // onError
+        (error) => {
+          console.warn('Streaming notice:', error);
+        }
+      );
     } catch (err) {
-      alert(err.message || 'Error communicating with AI assistant.');
+      console.warn('Falling back to synchronous REST chat:', err.message);
+      try {
+        const res = await studentApi.sendChatMessage(currentSessionId, userMessage, tutoringMode);
+        if (res.success) {
+          setMessages((prev) =>
+            prev.map((msg) => (msg.id === streamAssistantId ? res.data : msg))
+          );
+        } else {
+          setMessages((prev) => prev.filter((msg) => msg.id !== streamAssistantId));
+          alert(res.message || 'Error communicating with AI assistant.');
+        }
+      } catch (fallbackErr) {
+        setMessages((prev) => prev.filter((msg) => msg.id !== streamAssistantId));
+        alert(fallbackErr.message || 'Error communicating with AI assistant.');
+      }
     } finally {
       setSending(false);
     }
