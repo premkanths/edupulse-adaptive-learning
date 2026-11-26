@@ -42,6 +42,7 @@ const AiQuizGenerator = lazy(() => import('./pages/AiQuizGenerator').then(m => (
 const ClassAnalytics = lazy(() => import('./pages/ClassAnalytics').then(m => ({ default: m.ClassAnalytics })));
 const CourseMaterials = lazy(() => import('./pages/CourseMaterials').then(m => ({ default: m.CourseMaterials })));
 const AtRiskStudents = lazy(() => import('./pages/AtRiskStudents').then(m => ({ default: m.AtRiskStudents })));
+const TeacherPresentationSimulator = lazy(() => import('./pages/TeacherPresentationSimulator').then(m => ({ default: m.TeacherPresentationSimulator })));
 
 // Admin Pages
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
@@ -102,7 +103,7 @@ const Layout = ({ children }) => {
         <Sidebar mobileOpen={mobileMenuOpen} setMobileOpen={setMobileMenuOpen} />
         <main
           key={location.pathname}
-          className="flex-1 p-3.5 sm:p-6 md:p-8 pb-24 md:pb-8 max-w-7xl mx-auto w-full animate-fade-in-up min-w-0"
+          className="flex-1 p-3.5 sm:p-6 md:p-8 pb-24 md:pb-8 max-w-7xl mx-auto w-full animate-fade-in min-w-0"
         >
           <Suspense fallback={<PageFallback />}>
             {children}
@@ -448,6 +449,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
                     <Layout><AtRiskStudents /></Layout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/teacher/presentation"
+                element={
+                  <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+                    <Layout><TeacherPresentationSimulator /></Layout>
                   </ProtectedRoute>
                 }
               />
