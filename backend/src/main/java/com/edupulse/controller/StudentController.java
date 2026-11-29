@@ -736,13 +736,13 @@ public class StudentController {
         data.put("external", externalGrowth);
 
         Map<String, Object> aiSynthesis = new LinkedHashMap<>();
-        aiSynthesis.put("headline", "Theoretical Knowledge Synthesis & Academic Standing");
+        aiSynthesis.put("headline", "Where You Stand & What to Do Next");
         String topGap = gapList.isEmpty() ? null : (String) gapList.get(0).get("topicName");
 
-        // Rich, multi-paragraph theoretical evaluation
+        // Clear, simple, student-friendly explanation of theory and progress
         StringBuilder execSummary = new StringBuilder();
         execSummary.append(String.format(
-                "Academic Standing & Cognitive Profile: You demonstrate strong academic consistency in %s with an institutional exam average of %.1f%% and perfect attendance (%.1f%%). Your overall knowledge state indicates stable cognitive retention across core coursework, placing you firmly in the Safe academic zone.\n\n",
+                "You're doing great in %s with an exam average of %.1f%% and %.1f%% attendance. Your grades are high and you are in a safe, steady position across your courses.\n\n",
                 studentInfo.get("department"),
                 marksPct,
                 attendancePct
@@ -754,20 +754,21 @@ public class StudentController {
                 topMasteredNames.add((String) masteredList.get(i).get("topicName"));
             }
             execSummary.append(String.format(
-                    "Theoretical Mastery & Foundational Competencies: On theoretical foundations, you exhibit advanced conceptual fluency in %s. Your quiz performance reflects sound understanding of abstract modeling, modular software decomposition, and relational algebra structures.\n\n",
+                    "What You Know Well: You have a solid grasp of key concepts in %s. You do well with breaking code into clear objects, designing clean database tables, and understanding how computers run multiple tasks at the same time.\n\n",
                     String.join(", ", topMasteredNames)
             ));
         }
 
         if (topGap != null) {
             execSummary.append(String.format(
-                    "Critical Conceptual Gaps & Theoretical Focus: Knowledge tracing has diagnosed %d concept%s requiring targeted theoretical reinforcement, primarily focused on %s. In computer science theory, mastering these topics requires solidifying your mental models of memory allocation hierarchies, pointer indirection, and computational complexity trade-offs ($O(1)$ random indexing vs $O(n)$ linear traversal).",
+                    "What to Practice Next: You currently have %d topic%s that need a quick review, starting with %s.\n" +
+                    "Here is the simple idea to remember: Arrays store items side-by-side in computer memory, making it super fast to look up any item. Linked lists connect items like a chain with pointers, making it easy to add or remove items, but a bit slower to search through.",
                     gapList.size(),
                     gapList.size() == 1 ? "" : "s",
                     topGap
             ));
         } else {
-            execSummary.append("All enrolled curriculum topics currently satisfy certified mastery thresholds. You are ready to explore advanced systems architecture and algorithmic optimization problems.");
+            execSummary.append("All enrolled curriculum topics are in great shape. You have met all your current learning goals and are ready for the next set of challenges!");
         }
 
         aiSynthesis.put("executiveSummary", execSummary.toString());
@@ -778,31 +779,31 @@ public class StudentController {
         aiSynthesis.put("engine", "EduPulse Student Learning Assistant");
         aiSynthesis.put("generatedAt", java.time.LocalDateTime.now().toString());
 
-        // Structured theoretical pillars
+        // Structured theoretical pillars with simple words
         List<Map<String, Object>> theoreticalPillars = new ArrayList<>();
 
         Map<String, Object> p1 = new HashMap<>();
-        p1.put("domain", "Data Structures & Memory Models");
+        p1.put("domain", "Arrays & Computer Memory");
         boolean hasMemoryGap = gapList.stream().anyMatch(g -> {
             String n = ((String) g.get("topicName")).toLowerCase();
             return n.contains("array") || n.contains("list") || n.contains("tree") || n.contains("heap");
         });
-        p1.put("proficiency", hasMemoryGap ? "Review Required (45%)" : "Proficient (82%)");
-        p1.put("coreTheory", "Contiguous RAM array layouts, dynamic pointer references, cache spatial locality, and linked structure node overhead.");
+        p1.put("proficiency", hasMemoryGap ? "Needs Review (45%)" : "Good (82%)");
+        p1.put("coreTheory", "Arrays keep items side-by-side in memory for instant lookup. Linked lists connect items with links, which makes inserting easy but searching slower.");
         p1.put("status", hasMemoryGap ? "ATTENTION" : "SOLID");
         theoreticalPillars.add(p1);
 
         Map<String, Object> p2 = new HashMap<>();
-        p2.put("domain", "Systems Architecture & OS Concurrency");
-        p2.put("proficiency", "Mastered (88%)");
-        p2.put("coreTheory", "Process state models (New, Ready, Running, Waiting, Terminated), PCB structures, round-robin CPU scheduling, and deadlock avoidance theorems.");
+        p2.put("domain", "Operating Systems & CPU");
+        p2.put("proficiency", "Strong (88%)");
+        p2.put("coreTheory", "How your computer runs multiple apps at once, shares processor time fairly, and keeps programs from getting frozen.");
         p2.put("status", "SOLID");
         theoreticalPillars.add(p2);
 
         Map<String, Object> p3 = new HashMap<>();
-        p3.put("domain", "Relational Schemas & Database Theory");
+        p3.put("domain", "Databases & Tables");
         p3.put("proficiency", "Strong (85%)");
-        p3.put("coreTheory", "Relational calculus, functional dependency closures, BCNF/3NF lossless decomposition, and B+ Tree indexing balance.");
+        p3.put("coreTheory", "How to store data neatly in tables, link related records together with keys, and find what you need quickly.");
         p3.put("status", "SOLID");
         theoreticalPillars.add(p3);
 

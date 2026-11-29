@@ -238,7 +238,7 @@ export const StudentAiSummary = () => {
         })}
       </div>
 
-      {/* SECTION 1: COMPREHENSIVE THEORETICAL & ACADEMIC COGNITIVE OVERVIEW */}
+      {/* SECTION 1: LEARNING SUMMARY & ACTION PLAN */}
       {(activeTab === 'overview' || activeTab === 'all') && (
         <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-6 animate-in fade-in duration-150">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-4">
@@ -248,10 +248,10 @@ export const StudentAiSummary = () => {
               </div>
               <div>
                 <h3 className="text-base font-bold text-gray-900 dark:text-gray-50">
-                  Comprehensive Cognitive Synthesis &amp; Academic Theory
+                  Your Learning Summary &amp; Action Plan
                 </h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Detailed theoretical conceptual breakdown, knowledge tracing analytics, and domain mastery pillars.
+                  Here is a breakdown of how you are doing in your subjects and where to focus next.
                 </p>
               </div>
             </div>
@@ -263,7 +263,7 @@ export const StudentAiSummary = () => {
                 onClick={handleGenerateSummary}
                 disabled={generating}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs hover:-translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-                title="Generate fresh AI synthesis from live performance data"
+                title="Generate fresh AI summary from your latest progress"
               >
                 <Sparkles className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
                 <span>{generating ? 'Regenerating...' : 'Generate Summary'}</span>
@@ -271,19 +271,19 @@ export const StudentAiSummary = () => {
             </div>
           </div>
 
-          {/* 1. DEEP THEORETICAL NARRATIVE BANNER */}
+          {/* 1. SIMPLE & CLEAR SUMMARY BANNER */}
           <div className={`p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-indigo-50/90 via-purple-50/40 to-white dark:from-indigo-950/50 dark:via-gray-900 dark:to-gray-900 border border-indigo-100 dark:border-indigo-900/60 space-y-4 transition-opacity duration-300 ${generating ? 'opacity-60 animate-pulse' : 'opacity-100'}`}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-bold text-sm">
                 <Bot className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                <span>{aiSynthesis?.headline || 'Theoretical Knowledge Synthesis & Academic Standing'}</span>
+                <span>{aiSynthesis?.headline || 'Where You Stand & What to Do Next'}</span>
               </div>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
-                AKT &bull; Bayesian Knowledge Tracing
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
+                Smart Study Guide
               </span>
             </div>
 
-            {/* Multi-paragraph Theoretical Evaluation */}
+            {/* Multi-paragraph Simple Words Evaluation */}
             <div className="space-y-3 text-sm text-gray-800 dark:text-gray-200 leading-relaxed font-normal whitespace-pre-line">
               {aiSynthesis?.executiveSummary}
             </div>
@@ -295,9 +295,9 @@ export const StudentAiSummary = () => {
                   <Target className="w-4 h-4" />
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-100">Next Priority Action</h5>
+                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-100">Next Priority</h5>
                   <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 leading-relaxed">
-                    {aiSynthesis?.nextAction || 'Practice a short 5-minute quiz on your priority topic to boost your mastery.'}
+                    {aiSynthesis?.nextAction || 'Take a quick 5-question practice quiz to boost your confidence.'}
                   </p>
                 </div>
               </div>
@@ -307,9 +307,9 @@ export const StudentAiSummary = () => {
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-100">Curriculum Study Tip</h5>
+                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-100">Quick Study Tip</h5>
                   <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 leading-relaxed">
-                    {aiSynthesis?.readingAdvice || 'Review teacher notes and slides in Course Materials before your next lecture.'}
+                    {aiSynthesis?.readingAdvice || 'Check lecture notes in Course Materials to prepare for upcoming classes.'}
                   </p>
                 </div>
               </div>
@@ -321,7 +321,7 @@ export const StudentAiSummary = () => {
                 onClick={() => navigate('/student/quizzes?autoStart=true')}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
               >
-                <span>Take 5-Min Concept Quiz</span>
+                <span>Take 5-Min Quiz</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <button
@@ -332,50 +332,50 @@ export const StudentAiSummary = () => {
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-gray-800 hover:bg-gray-50 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 transition cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Read Theory Lecture Notes</span>
+                <span>Read Lecture Notes</span>
               </button>
               <button
                 onClick={() => {
-                  const targetTopic = whatHeShouldLearn?.activeGaps?.[0]?.topicName || whatHeShouldLearn?.gaps?.[0]?.topicName || 'Computer Science Foundations';
-                  const prompt = `Can you act as my computer science professor and provide a deep theoretical breakdown of "${targetTopic}"? Explain the fundamental principles, memory models, asymptotic complexity tradeoffs, and give me a practice problem to verify my mental model.`;
+                  const targetTopic = whatHeShouldLearn?.activeGaps?.[0]?.topicName || whatHeShouldLearn?.gaps?.[0]?.topicName || 'Arrays & Linked Lists';
+                  const prompt = `Can you explain ${targetTopic} to me in simple, easy-to-understand words with real-world examples?`;
                   navigate(`/student/assistant?prompt=${encodeURIComponent(prompt)}`);
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition cursor-pointer"
               >
                 <Bot className="w-3.5 h-3.5 text-teal-600" />
-                <span>Discuss Theory with Jarvis AI</span>
+                <span>Ask Jarvis to Explain in Simple Words</span>
               </button>
             </div>
           </div>
 
-          {/* 2. THEORETICAL CURRICULUM PILLARS (RIGHT IN OVERVIEW) */}
+          {/* 2. CORE SUBJECT CONCEPTS */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-indigo-600" />
-                <span>Core Computer Science Theoretical Pillars</span>
+                <span>Key Concepts You Are Learning</span>
               </h4>
-              <span className="text-[11px] text-gray-400">Integrated Theory Assessment</span>
+              <span className="text-[11px] text-gray-400">Core Subject Breakdown</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               {(aiSynthesis?.theoreticalPillars || [
                 {
-                  domain: 'Data Structures & Memory Models',
-                  proficiency: 'Review Required (45%)',
-                  coreTheory: 'Contiguous RAM array layouts, dynamic pointer references, cache spatial locality, and linked structure node overhead.',
+                  domain: 'Arrays & Computer Memory',
+                  proficiency: 'Needs Review (45%)',
+                  coreTheory: 'Arrays keep items side-by-side in memory for instant lookup. Linked lists connect items with links, which makes inserting easy but searching slower.',
                   status: 'ATTENTION'
                 },
                 {
-                  domain: 'Systems Architecture & OS Concurrency',
-                  proficiency: 'Mastered (88%)',
-                  coreTheory: 'Process state models (New, Ready, Running, Waiting, Terminated), PCB structures, round-robin CPU scheduling, and deadlock avoidance theorems.',
+                  domain: 'Operating Systems & CPU',
+                  proficiency: 'Strong (88%)',
+                  coreTheory: 'How your computer runs multiple apps at once, shares processor time fairly, and keeps programs from getting frozen.',
                   status: 'SOLID'
                 },
                 {
-                  domain: 'Relational Schemas & Database Theory',
+                  domain: 'Databases & Tables',
                   proficiency: 'Strong (85%)',
-                  coreTheory: 'Relational calculus, functional dependency closures, BCNF/3NF lossless decomposition, and B+ Tree indexing balance.',
+                  coreTheory: 'How to store data neatly in tables, link related records together with keys, and find what you need quickly.',
                   status: 'SOLID'
                 }
               ]).map((pillar, pIdx) => {
@@ -394,7 +394,7 @@ export const StudentAiSummary = () => {
                         {pillar.domain}
                       </span>
                       <span
-                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           isAttention
                             ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
                             : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
@@ -409,9 +409,9 @@ export const StudentAiSummary = () => {
                     </p>
 
                     <div className="pt-1.5 flex items-center justify-between text-[11px] border-t border-gray-200/60 dark:border-gray-700/60">
-                      <span className="text-gray-400">Concept Status:</span>
+                      <span className="text-gray-400">Status:</span>
                       <span className={`font-bold ${isAttention ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                        {isAttention ? '⚠️ Focus Recommended' : '✓ Solid Ground'}
+                        {isAttention ? '⚠️ Needs Review' : '✓ Good Understanding'}
                       </span>
                     </div>
                   </div>
@@ -420,15 +420,15 @@ export const StudentAiSummary = () => {
             </div>
           </div>
 
-          {/* 3. SIDE-BY-SIDE INTEGRATED CONCEPTS: WHAT HE MASTERED VS WHAT HE SHOULD LEARN */}
+          {/* 3. SIDE-BY-SIDE CONCEPTS: WHAT YOU KNOW VS WHAT TO PRACTICE */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Theoretical Concepts Mastered */}
+            {/* Concepts Mastered */}
             <div className="p-5 rounded-3xl bg-emerald-50/30 dark:bg-emerald-950/15 border border-emerald-200/80 dark:border-emerald-900/40 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   <h4 className="text-xs font-bold uppercase tracking-wider">
-                    Theoretical Concepts Mastered ({whatHeLearned?.masteredCount || 0})
+                    Topics You Understand Well ({whatHeLearned?.masteredCount || 0})
                   </h4>
                 </div>
                 <button
@@ -460,19 +460,19 @@ export const StudentAiSummary = () => {
                 ))}
                 {(!whatHeLearned?.masteredTopics || whatHeLearned.masteredTopics.length === 0) && (
                   <p className="text-xs text-gray-500 italic p-3 text-center">
-                    Demonstrating strong theoretical concepts across core modules.
+                    You have demonstrated good understanding across core modules.
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Critical Conceptual Gaps Needing Attention */}
+            {/* Concepts to Practice */}
             <div className="p-5 rounded-3xl bg-rose-50/30 dark:bg-rose-950/15 border border-rose-200/80 dark:border-rose-900/40 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-rose-800 dark:text-rose-300">
                   <AlertTriangle className="w-4 h-4 text-rose-600" />
                   <h4 className="text-xs font-bold uppercase tracking-wider">
-                    Priority Theoretical Gaps ({whatHeShouldLearn?.gapCount || 0})
+                    Topics to Practice ({whatHeShouldLearn?.gapCount || 0})
                   </h4>
                 </div>
                 <button
@@ -494,7 +494,7 @@ export const StudentAiSummary = () => {
                         {g.topicName}
                       </span>
                       <span className="text-[10px] text-rose-600 dark:text-rose-400">
-                        {g.subjectName} &bull; Review memory allocation &amp; time complexity
+                        {g.subjectName} &bull; Practice basic concepts &amp; quick quiz
                       </span>
                     </div>
                     <button
@@ -517,7 +517,7 @@ export const StudentAiSummary = () => {
               onClick={() => navigate('/student/assistant')}
               className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>Ask Jarvis AI Tutor to explain my theoretical standing</span>
+              <span>Ask Jarvis AI to explain these topics in simple words</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

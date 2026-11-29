@@ -165,15 +165,15 @@ export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
               {/* TAB 1: OVERVIEW */}
               {activeTab === 'overview' && (
                 <div className="space-y-4 animate-in fade-in duration-150">
-                  {/* Executive Theoretical Narrative */}
+                  {/* Executive Simple Words Narrative */}
                   <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-purple-50/50 to-white dark:from-indigo-950/40 dark:via-gray-900 dark:to-gray-900 border border-indigo-100 dark:border-indigo-900/60 shadow-xs space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-bold text-xs">
                         <Bot className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                        <span>{aiSynthesis?.headline || 'Theoretical Knowledge Synthesis & Academic Standing'}</span>
+                        <span>{aiSynthesis?.headline || 'Where You Stand & What to Do Next'}</span>
                       </div>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
-                        AKT Engine
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
+                        Smart Guide
                       </span>
                     </div>
                     <div className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed font-normal whitespace-pre-line space-y-2">
@@ -186,34 +186,34 @@ export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
                         onClick={onClose}
                         className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
                       >
-                        Full Portfolio &rarr;
+                        Full Summary &rarr;
                       </Link>
                     </div>
                   </div>
 
-                  {/* Core Theoretical Pillars */}
+                  {/* Core Subject Concepts */}
                   <div className="space-y-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
-                      Core Computer Science Theoretical Pillars
+                      Key Concepts You Are Learning
                     </span>
                     <div className="space-y-2">
                       {(aiSynthesis?.theoreticalPillars || [
                         {
-                          domain: 'Data Structures & Memory Models',
-                          proficiency: 'Review Required (45%)',
-                          coreTheory: 'Contiguous RAM array layouts, dynamic pointer references, cache spatial locality, and linked structure node overhead.',
+                          domain: 'Arrays & Computer Memory',
+                          proficiency: 'Needs Review (45%)',
+                          coreTheory: 'Arrays keep items side-by-side in memory for instant lookup. Linked lists connect items with links, which makes inserting easy but searching slower.',
                           status: 'ATTENTION'
                         },
                         {
-                          domain: 'Systems Architecture & OS Concurrency',
-                          proficiency: 'Mastered (88%)',
-                          coreTheory: 'Process state models, PCB structures, round-robin CPU scheduling, and deadlock avoidance theorems.',
+                          domain: 'Operating Systems & CPU',
+                          proficiency: 'Strong (88%)',
+                          coreTheory: 'How your computer runs multiple apps at once, shares processor time fairly, and keeps programs from getting frozen.',
                           status: 'SOLID'
                         },
                         {
-                          domain: 'Relational Schemas & Database Theory',
+                          domain: 'Databases & Tables',
                           proficiency: 'Strong (85%)',
-                          coreTheory: 'Relational calculus, functional dependency closures, BCNF/3NF lossless decomposition, and B+ Tree indexing balance.',
+                          coreTheory: 'How to store data neatly in tables, link related records together with keys, and find what you need quickly.',
                           status: 'SOLID'
                         }
                       ]).map((pillar, pIdx) => {
@@ -229,7 +229,7 @@ export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
                           >
                             <div className="flex items-center justify-between">
                               <span className="font-bold text-gray-900 dark:text-gray-100">{pillar.domain}</span>
-                              <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded ${isAttention ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'}`}>
+                              <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${isAttention ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'}`}>
                                 {pillar.proficiency}
                               </span>
                             </div>
