@@ -147,15 +147,18 @@ export const Recommendations = () => {
       </div>
 
       {/* 2. PROGRESS BANNER */}
-      <div className="p-5 rounded-3xl bg-linear-to-r from-indigo-900 via-indigo-950 to-purple-950 text-white shadow-md border border-indigo-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div 
+        className="p-5 rounded-3xl bg-indigo-950 bg-gradient-to-r from-indigo-900 via-indigo-950 to-purple-950 text-white shadow-md border border-indigo-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        style={{ backgroundColor: '#1e1b4b' }}
+      >
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold tracking-wider uppercase text-indigo-300">Daily Goal Progress</span>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-white/10 text-white">
+            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-white/15 text-white border border-white/20">
               {completedCount} of 3 Done ({progressPercent}%)
             </span>
           </div>
-          <p className="text-sm font-bold text-white">
+          <p className="text-sm font-semibold text-white">
             {completedCount === 3
               ? '🎉 Outstanding! You completed all daily learning tasks for today.'
               : completedCount === 0
@@ -164,9 +167,9 @@ export const Recommendations = () => {
           </p>
         </div>
 
-        <div className="w-full sm:w-48 bg-white/20 h-3 rounded-full overflow-hidden p-0.5">
+        <div className="w-full sm:w-48 bg-white/20 h-3 rounded-full overflow-hidden p-0.5 border border-white/10">
           <div
-            className="bg-emerald-400 h-full rounded-full transition-all duration-500"
+            className="bg-emerald-400 h-full rounded-full transition-all duration-500 shadow-xs"
             style={{ width: `${progressPercent}%` }}
           />
         </div>

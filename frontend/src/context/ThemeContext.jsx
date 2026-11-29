@@ -5,9 +5,28 @@ const ThemeContext = createContext();
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('edupulse-theme');
-    if (saved === 'dark' || saved === 'light' || saved === 'premium') return saved;
-    return 'light';
+    const isExplicit = localStorage.getItem('edupulse-theme-explicit');
+    if (saved === 'dark' || saved === 'premium') return saved;
+    if (saved === 'light' && isExplicit) return 'light';
+    // Default to premium theme on startup
+    return 'premium';
   });
+
+  const handleSetTheme = (newTheme) => {
+    localStorage.setItem('edupulse-theme-explicit', 'true');
+    setTheme(newTheme);
+  };
+
+  const toggleTheme = () => {
+    localStorage.setItem('edupulse-theme-explicit', 'true');
+    setTheme((prev) => {
+      if (prev === 'premium') return 'dark';
+      if (prev === 'dark') return 'light';
+      return 'premium';
+    });
+  };
+
+  const cycleTheme = toggleTheme;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -31,18 +50,8 @@ export const ThemeProvider = ({ children }) => {
     localStorage.setItem('edupulse-theme', theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => {
-      if (prev === 'light') return 'premium';
-      if (prev === 'premium') return 'dark';
-      return 'light';
-    });
-  };
-
-  const cycleTheme = toggleTheme;
-
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme: theme, toggleTheme, cycleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme: theme, toggleTheme, cycleTheme, setTheme: handleSetTheme }}>
       {children}
     </ThemeContext.Provider>
   );

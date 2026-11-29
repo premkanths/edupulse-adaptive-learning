@@ -26,7 +26,8 @@ import {
   Target,
   ChevronDown,
   ChevronUp,
-  Bell
+  Bell,
+  Presentation
 } from 'lucide-react';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -103,6 +104,11 @@ export const TeacherDashboard = () => {
         </div>
 
         <div className="flex flex-wrap gap-2.5 relative z-10">
+          <Link to="/teacher/presentation">
+            <Button variant="accent" size="sm" icon={FileCheck}>
+              Exam Evaluation Demo
+            </Button>
+          </Link>
           <Link to="/teacher/exam-papers">
             <Button variant="primary" size="sm" icon={Award}>
               Exam Papers &amp; Gradebook

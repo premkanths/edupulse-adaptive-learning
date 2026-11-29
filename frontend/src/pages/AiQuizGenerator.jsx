@@ -10,7 +10,7 @@ export const AiQuizGenerator = () => {
   const [topics, setTopics] = useState([]);
   const [subjectId, setSubjectId] = useState('');
   const [topicId, setTopicId] = useState('');
-  const [questionCount, setQuestionCount] = useState(5);
+  const [questionCount, setQuestionCount] = useState(20);
   const [difficulty, setDifficulty] = useState('MEDIUM');
 
   const [generating, setGenerating] = useState(false);
@@ -166,13 +166,14 @@ export const AiQuizGenerator = () => {
               <select
                 value={questionCount}
                 onChange={(e) => setQuestionCount(e.target.value)}
-                className="w-full py-2.5 px-3.5 bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-gray-800 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full py-2.5 px-3.5 bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-gray-800 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                <option value={3}>3 Questions (Fast Quick Quiz)</option>
-                <option value={5}>5 Questions (Standard Diagnostic)</option>
-                <option value={10}>10 Questions (Mid-Term Review)</option>
-                <option value={15}>15 Questions (Comprehensive)</option>
-                <option value={20}>20 Questions (Full Unit Assessment)</option>
+                <option value={5}>5 Questions (Rapid Spot-Check)</option>
+                <option value={10}>10 Questions (Standard Quiz Assessment)</option>
+                <option value={15}>15 Questions (Module Diagnostic Practice)</option>
+                <option value={20}>20 Questions (Comprehensive Unit Evaluation)</option>
+                <option value={25}>25 Questions (Mid-Term Assessment Benchmark)</option>
+                <option value={30}>30 Questions (Full Semester Final Examination)</option>
               </select>
             </div>
 

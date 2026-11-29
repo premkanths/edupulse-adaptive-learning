@@ -5,6 +5,25 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 10v6M2 10l10-5 10 5-10 5z'/><path d='M6 12v5c3 3 9 3 12 0v-5'/></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EduPulse — Adaptive Learning & Student Performance Analytics</title>
+    <script>
+      (function() {
+        try {
+          var saved = localStorage.getItem('edupulse-theme');
+          var isExplicit = localStorage.getItem('edupulse-theme-explicit');
+          var activeTheme = 'premium';
+          if (saved === 'dark') activeTheme = 'dark';
+          else if (saved === 'light' && isExplicit) activeTheme = 'light';
+          
+          if (activeTheme === 'premium') {
+            document.documentElement.classList.add('premium');
+            if (document.body) document.body.classList.add('premium');
+          } else if (activeTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+            if (document.body) document.body.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased font-sans transition-colors duration-200">
     <div id="root"></div>

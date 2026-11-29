@@ -12,6 +12,65 @@ export const AcademicImport = () => {
   const [batches, setBatches] = useState([]);
   const [loadingBatches, setLoadingBatches] = useState(true);
   const [notification, setNotification] = useState(null);
+  const [selectedDemoPreset, setSelectedDemoPreset] = useState('');
+
+  const DEMO_PRESETS = [
+    {
+      id: 'marks_d',
+      type: 'MARKS',
+      label: 'Section D Marks Sheet (10 Students — Continuous Assessment)',
+      fileName: 'Section_D_Marks_Import.csv',
+      fileUrl: '/demo_files/Section_D_Marks_Import.csv'
+    },
+    {
+      id: 'attendance_d',
+      type: 'ATTENDANCE',
+      label: 'Section D Attendance Register (10 Students — 2 Absent Flagged)',
+      fileName: 'Section_D_Attendance_Import.csv',
+      fileUrl: '/demo_files/Section_D_Attendance_Import.csv'
+    },
+    {
+      id: 'marks_a',
+      type: 'MARKS',
+      label: 'Section A Midterm Marks Sheet (5 Students — DSA/DBMS/OS)',
+      fileName: 'Section_A_Midterm_Marks_Import.csv',
+      fileUrl: '/demo_files/Section_A_Midterm_Marks_Import.csv'
+    }
+  ];
+
+  const handleSelectDemoPreset = async (presetId) => {
+    setSelectedDemoPreset(presetId);
+    if (!presetId) return;
+    const preset = DEMO_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+
+    setImportType(preset.type);
+    setFileName(preset.fileName);
+
+    try {
+      setLoadingPreview(true);
+      const res = await fetch(preset.fileUrl);
+      const text = await res.text();
+      setCsvContent(text);
+
+      const previewRes = await api.post('/admin/import/preview', {
+        type: preset.type,
+        csvContent: text,
+        fileName: preset.fileName
+      });
+      if (previewRes.data?.success) {
+        setPreview(previewRes.data.data);
+        setNotification({
+          type: 'success',
+          message: `✨ Loaded Demo Preset "${preset.fileName}" and validated ${previewRes.data.data.validRows || 0} rows!`
+        });
+      }
+    } catch (err) {
+      console.error('Failed to load demo CSV preset:', err);
+    } finally {
+      setLoadingPreview(false);
+    }
+  };
 
   useEffect(() => {
     fetchBatches();
@@ -324,6 +383,26 @@ student3@edupulse.local,Web Technologies,2025-10-15,EXCUSED`
           </div>
         ) : (
           <div className="space-y-4">
+            {/* Quick Demo Preset Dropdown */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800">
+              <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 whitespace-nowrap">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 animate-pulse" />
+                Quick Demo CSV Presets:
+              </span>
+              <select
+                value={selectedDemoPreset}
+                onChange={(e) => handleSelectDemoPreset(e.target.value)}
+                className="w-full sm:w-auto text-xs py-1.5 px-3 bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-700 rounded-xl font-semibold text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-2xs"
+              >
+                <option value="">-- Choose Sample Import Sheet (Auto-Fills & Validates) --</option>
+                {DEMO_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">File Upload (.csv or .xlsx)</label>
               <label className="cursor-pointer inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800">

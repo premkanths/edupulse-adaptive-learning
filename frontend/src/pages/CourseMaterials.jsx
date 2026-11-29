@@ -13,7 +13,8 @@ import {
   Eye,
   X,
   FileCheck,
-  FolderOpen
+  FolderOpen,
+  Sparkles
 } from 'lucide-react';
 import api from '../services/api';
 
@@ -39,6 +40,67 @@ export const CourseMaterials = () => {
   const [title, setTitle] = useState('');
   const [moduleNumber, setModuleNumber] = useState('Module 1');
   const [file, setFile] = useState(null);
+  const [selectedDemoPreset, setSelectedDemoPreset] = useState('');
+
+  const DEMO_PRESETS = [
+    {
+      id: 'dsa',
+      label: 'DSA: Module 2 — Binary Search Trees & Recursion Mechanics',
+      title: 'Module 2: Binary Search Trees & Recursion Mechanics',
+      moduleNumber: 'Module 2',
+      subjectKeyword: 'Data Structures',
+      fileName: 'DSA_Module2_Binary_Search_Trees.pdf',
+      fileUrl: '/demo_files/DSA_Module2_Binary_Search_Trees.pdf'
+    },
+    {
+      id: 'dbms',
+      label: 'DBMS: Module 3 — Database Indexing, B-Trees & ACID Transactions',
+      title: 'Module 3: Database Indexing, B-Trees & ACID Transactions',
+      moduleNumber: 'Module 3',
+      subjectKeyword: 'Database',
+      fileName: 'DBMS_Module3_Indexing_and_B_Trees.pdf',
+      fileUrl: '/demo_files/DBMS_Module3_Indexing_and_B_Trees.pdf'
+    },
+    {
+      id: 'os',
+      label: 'OS: Module 4 — CPU Scheduling Algorithms & Deadlock Avoidance',
+      title: 'Module 4: CPU Scheduling Algorithms & Deadlock Avoidance',
+      moduleNumber: 'Module 4',
+      subjectKeyword: 'Operating Systems',
+      fileName: 'OS_Module4_Process_Scheduling_and_Deadlocks.pdf',
+      fileUrl: '/demo_files/OS_Module4_Process_Scheduling_and_Deadlocks.pdf'
+    }
+  ];
+
+  const handleSelectDemoPreset = async (presetId) => {
+    setSelectedDemoPreset(presetId);
+    if (!presetId) return;
+    const preset = DEMO_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+
+    setTitle(preset.title);
+    setModuleNumber(preset.moduleNumber);
+
+    const matched = subjects.find((s) =>
+      s.name?.toLowerCase().includes(preset.subjectKeyword.toLowerCase())
+    );
+    if (matched) {
+      setSelectedSubjectId(matched.id);
+    }
+
+    try {
+      const res = await fetch(preset.fileUrl);
+      const blob = await res.blob();
+      const demoFile = new File([blob], preset.fileName, { type: 'application/pdf' });
+      setFile(demoFile);
+      setNotification({
+        type: 'success',
+        message: `✨ Demo Preset Loaded: "${preset.fileName}" ready for 1-click upload!`
+      });
+    } catch (err) {
+      console.error('Failed to load demo preset:', err);
+    }
+  };
 
   useEffect(() => {
     fetchData();
@@ -274,6 +336,26 @@ export const CourseMaterials = () => {
               </p>
             </div>
           </div>
+
+          {/* Quick Demo Preset Dropdown */}
+          <div className="flex items-center gap-2.5 p-2 px-3 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800">
+            <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 whitespace-nowrap">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 animate-pulse" />
+              Demo Presets:
+            </span>
+            <select
+              value={selectedDemoPreset}
+              onChange={(e) => handleSelectDemoPreset(e.target.value)}
+              className="w-full sm:w-auto text-xs py-1 px-2.5 bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-700 rounded-xl font-medium text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-2xs"
+            >
+              <option value="">-- Quick Load Presentation Demo Notes --</option>
+              {DEMO_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <form onSubmit={handleUpload} className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end text-xs">
@@ -312,17 +394,30 @@ export const CourseMaterials = () => {
 
           {/* Choose File */}
           <div className="sm:col-span-3">
-            <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase mb-1">
-              Choose PDF File
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase">
+                Choose PDF File
+              </label>
+              {file && (
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                  <FileCheck className="w-3 h-3" />
+                  Loaded
+                </span>
+              )}
+            </div>
             <input
               id="material-file-input"
               type="file"
               accept=".pdf,.docx,.txt"
-              required
+              required={!file}
               onChange={(e) => setFile(e.target.files[0])}
               className="w-full p-2 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl text-xs file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-50 file:text-indigo-700"
             />
+            {file && (
+              <p className="mt-1 text-[10px] text-indigo-600 dark:text-indigo-400 font-medium truncate">
+                Selected: {file.name} ({(file.size / 1024).toFixed(1)} KB)
+              </p>
+            )}
           </div>
 
           {/* Upload Button */}
