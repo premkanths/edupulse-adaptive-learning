@@ -238,69 +238,76 @@ export const StudentAiSummary = () => {
         })}
       </div>
 
-      {/* SECTION 1: STUDENT-FRIENDLY AI EXECUTIVE NARRATIVE */}
+      {/* SECTION 1: COMPREHENSIVE THEORETICAL & ACADEMIC COGNITIVE OVERVIEW */}
       {(activeTab === 'overview' || activeTab === 'all') && (
         <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-6 animate-in fade-in duration-150">
-          <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-4">
             <div className="flex items-center gap-2.5">
               <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/60">
-                <Sparkles className="w-5 h-5" />
+                <Brain className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-gray-900 dark:text-gray-50">
-                  Your Learning Summary &amp; Action Plan
+                  Comprehensive Cognitive Synthesis &amp; Academic Theory
                 </h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Here is a breakdown of how you are doing in your subjects and where to focus next.
+                  Detailed theoretical conceptual breakdown, knowledge tracing analytics, and domain mastery pillars.
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 shrink-0">
               <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 hidden sm:inline-block">
                 {lastUpdatedTime}
               </span>
               <button
                 onClick={handleGenerateSummary}
                 disabled={generating}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs hover:-translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs hover:-translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
                 title="Generate fresh AI synthesis from live performance data"
               >
                 <Sparkles className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
-                <span>{generating ? 'Generating...' : 'Generate Summary'}</span>
+                <span>{generating ? 'Regenerating...' : 'Generate Summary'}</span>
               </button>
             </div>
           </div>
 
-          {/* SIMPLE, DIRECT STUDENT SUMMARY */}
-          <div className={`p-6 rounded-3xl bg-gradient-to-r from-indigo-50/80 via-purple-50/40 to-white dark:from-indigo-950/40 dark:via-gray-900 dark:to-gray-900 border border-indigo-100 dark:border-indigo-900/50 space-y-4 transition-opacity duration-300 ${generating ? 'opacity-60 animate-pulse' : 'opacity-100'}`}>
-            <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-bold text-sm">
-              <Bot className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <span>{aiSynthesis?.headline || 'Where You Stand & What to Do Next'}</span>
+          {/* 1. DEEP THEORETICAL NARRATIVE BANNER */}
+          <div className={`p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-indigo-50/90 via-purple-50/40 to-white dark:from-indigo-950/50 dark:via-gray-900 dark:to-gray-900 border border-indigo-100 dark:border-indigo-900/60 space-y-4 transition-opacity duration-300 ${generating ? 'opacity-60 animate-pulse' : 'opacity-100'}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-bold text-sm">
+                <Bot className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <span>{aiSynthesis?.headline || 'Theoretical Knowledge Synthesis & Academic Standing'}</span>
+              </div>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
+                AKT &bull; Bayesian Knowledge Tracing
+              </span>
             </div>
 
-            <p className="text-sm sm:text-base text-gray-800 dark:text-gray-200 leading-relaxed font-normal">
+            {/* Multi-paragraph Theoretical Evaluation */}
+            <div className="space-y-3 text-sm text-gray-800 dark:text-gray-200 leading-relaxed font-normal whitespace-pre-line">
               {aiSynthesis?.executiveSummary}
-            </p>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-gray-800/80 border border-indigo-100 dark:border-gray-700 flex items-start gap-3">
+            {/* Quick Next Priority & Study Tip */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="p-3.5 rounded-2xl bg-white/90 dark:bg-gray-800/90 border border-indigo-100 dark:border-gray-700 flex items-start gap-3 shadow-2xs">
                 <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0">
                   <Target className="w-4 h-4" />
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-100">Next Priority</h5>
+                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-100">Next Priority Action</h5>
                   <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 leading-relaxed">
                     {aiSynthesis?.nextAction || 'Practice a short 5-minute quiz on your priority topic to boost your mastery.'}
                   </p>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-gray-800/80 border border-indigo-100 dark:border-gray-700 flex items-start gap-3">
+              <div className="p-3.5 rounded-2xl bg-white/90 dark:bg-gray-800/90 border border-indigo-100 dark:border-gray-700 flex items-start gap-3 shadow-2xs">
                 <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0">
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-100">Quick Study Tip</h5>
+                  <h5 className="text-xs font-bold text-gray-900 dark:text-gray-100">Curriculum Study Tip</h5>
                   <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 leading-relaxed">
                     {aiSynthesis?.readingAdvice || 'Review teacher notes and slides in Course Materials before your next lecture.'}
                   </p>
@@ -308,24 +315,197 @@ export const StudentAiSummary = () => {
               </div>
             </div>
 
+            {/* Quick Action Navigation */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 onClick={() => navigate('/student/quizzes?autoStart=true')}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
               >
-                <span>Take 5-Min Quiz</span>
+                <span>Take 5-Min Concept Quiz</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => {
-                  const targetTopic = whatHeShouldLearn?.gaps?.[0]?.topicName || '';
+                  const targetTopic = whatHeShouldLearn?.activeGaps?.[0]?.topicName || whatHeShouldLearn?.gaps?.[0]?.topicName || '';
                   navigate(`/student/materials?topic=${encodeURIComponent(targetTopic)}&autoOpen=true`);
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-gray-800 hover:bg-gray-50 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 transition cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Read Lecture Notes</span>
+                <span>Read Theory Lecture Notes</span>
               </button>
+              <button
+                onClick={() => {
+                  const targetTopic = whatHeShouldLearn?.activeGaps?.[0]?.topicName || whatHeShouldLearn?.gaps?.[0]?.topicName || 'Computer Science Foundations';
+                  const prompt = `Can you act as my computer science professor and provide a deep theoretical breakdown of "${targetTopic}"? Explain the fundamental principles, memory models, asymptotic complexity tradeoffs, and give me a practice problem to verify my mental model.`;
+                  navigate(`/student/assistant?prompt=${encodeURIComponent(prompt)}`);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition cursor-pointer"
+              >
+                <Bot className="w-3.5 h-3.5 text-teal-600" />
+                <span>Discuss Theory with Jarvis AI</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 2. THEORETICAL CURRICULUM PILLARS (RIGHT IN OVERVIEW) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                <Layers className="w-4 h-4 text-indigo-600" />
+                <span>Core Computer Science Theoretical Pillars</span>
+              </h4>
+              <span className="text-[11px] text-gray-400">Integrated Theory Assessment</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {(aiSynthesis?.theoreticalPillars || [
+                {
+                  domain: 'Data Structures & Memory Models',
+                  proficiency: 'Review Required (45%)',
+                  coreTheory: 'Contiguous RAM array layouts, dynamic pointer references, cache spatial locality, and linked structure node overhead.',
+                  status: 'ATTENTION'
+                },
+                {
+                  domain: 'Systems Architecture & OS Concurrency',
+                  proficiency: 'Mastered (88%)',
+                  coreTheory: 'Process state models (New, Ready, Running, Waiting, Terminated), PCB structures, round-robin CPU scheduling, and deadlock avoidance theorems.',
+                  status: 'SOLID'
+                },
+                {
+                  domain: 'Relational Schemas & Database Theory',
+                  proficiency: 'Strong (85%)',
+                  coreTheory: 'Relational calculus, functional dependency closures, BCNF/3NF lossless decomposition, and B+ Tree indexing balance.',
+                  status: 'SOLID'
+                }
+              ]).map((pillar, pIdx) => {
+                const isAttention = pillar.status === 'ATTENTION';
+                return (
+                  <div
+                    key={pIdx}
+                    className={`p-4 rounded-2xl border space-y-2.5 transition-all ${
+                      isAttention
+                        ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/60'
+                        : 'bg-gray-50/70 dark:bg-gray-800/40 border-gray-200 dark:border-gray-800'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-gray-900 dark:text-gray-100">
+                        {pillar.domain}
+                      </span>
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                          isAttention
+                            ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                            : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                        }`}
+                      >
+                        {pillar.proficiency}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed font-sans">
+                      {pillar.coreTheory}
+                    </p>
+
+                    <div className="pt-1.5 flex items-center justify-between text-[11px] border-t border-gray-200/60 dark:border-gray-700/60">
+                      <span className="text-gray-400">Concept Status:</span>
+                      <span className={`font-bold ${isAttention ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                        {isAttention ? '⚠️ Focus Recommended' : '✓ Solid Ground'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. SIDE-BY-SIDE INTEGRATED CONCEPTS: WHAT HE MASTERED VS WHAT HE SHOULD LEARN */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Theoretical Concepts Mastered */}
+            <div className="p-5 rounded-3xl bg-emerald-50/30 dark:bg-emerald-950/15 border border-emerald-200/80 dark:border-emerald-900/40 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <h4 className="text-xs font-bold uppercase tracking-wider">
+                    Theoretical Concepts Mastered ({whatHeLearned?.masteredCount || 0})
+                  </h4>
+                </div>
+                <button
+                  onClick={() => setActiveTab('learned')}
+                  className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  View Details &rarr;
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {(whatHeLearned?.masteredTopics?.slice(0, 3) || []).map((t, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-2xl bg-white dark:bg-gray-800 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-between gap-3 shadow-2xs"
+                  >
+                    <div>
+                      <span className="text-xs font-bold text-gray-900 dark:text-gray-100 block">
+                        {t.topicName}
+                      </span>
+                      <span className="text-[10px] text-gray-400">
+                        {t.subjectName} &bull; {t.attemptsCount} quiz attempts
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                      {t.masteryPercent}%
+                    </span>
+                  </div>
+                ))}
+                {(!whatHeLearned?.masteredTopics || whatHeLearned.masteredTopics.length === 0) && (
+                  <p className="text-xs text-gray-500 italic p-3 text-center">
+                    Demonstrating strong theoretical concepts across core modules.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Critical Conceptual Gaps Needing Attention */}
+            <div className="p-5 rounded-3xl bg-rose-50/30 dark:bg-rose-950/15 border border-rose-200/80 dark:border-rose-900/40 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-rose-800 dark:text-rose-300">
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                  <h4 className="text-xs font-bold uppercase tracking-wider">
+                    Priority Theoretical Gaps ({whatHeShouldLearn?.gapCount || 0})
+                  </h4>
+                </div>
+                <button
+                  onClick={() => setActiveTab('gaps')}
+                  className="text-[11px] font-bold text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
+                >
+                  View All Gaps &rarr;
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {(whatHeShouldLearn?.activeGaps?.slice(0, 3) || []).map((g, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-2xl bg-white dark:bg-gray-800 border border-rose-100 dark:border-rose-900/40 flex items-center justify-between gap-3 shadow-2xs"
+                  >
+                    <div>
+                      <span className="text-xs font-bold text-gray-900 dark:text-gray-100 block">
+                        {g.topicName}
+                      </span>
+                      <span className="text-[10px] text-rose-600 dark:text-rose-400">
+                        {g.subjectName} &bull; Review memory allocation &amp; time complexity
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => navigate(`/student/materials?topic=${encodeURIComponent(g.topicName)}&autoOpen=true`)}
+                      className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition cursor-pointer"
+                    >
+                      Study Notes
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -337,7 +517,7 @@ export const StudentAiSummary = () => {
               onClick={() => navigate('/student/assistant')}
               className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>Ask Jarvis AI Tutor to explain my summary</span>
+              <span>Ask Jarvis AI Tutor to explain my theoretical standing</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

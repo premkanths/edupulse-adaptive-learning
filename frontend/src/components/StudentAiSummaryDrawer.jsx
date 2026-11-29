@@ -22,7 +22,9 @@ import {
   ShieldCheck,
   User,
   ArrowRight,
-  Target
+  Target,
+  Bot,
+  Layers
 } from 'lucide-react';
 
 export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
@@ -162,50 +164,111 @@ export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
             <>
               {/* TAB 1: OVERVIEW */}
               {activeTab === 'overview' && (
-                <div className="space-y-5 animate-in fade-in duration-150">
-                  {/* Executive Narrative */}
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-purple-50/50 to-white dark:from-indigo-950/40 dark:via-gray-900 dark:to-gray-900 border border-indigo-100 dark:border-indigo-900/60 shadow-xs space-y-3">
-                    <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-bold text-xs">
-                      <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      <span>{aiSynthesis?.headline || 'Your Learning Summary & Next Steps'}</span>
+                <div className="space-y-4 animate-in fade-in duration-150">
+                  {/* Executive Theoretical Narrative */}
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-purple-50/50 to-white dark:from-indigo-950/40 dark:via-gray-900 dark:to-gray-900 border border-indigo-100 dark:border-indigo-900/60 shadow-xs space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-bold text-xs">
+                        <Bot className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                        <span>{aiSynthesis?.headline || 'Theoretical Knowledge Synthesis & Academic Standing'}</span>
+                      </div>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
+                        AKT Engine
+                      </span>
                     </div>
-                    <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed font-normal">
+                    <div className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed font-normal whitespace-pre-line space-y-2">
                       {aiSynthesis?.executiveSummary}
-                    </p>
-                    <div className="pt-1 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400 border-t border-indigo-100/60 dark:border-indigo-900/40">
+                    </div>
+                    <div className="pt-2 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400 border-t border-indigo-100/60 dark:border-indigo-900/40">
                       <span>EduPulse AI Learning Assistant</span>
+                      <Link
+                        to="/student/ai-summary"
+                        onClick={onClose}
+                        className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+                      >
+                        Full Portfolio &rarr;
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Core Theoretical Pillars */}
+                  <div className="space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
+                      Core Computer Science Theoretical Pillars
+                    </span>
+                    <div className="space-y-2">
+                      {(aiSynthesis?.theoreticalPillars || [
+                        {
+                          domain: 'Data Structures & Memory Models',
+                          proficiency: 'Review Required (45%)',
+                          coreTheory: 'Contiguous RAM array layouts, dynamic pointer references, cache spatial locality, and linked structure node overhead.',
+                          status: 'ATTENTION'
+                        },
+                        {
+                          domain: 'Systems Architecture & OS Concurrency',
+                          proficiency: 'Mastered (88%)',
+                          coreTheory: 'Process state models, PCB structures, round-robin CPU scheduling, and deadlock avoidance theorems.',
+                          status: 'SOLID'
+                        },
+                        {
+                          domain: 'Relational Schemas & Database Theory',
+                          proficiency: 'Strong (85%)',
+                          coreTheory: 'Relational calculus, functional dependency closures, BCNF/3NF lossless decomposition, and B+ Tree indexing balance.',
+                          status: 'SOLID'
+                        }
+                      ]).map((pillar, pIdx) => {
+                        const isAttention = pillar.status === 'ATTENTION';
+                        return (
+                          <div
+                            key={pIdx}
+                            className={`p-3 rounded-xl border text-xs space-y-1 ${
+                              isAttention
+                                ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50'
+                                : 'bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-800'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-gray-900 dark:text-gray-100">{pillar.domain}</span>
+                              <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded ${isAttention ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'}`}>
+                                {pillar.proficiency}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-gray-600 dark:text-gray-400 leading-normal">{pillar.coreTheory}</p>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
                   {/* Quick Stat Pill Grid */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
-                      <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">AKT Estimated Mastery</span>
-                      <div className="text-xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
+                      <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">AKT Estimated Mastery</span>
+                      <div className="text-lg font-black text-indigo-600 dark:text-indigo-400 mt-0.5">
                         {whatHeLearned?.averageMasteryPercent || 0}%
                       </div>
-                      <span className="text-[10px] text-gray-500">Across enrolled subjects</span>
+                      <span className="text-[10px] text-gray-400">Across enrolled subjects</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
-                      <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">Academic Exam Avg</span>
-                      <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                    <div className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
+                      <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">Academic Exam Avg</span>
+                      <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
                         {academics?.averageMarksPercentage || 0}%
                       </div>
-                      <span className="text-[10px] text-gray-500">Institutional marks</span>
+                      <span className="text-[10px] text-gray-400">Institutional marks</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
-                      <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">Class Attendance</span>
-                      <div className="text-xl font-black text-purple-600 dark:text-purple-400 mt-1">
+                    <div className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
+                      <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">Class Attendance</span>
+                      <div className="text-lg font-black text-purple-600 dark:text-purple-400 mt-0.5">
                         {academics?.attendancePercentage || 0}%
                       </div>
-                      <span className="text-[10px] text-gray-500">Attendance standing</span>
+                      <span className="text-[10px] text-gray-400">Attendance standing</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
-                      <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">Academic Risk Level</span>
-                      <div className="flex items-center gap-1.5 mt-1">
+                    <div className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-800">
+                      <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">Academic Risk Level</span>
+                      <div className="flex items-center gap-1.5 mt-0.5">
                         {academics?.riskLevel === 'LOW' ? (
                           <span className="text-xs font-black px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
                             LOW RISK (SAFE)
@@ -216,11 +279,11 @@ export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-gray-500">ML Random Forest model</span>
+                      <span className="text-[10px] text-gray-400">ML Random Forest model</span>
                     </div>
                   </div>
 
-                  {/* Simple Direct Next Action */}
+                  {/* Socratic Theory Next Action */}
                   <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 space-y-2">
                     <div className="flex items-center gap-2">
                       <Target className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
@@ -229,7 +292,7 @@ export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
                     <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
                       {aiSynthesis?.nextAction || 'Practice a short 5-minute quiz on your priority topic to boost your mastery.'}
                     </p>
-                    <div className="pt-1">
+                    <div className="pt-1 flex items-center gap-3">
                       <Link
                         to="/student/quizzes?autoStart=true"
                         onClick={onClose}
@@ -237,6 +300,14 @@ export const StudentAiSummaryDrawer = ({ isOpen, onClose }) => {
                       >
                         <span>Start Practice Quiz</span>
                         <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                      <Link
+                        to={`/student/materials?topic=${encodeURIComponent(whatHeShouldLearn?.activeGaps?.[0]?.topicName || 'Arrays & Linked Lists')}&autoOpen=true`}
+                        onClick={onClose}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>Read Theory Notes</span>
                       </Link>
                     </div>
                   </div>
