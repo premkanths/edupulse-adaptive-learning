@@ -23,8 +23,12 @@ import {
 import { Alert } from '../components/Alert';
 import api from '../services/api';
 
-// Fallback dataset for 50 students across 3 sections & 3 teachers
+// Fallback dataset for seeded students across 4 sections & 4 teachers
 const STATIC_STUDENTS = [
+  // Live Gmail Student Accounts (Receive real emails!)
+  { name: 'Premkanth KS (Top Student • Live Gmail)', email: 'premkanthks@gmail.com', category: 'HIGH', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '92%', avgScore: '93%' },
+  { name: 'Premkanth Srinivas (At-Risk • Live Gmail)', email: 'preamsrinivas081@gmail.com', category: 'AT_RISK', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '50%', avgScore: '39%' },
+
   // Section A (Students 1 to 17) -> Lead: Prof. Sarah Connor
   { name: 'Aarav Sharma', email: 'student1@edupulse.local', category: 'HIGH', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '96%', avgScore: '89%' },
   { name: 'Ananya Patel', email: 'student2@edupulse.local', category: 'HIGH', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '94%', avgScore: '87%' },

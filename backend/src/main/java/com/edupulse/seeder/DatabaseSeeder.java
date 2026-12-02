@@ -2,6 +2,7 @@ package com.edupulse.seeder;
 
 import com.edupulse.entity.*;
 import com.edupulse.repository.*;
+import com.edupulse.service.RecommendationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,8 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final AttemptAnswerRepository attemptAnswerRepository;
     private final CourseMaterialRepository courseMaterialRepository;
     private final MaterialChunkRepository materialChunkRepository;
+    private final RiskPredictionRepository riskPredictionRepository;
+    private final RecommendationService recommendationService;
     private final PasswordEncoder passwordEncoder;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -58,6 +61,8 @@ public class DatabaseSeeder implements CommandLineRunner {
                           AttemptAnswerRepository attemptAnswerRepository,
                           CourseMaterialRepository courseMaterialRepository,
                           MaterialChunkRepository materialChunkRepository,
+                          RiskPredictionRepository riskPredictionRepository,
+                          RecommendationService recommendationService,
                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.classRepository = classRepository;
@@ -77,12 +82,16 @@ public class DatabaseSeeder implements CommandLineRunner {
         this.attemptAnswerRepository = attemptAnswerRepository;
         this.courseMaterialRepository = courseMaterialRepository;
         this.materialChunkRepository = materialChunkRepository;
+        this.riskPredictionRepository = riskPredictionRepository;
+        this.recommendationService = recommendationService;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        String defaultHashedPassword = passwordEncoder.encode("Password@123");
+
         boolean hasCuratedQuestions = questionRepository.findAll().stream()
                 .anyMatch(q -> q.getText().contains("ACID") || q.getText().contains("Two-Phase Locking") || q.getText().contains("Single Responsibility Principle"));
         boolean hasCourseMaterials = courseMaterialRepository.count() >= 15;
@@ -92,13 +101,12 @@ public class DatabaseSeeder implements CommandLineRunner {
 
         if (userRepository.countByRole(Role.STUDENT) >= 60 && questionRepository.count() >= 100
                 && hasCuratedQuestions && hasCourseMaterials && hasExamPapers && hasSectionDTeacher && hasSectionDStudents) {
-            logger.info("Database already fully seeded with 60 students (including Section D Live Demo) and complete academic curriculum. Skipping seeder.");
+            logger.info("Database already fully seeded with 60 students (including Section D Live Demo) and complete academic curriculum. Checking real Gmail demo accounts...");
+            ensureRealGmailDemoAccounts(defaultHashedPassword);
             return;
         }
 
         logger.info("Seeding EduPulse with 60 students, 4 teachers, 1 admin, 5 subjects, and live demo section...");
-
-        String defaultHashedPassword = passwordEncoder.encode("Password@123");
 
         // 1. Seed Admin
         User admin = userRepository.findByEmail("admin@edupulse.local")
@@ -409,6 +417,296 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
 
         logger.info("EduPulse academic database seeding successfully completed with 50 students across 3 sections!");
+        ensureRealGmailDemoAccounts(defaultHashedPassword);
+    }
+
+    /**
+     * Ensures the two real Gmail student demo accounts exist with rich academic profiles:
+     * - premkanthks@gmail.com      (Top Performer / HIGH mastery / LOW risk)
+     * - preamsrinivas081@gmail.com (At-Risk Student / LOW mastery / HIGH risk)
+     */
+    private void ensureRealGmailDemoAccounts(String defaultHashedPassword) {
+        User teacher1 = userRepository.findByEmail("teacher.sarah@edupulse.local").orElse(null);
+        Subject dsa = subjectRepository.findByName("Data Structures & Algorithms").orElse(null);
+        Subject dbms = subjectRepository.findByName("Database Management Systems").orElse(null);
+        Subject os = subjectRepository.findByName("Operating Systems").orElse(null);
+        Subject cn = subjectRepository.findByName("Computer Networks").orElse(null);
+        if (teacher1 == null || dsa == null || dbms == null || os == null || cn == null) {
+            return;
+        }
+
+        List<Subject> subjects = List.of(dsa, dbms, os, cn);
+        Topic tArrays = getOrCreateTopic(dsa, "Arrays & Linked Lists", null);
+        Topic tTrees = getOrCreateTopic(dsa, "Binary Trees", tArrays);
+        Topic tBst = getOrCreateTopic(dsa, "Binary Search Trees", tTrees);
+        Topic tGraphs = getOrCreateTopic(dsa, "Graph Algorithms", tTrees);
+        Topic tSql = getOrCreateTopic(dbms, "Relational Model & SQL", null);
+        Topic tNorm = getOrCreateTopic(dbms, "Database Normalization", tSql);
+        Topic tCpu = getOrCreateTopic(os, "Process Scheduling & CPU", null);
+        Topic tMem = getOrCreateTopic(os, "Memory Management & Paging", tCpu);
+        Topic tOsi = getOrCreateTopic(cn, "OSI & TCP/IP Models", null);
+
+        ClassEntity classA = classRepository.findAll().stream()
+                .filter(c -> c.getName().contains("Section A"))
+                .findFirst()
+                .orElse(null);
+
+        Quiz q1 = quizRepository.findAll().stream()
+                .filter(q -> q.getTitle().contains("Data Structures"))
+                .findFirst().orElse(null);
+        Quiz q2 = quizRepository.findAll().stream()
+                .filter(q -> q.getTitle().contains("Database Principles"))
+                .findFirst().orElse(null);
+
+        seedRealGmailProfile(
+                "Premkanth KS",
+                "premkanthks@gmail.com",
+                true,
+                defaultHashedPassword,
+                teacher1,
+                classA,
+                subjects,
+                List.of(tArrays, tTrees, tBst, tGraphs, tSql, tNorm, tCpu, tMem, tOsi),
+                q1,
+                q2
+        );
+
+        seedRealGmailProfile(
+                "Premkanth Srinivas",
+                "preamsrinivas081@gmail.com",
+                false,
+                defaultHashedPassword,
+                teacher1,
+                classA,
+                subjects,
+                List.of(tArrays, tTrees, tBst, tGraphs, tSql, tNorm, tCpu, tMem, tOsi),
+                q1,
+                q2
+        );
+    }
+
+    private void seedRealGmailProfile(String name,
+                                      String email,
+                                      boolean isTopStudent,
+                                      String hashedPassword,
+                                      User teacher,
+                                      ClassEntity classA,
+                                      List<Subject> subjects,
+                                      List<Topic> topics,
+                                      Quiz q1,
+                                      Quiz q2) {
+        User student = userRepository.findByEmail(email).orElseGet(() -> {
+            User u = new User(name, email, hashedPassword, Role.STUDENT);
+            u.setDepartment("Computer Science & Engineering");
+            u.setAcademicInfo("CS Year 4 - Section A");
+            u.setEmailNotifications(true);
+            u.setBio(isTopStudent
+                    ? "Top-performing Computer Science honors student focusing on Algorithms, Systems, and Distributed Databases."
+                    : "B.Tech CSE learner working through core Data Structures, Operating Systems, and Normalization concepts.");
+            return userRepository.save(u);
+        });
+
+        boolean changedUser = false;
+        if (!student.isEmailNotifications()) {
+            student.setEmailNotifications(true);
+            changedUser = true;
+        }
+        if (student.getDepartment() == null) {
+            student.setDepartment("Computer Science & Engineering");
+            changedUser = true;
+        }
+        if (student.getAcademicInfo() == null) {
+            student.setAcademicInfo("CS Year 4 - Section A");
+            changedUser = true;
+        }
+        if (changedUser) {
+            student = userRepository.save(student);
+        }
+
+        final Long studentId = student.getId();
+        if (classA != null && classA.getStudents().stream().noneMatch(s -> s.getId().equals(studentId))) {
+            classA.getStudents().add(student);
+            classRepository.save(classA);
+        }
+
+        Topic tArrays = topics.get(0);
+        Topic tTrees = topics.get(1);
+        Topic tBst = topics.get(2);
+        Topic tGraphs = topics.get(3);
+        Topic tSql = topics.get(4);
+        Topic tNorm = topics.get(5);
+        Topic tCpu = topics.get(6);
+        Topic tMem = topics.get(7);
+        Topic tOsi = topics.get(8);
+
+        if (topicMasteryRepository.findByStudentId(student.getId()).isEmpty()) {
+            if (isTopStudent) {
+                topicMasteryRepository.save(new TopicMastery(student, tArrays, 0.58, 68.0, 5));
+                topicMasteryRepository.save(new TopicMastery(student, tTrees, 0.91, 93.0, 11));
+                topicMasteryRepository.save(new TopicMastery(student, tBst, 0.89, 90.0, 10));
+                topicMasteryRepository.save(new TopicMastery(student, tGraphs, 0.84, 86.0, 9));
+                topicMasteryRepository.save(new TopicMastery(student, tSql, 0.95, 96.0, 14));
+                topicMasteryRepository.save(new TopicMastery(student, tNorm, 0.88, 91.0, 10));
+                topicMasteryRepository.save(new TopicMastery(student, tCpu, 0.92, 94.0, 12));
+                topicMasteryRepository.save(new TopicMastery(student, tMem, 0.86, 88.0, 9));
+                topicMasteryRepository.save(new TopicMastery(student, tOsi, 0.90, 92.0, 11));
+            } else {
+                topicMasteryRepository.save(new TopicMastery(student, tArrays, 0.34, 42.0, 5));
+                topicMasteryRepository.save(new TopicMastery(student, tTrees, 0.28, 35.0, 4));
+                topicMasteryRepository.save(new TopicMastery(student, tBst, 0.24, 30.0, 3));
+                topicMasteryRepository.save(new TopicMastery(student, tGraphs, 0.22, 28.0, 2));
+                topicMasteryRepository.save(new TopicMastery(student, tSql, 0.66, 70.0, 6));
+                topicMasteryRepository.save(new TopicMastery(student, tNorm, 0.36, 44.0, 4));
+                topicMasteryRepository.save(new TopicMastery(student, tCpu, 0.45, 52.0, 5));
+                topicMasteryRepository.save(new TopicMastery(student, tMem, 0.31, 38.0, 3));
+                topicMasteryRepository.save(new TopicMastery(student, tOsi, 0.48, 54.0, 4));
+            }
+        }
+
+        LocalDate today = LocalDate.now();
+        if (attendanceRecordRepository.findByStudentId(student.getId()).isEmpty()) {
+            for (int day = 1; day <= 12; day++) {
+                LocalDate date = today.minusDays(day * 2L);
+                Subject sub = subjects.get(day % subjects.size());
+                boolean present = isTopStudent ? (day != 11) : (day % 2 == 0);
+                attendanceRecordRepository.save(new AttendanceRecord(
+                        student,
+                        sub,
+                        date,
+                        present ? AttendanceRecord.Status.PRESENT : AttendanceRecord.Status.ABSENT,
+                        AttendanceRecord.Source.DEMO_SEED,
+                        null
+                ));
+            }
+        }
+
+        Subject dsa = subjects.get(0);
+        Subject dbms = subjects.get(1);
+        Subject os = subjects.get(2);
+        if (academicRecordRepository.findByStudentId(student.getId()).isEmpty()) {
+            if (isTopStudent) {
+                academicRecordRepository.save(new AcademicRecord(student, dsa, "Continuous Assessment 1 (CA1)", 46.5, 50.0, today.minusDays(25), AcademicRecord.Source.DEMO_SEED, null));
+                academicRecordRepository.save(new AcademicRecord(student, dbms, "Continuous Assessment 2 (CA2)", 45.0, 50.0, today.minusDays(15), AcademicRecord.Source.DEMO_SEED, null));
+                academicRecordRepository.save(new AcademicRecord(student, os, "Midterm Examination", 92.0, 100.0, today.minusDays(6), AcademicRecord.Source.DEMO_SEED, null));
+            } else {
+                academicRecordRepository.save(new AcademicRecord(student, dsa, "Continuous Assessment 1 (CA1)", 20.0, 50.0, today.minusDays(25), AcademicRecord.Source.DEMO_SEED, null));
+                academicRecordRepository.save(new AcademicRecord(student, dbms, "Continuous Assessment 2 (CA2)", 18.5, 50.0, today.minusDays(15), AcademicRecord.Source.DEMO_SEED, null));
+                academicRecordRepository.save(new AcademicRecord(student, os, "Midterm Examination", 41.0, 100.0, today.minusDays(6), AcademicRecord.Source.DEMO_SEED, null));
+            }
+        }
+
+        if (attemptRepository.findByStudentId(student.getId()).isEmpty() && q1 != null && q2 != null) {
+            Attempt att1 = new Attempt(q1, student);
+            att1.setScore(isTopStudent ? 92.0 : 36.0);
+            att1.setStatus(Attempt.Status.SUBMITTED);
+            att1.setSubmittedAt(LocalDateTime.now().minusDays(3));
+            att1 = attemptRepository.save(att1);
+
+            Attempt att2 = new Attempt(q2, student);
+            att2.setScore(isTopStudent ? 94.0 : 42.0);
+            att2.setStatus(Attempt.Status.SUBMITTED);
+            att2.setSubmittedAt(LocalDateTime.now().minusHours(12));
+            att2 = attemptRepository.save(att2);
+
+            seedRealAttemptAnswers(att1, q1, isTopStudent ? 92.0 : 36.0);
+            seedRealAttemptAnswers(att2, q2, isTopStudent ? 94.0 : 42.0);
+        }
+
+        if (examPaperAnalysisRepository.findByStudentIdOrderByUploadedAtDesc(student.getId()).isEmpty()) {
+            double score = isTopStudent ? 46.0 : 20.0;
+            String grade = isTopStudent ? "Distinction (O)" : "Remedial Alert (D)";
+            String feedback = isTopStudent
+                    ? "Outstanding analytical clarity and strong mastery across tree structures and memory models. Minor review suggested on contiguous vs linked list cache locality."
+                    : "Critical conceptual gaps identified in recursive base cases, Coffman deadlock conditions, and 2NF normalization. Immediate remedial practice quiz required.";
+
+            List<String> mistakesSummary = isTopStudent
+                    ? List.of("Question 4 (Part B): Minor edge case omitted for empty array boundary guard (-2.0 marks)")
+                    : List.of(
+                            "Question 1 (Part C): Loop/recursion termination error causing stack overflow (-6.0 marks)",
+                            "Question 3 (Part A): Omitted Hold-and-Wait and Circular Wait deadlock conditions (-5.0 marks)",
+                            "Question 5: Failed to eliminate partial functional dependencies in 2NF decomposition (-6.0 marks)"
+                    );
+
+            String mistakesJson = isTopStudent
+                    ? "[{\"question\":\"Question 4 (Part B)\",\"topic\":\"Arrays & Linked Lists\",\"marksLost\":2.0,\"maxMarks\":10.0,\"errorReason\":\"Omitted empty buffer guard before pointer traversal.\",\"suggestedReview\":\"Review boundary sentinel patterns in module notes.\"}]"
+                    : "[{\"question\":\"Question 1 (Part C)\",\"topic\":\"Binary Trees\",\"marksLost\":6.0,\"maxMarks\":10.0,\"errorReason\":\"Base condition check was placed after recursive call, causing stack overflow.\",\"suggestedReview\":\"Always place base-case guards before recursive calls.\"},{\"question\":\"Question 3 (Part A)\",\"topic\":\"Process Scheduling & CPU\",\"marksLost\":5.0,\"maxMarks\":10.0,\"errorReason\":\"Omitted circular wait and no-preemption conditions in deadlock analysis.\",\"suggestedReview\":\"Review all 4 Coffman deadlock conditions in OS notes.\"},{\"question\":\"Question 5\",\"topic\":\"Database Normalization\",\"marksLost\":6.0,\"maxMarks\":10.0,\"errorReason\":\"Failed to separate composite key partial dependencies during 2NF decomposition.\",\"suggestedReview\":\"Practice 2NF and 3NF step-by-step exercises.\"}]";
+
+            String weakTopicsJson = isTopStudent
+                    ? "[\"Arrays & Linked Lists\"]"
+                    : "[\"Arrays & Linked Lists\",\"Binary Trees\",\"Database Normalization\"]";
+
+            byte[] pdfBytes = DemoPdfGenerator.generateExamPaperPdf(
+                    student.getName(), student.getEmail(), "CS Year 4 - Section A",
+                    "Continuous Assessment 1 (CA1): Core Foundations",
+                    isTopStudent ? "Data Structures & Algorithms" : "Operating Systems & DSA",
+                    score, 50.0, grade, feedback, teacher.getName(), mistakesSummary
+            );
+
+            examPaperAnalysisRepository.save(new ExamPaperAnalysis(
+                    student, teacher, "Continuous Assessment 1 (CA1): Core Foundations",
+                    isTopStudent ? "Data Structures & Algorithms" : "Operating Systems",
+                    score, 50.0, (score / 50.0) * 100.0, grade, feedback, mistakesJson, weakTopicsJson,
+                    "Evaluated_" + student.getName().replaceAll("\\s+", "_") + "_CA1.pdf",
+                    "PDF", pdfBytes
+            ));
+        }
+
+        if (riskPredictionRepository.findTopByStudentIdOrderByPredictedAtDesc(student.getId()).isEmpty()) {
+            String reasonsJson = isTopStudent
+                    ? "[\"Strong 91.7% attendance and 93% quiz average\",\"Consistent concept mastery across core Computer Science modules\"]"
+                    : "[\"Attendance (50%) is critically below the minimum 75% threshold\",\"Quiz score average is critically low (39%)\",\"Exam paper diagnostics show multiple foundational concept gaps\"]";
+            riskPredictionRepository.save(new RiskPrediction(
+                    student,
+                    isTopStudent ? 11.5 : 86.0,
+                    isTopStudent ? RiskPrediction.RiskLevel.LOW : RiskPrediction.RiskLevel.HIGH,
+                    reasonsJson,
+                    false
+            ));
+        }
+
+        if (chatSessionRepository.findByStudentIdOrderByUpdatedAtDesc(student.getId()).isEmpty()) {
+            ChatSession session = chatSessionRepository.save(new ChatSession(
+                    student,
+                    isTopStudent ? "Arrays vs Linked Lists Cache Tradeoffs" : "Fixing Recursion & Deadlock Basics"
+            ));
+            chatMessageRepository.save(new ChatMessage(
+                    session,
+                    ChatMessage.Role.USER,
+                    isTopStudent
+                            ? "How do Arrays and Linked Lists differ in computer memory?"
+                            : "Can you explain recursion base cases and deadlocks in simple words?"
+            ));
+            chatMessageRepository.save(new ChatMessage(
+                    session,
+                    ChatMessage.Role.ASSISTANT,
+                    isTopStudent
+                            ? "Arrays store items **side-by-side in memory**, so the CPU can jump directly to `arr[i]` in $O(1)$ time and cache memory preloads neighboring elements fast.\n\nLinked Lists store each item in a separate node connected by pointers, making insertions easy at a known node, but searching takes $O(n)$ steps."
+                            : "Think of a **base case** as the stop sign in recursion — without checking it first, a function keeps calling itself until the stack overflows.\n\nA **deadlock** happens when two programs each hold a resource the other needs and neither lets go. Breaking any one of the 4 Coffman conditions prevents it!"
+            ));
+        }
+
+        try {
+            recommendationService.generateRecommendationsForStudent(student.getId());
+        } catch (Exception ex) {
+            logger.warn("Skipped recommendation generation for {}: {}", email, ex.getMessage());
+        }
+
+        logger.info("Ensured real Gmail student account '{}' ({}) [{}]", email, name, isTopStudent ? "TOP STUDENT" : "AT_RISK");
+    }
+
+    private void seedRealAttemptAnswers(Attempt attempt, Quiz quiz, double scorePercent) {
+        if (!attemptAnswerRepository.findByAttemptId(attempt.getId()).isEmpty()) {
+            return;
+        }
+        List<QuizQuestion> qqList = quizQuestionRepository.findByQuizIdOrderByDisplayOrderAsc(quiz.getId());
+        if (qqList.isEmpty()) return;
+        int correctCount = (int) Math.round((scorePercent / 100.0) * qqList.size());
+        for (int i = 0; i < qqList.size(); i++) {
+            Question q = qqList.get(i).getQuestion();
+            boolean isCorrect = i < correctCount;
+            int chosen = isCorrect ? q.getCorrectIndex() : ((q.getCorrectIndex() + 1) % 4);
+            attemptAnswerRepository.save(new AttemptAnswer(attempt, q, chosen, isCorrect, 15));
+        }
     }
 
     private void seedCourseMaterials(List<Subject> subjects, User teacher1, User teacher2, User teacher3) {

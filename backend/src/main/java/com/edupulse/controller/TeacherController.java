@@ -454,6 +454,33 @@ public class TeacherController {
         return ResponseEntity.ok(ApiResponse.success(resp));
     }
 
+    private boolean isBatchAtRiskStudent(User st) {
+        String email = st.getEmail().toLowerCase();
+        if (email.equals("preamsrinivas081@gmail.com")
+                || email.equals("student3@edupulse.local")
+                || email.equals("student7@edupulse.local")
+                || email.equals("student9@edupulse.local")
+                || email.equals("student13@edupulse.local")
+                || email.equals("student17@edupulse.local")
+                || email.equals("student20@edupulse.local")
+                || email.equals("student24@edupulse.local")
+                || email.equals("student26@edupulse.local")
+                || email.equals("student30@edupulse.local")
+                || email.equals("student34@edupulse.local")
+                || email.equals("student37@edupulse.local")
+                || email.equals("student41@edupulse.local")
+                || email.equals("student44@edupulse.local")
+                || email.equals("student48@edupulse.local")
+                || email.equals("student51@edupulse.local")
+                || email.equals("student55@edupulse.local")
+                || email.equals("student58@edupulse.local")) {
+            return true;
+        }
+        return riskPredictionService.getLatestPrediction(st.getId())
+                .map(p -> p.getRiskLevel() == RiskPrediction.RiskLevel.HIGH)
+                .orElse(false);
+    }
+
     @PostMapping("/notifications/send-batch-risk-alerts")
     @Operation(summary = "Send urgent academic intervention notices to all flagged high-risk students")
     public ResponseEntity<ApiResponse<Map<String, Object>>> sendBatchRiskAlerts(
@@ -461,77 +488,40 @@ public class TeacherController {
         String reason = payload != null && payload.get("reason") != null ? payload.get("reason").toString() : "Low attendance (<65%) and concept gaps in continuous evaluations";
         List<User> students = userRepository.findByRoleAndIsActiveTrue(Role.STUDENT);
 
-        long atRiskCount = students.stream().filter(st -> {
-            String email = st.getEmail().toLowerCase();
-            return email.equals("student3@edupulse.local")
-                    || email.equals("student7@edupulse.local")
-                    || email.equals("student9@edupulse.local")
-                    || email.equals("student13@edupulse.local")
-                    || email.equals("student17@edupulse.local")
-                    || email.equals("student20@edupulse.local")
-                    || email.equals("student24@edupulse.local")
-                    || email.equals("student26@edupulse.local")
-                    || email.equals("student30@edupulse.local")
-                    || email.equals("student34@edupulse.local")
-                    || email.equals("student37@edupulse.local")
-                    || email.equals("student41@edupulse.local")
-                    || email.equals("student44@edupulse.local")
-                    || email.equals("student48@edupulse.local")
-                    || email.equals("student51@edupulse.local")
-                    || email.equals("student55@edupulse.local")
-                    || email.equals("student58@edupulse.local");
-        }).count();
+        List<User> atRiskStudents = students.stream()
+                .filter(this::isBatchAtRiskStudent)
+                .collect(Collectors.toList());
+        long atRiskCount = atRiskStudents.size();
 
         java.util.concurrent.CompletableFuture.runAsync(() -> {
-            for (User st : students) {
-                String email = st.getEmail().toLowerCase();
-                boolean isAtRisk = email.equals("student3@edupulse.local")
-                        || email.equals("student7@edupulse.local")
-                        || email.equals("student9@edupulse.local")
-                        || email.equals("student13@edupulse.local")
-                        || email.equals("student17@edupulse.local")
-                        || email.equals("student20@edupulse.local")
-                        || email.equals("student24@edupulse.local")
-                        || email.equals("student26@edupulse.local")
-                        || email.equals("student30@edupulse.local")
-                        || email.equals("student34@edupulse.local")
-                        || email.equals("student37@edupulse.local")
-                        || email.equals("student41@edupulse.local")
-                        || email.equals("student44@edupulse.local")
-                        || email.equals("student48@edupulse.local")
-                        || email.equals("student51@edupulse.local")
-                        || email.equals("student55@edupulse.local")
-                        || email.equals("student58@edupulse.local");
+            for (User st : atRiskStudents) {
+                String htmlBody = "<!DOCTYPE html><html><body style='font-family: sans-serif; background-color: #fffaf5; padding: 24px; color: #1e293b;'>" +
+                        "<div style='max-width: 580px; margin: auto; background: #ffffff; border-radius: 16px; border: 2px solid #f97316; overflow: hidden; box-shadow: 0 4px 12px rgba(249,115,22,0.1);'>" +
+                        "<div style='background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%); padding: 28px 24px; color: #ffffff; text-align: center;'>" +
+                        "<h1 style='margin: 0; font-size: 22px;'>&#9888;&#65039; Urgent Academic Intervention Notice</h1>" +
+                        "<p style='margin: 8px 0 0 0; font-size: 13px; opacity: 0.95;'>Action Required: Attendance &amp; Performance Review</p>" +
+                        "</div>" +
+                        "<div style='padding: 24px;'>" +
+                        "<p style='font-size: 15px;'>Dear <strong>" + st.getName() + "</strong>,</p>" +
+                        "<p style='font-size: 14px; color: #475569;'>Your course instructors have reviewed recent academic telemetries and flagged areas requiring immediate attention: <strong>" + reason + "</strong>.</p>" +
+                        "<div style='background: #fff7ed; border-left: 4px solid #ea580c; padding: 14px 16px; border-radius: 8px; margin: 18px 0; font-size: 13px; color: #9a3412;'>" +
+                        "<strong>Critical Indicators:</strong> Attendance and quiz scores are currently below the required threshold for semester eligibility." +
+                        "</div>" +
+                        "<h4 style='color: #1e293b; margin: 16px 0 8px 0;'>Mandatory Next Steps:</h4>" +
+                        "<ol style='font-size: 13px; color: #475569; line-height: 1.6; padding-left: 20px;'>" +
+                        "<li>Review module notes and lecture recordings under <strong>Course Materials &amp; Notes</strong>.</li>" +
+                        "<li>Complete the targeted <strong>Remedial Diagnostic Quiz</strong> assigned to your account.</li>" +
+                        "<li>Attend professor mentoring hours to review foundational concept gaps.</li>" +
+                        "</ol>" +
+                        "<div style='text-align: center; margin: 24px 0;'>" +
+                        "<a href='" + getClientBaseUrl() + "/student/quizzes' style='display: inline-block; background: #ea580c; color: #ffffff; padding: 14px 28px; border-radius: 12px; font-weight: bold; text-decoration: none; font-size: 14px;'>Take Assigned Remedial Quiz Now &rarr;</a>" +
+                        "</div>" +
+                        "</div>" +
+                        "<div style='background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8;'>" +
+                        "EduPulse Faculty Early Intervention System &bull; Confidential Academic Notification" +
+                        "</div></div></body></html>";
 
-                if (isAtRisk) {
-                    String htmlBody = "<!DOCTYPE html><html><body style='font-family: sans-serif; background-color: #fffaf5; padding: 24px; color: #1e293b;'>" +
-                            "<div style='max-width: 580px; margin: auto; background: #ffffff; border-radius: 16px; border: 2px solid #f97316; overflow: hidden; box-shadow: 0 4px 12px rgba(249,115,22,0.1);'>" +
-                            "<div style='background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%); padding: 28px 24px; color: #ffffff; text-align: center;'>" +
-                            "<h1 style='margin: 0; font-size: 22px;'>&#9888;&#65039; Urgent Academic Intervention Notice</h1>" +
-                            "<p style='margin: 8px 0 0 0; font-size: 13px; opacity: 0.95;'>Action Required: Attendance &amp; Performance Review</p>" +
-                            "</div>" +
-                            "<div style='padding: 24px;'>" +
-                            "<p style='font-size: 15px;'>Dear <strong>" + st.getName() + "</strong>,</p>" +
-                            "<p style='font-size: 14px; color: #475569;'>Your course instructors have reviewed recent academic telemetries and flagged areas requiring immediate attention: <strong>" + reason + "</strong>.</p>" +
-                            "<div style='background: #fff7ed; border-left: 4px solid #ea580c; padding: 14px 16px; border-radius: 8px; margin: 18px 0; font-size: 13px; color: #9a3412;'>" +
-                            "<strong>Critical Indicators:</strong> Attendance and quiz scores are currently below the required threshold for semester eligibility." +
-                            "</div>" +
-                            "<h4 style='color: #1e293b; margin: 16px 0 8px 0;'>Mandatory Next Steps:</h4>" +
-                            "<ol style='font-size: 13px; color: #475569; line-height: 1.6; padding-left: 20px;'>" +
-                            "<li>Review module notes and lecture recordings under <strong>Course Materials &amp; Notes</strong>.</li>" +
-                            "<li>Complete the targeted <strong>Remedial Diagnostic Quiz</strong> assigned to your account.</li>" +
-                            "<li>Attend professor mentoring hours to review foundational concept gaps.</li>" +
-                            "</ol>" +
-                            "<div style='text-align: center; margin: 24px 0;'>" +
-                            "<a href='" + getClientBaseUrl() + "/student/quizzes' style='display: inline-block; background: #ea580c; color: #ffffff; padding: 14px 28px; border-radius: 12px; font-weight: bold; text-decoration: none; font-size: 14px;'>Take Assigned Remedial Quiz Now &rarr;</a>" +
-                            "</div>" +
-                            "</div>" +
-                            "<div style='background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8;'>" +
-                            "EduPulse Faculty Early Intervention System &bull; Confidential Academic Notification" +
-                            "</div></div></body></html>";
-
-                    emailService.sendEmail(st, "RISK_ALERT", "URGENT: Academic Support & Intervention Notice - EduPulse", htmlBody);
-                }
+                emailService.sendEmail(st, "RISK_ALERT", "URGENT: Academic Support & Intervention Notice - EduPulse", htmlBody);
             }
         });
 
