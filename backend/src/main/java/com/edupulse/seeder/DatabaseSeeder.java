@@ -458,36 +458,38 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .filter(q -> q.getTitle().contains("Database Principles"))
                 .findFirst().orElse(null);
 
-        seedRealGmailProfile(
-                "Premkanth KS",
-                "premkanthks@gmail.com",
-                true,
-                defaultHashedPassword,
-                teacher1,
-                classA,
-                subjects,
-                List.of(tArrays, tTrees, tBst, tGraphs, tSql, tNorm, tCpu, tMem, tOsi),
-                q1,
-                q2
-        );
+        List<Topic> orderedTopics = List.of(tArrays, tTrees, tBst, tGraphs, tSql, tNorm, tCpu, tMem, tOsi);
+        String[][] gmailAccounts = {
+                {"Premkanth KS", "premkanthks@gmail.com", "HIGH"},
+                {"Premkanth Srinivas", "preamsrinivas081@gmail.com", "AT_RISK"},
+                {"Premkanth S", "premkanths497@gmail.com", "HIGH"},
+                {"For Bgmi", "forbgmi416@gmail.com", "MODERATE"},
+                {"Premkanth Works", "premkanth.works@gmail.com", "HIGH"},
+                {"Prem KS", "premkanths21@gmail.com", "AT_RISK"},
+                {"Premkanth 1122", "premkanth1122@gmail.com", "MODERATE"},
+                {"Jackie P", "jackiepk725@gmail.com", "AT_RISK"},
+                {"Premkanth B", "bgmipk1221@gmail.com", "MODERATE"}
+        };
 
-        seedRealGmailProfile(
-                "Premkanth Srinivas",
-                "preamsrinivas081@gmail.com",
-                false,
-                defaultHashedPassword,
-                teacher1,
-                classA,
-                subjects,
-                List.of(tArrays, tTrees, tBst, tGraphs, tSql, tNorm, tCpu, tMem, tOsi),
-                q1,
-                q2
-        );
+        for (String[] acc : gmailAccounts) {
+            seedRealGmailProfile(
+                    acc[0],
+                    acc[1],
+                    acc[2],
+                    defaultHashedPassword,
+                    teacher1,
+                    classA,
+                    subjects,
+                    orderedTopics,
+                    q1,
+                    q2
+            );
+        }
     }
 
     private void seedRealGmailProfile(String name,
                                       String email,
-                                      boolean isTopStudent,
+                                      String tier,
                                       String hashedPassword,
                                       User teacher,
                                       ClassEntity classA,
@@ -495,13 +497,18 @@ public class DatabaseSeeder implements CommandLineRunner {
                                       List<Topic> topics,
                                       Quiz q1,
                                       Quiz q2) {
+        boolean isHigh = "HIGH".equals(tier);
+        boolean isModerate = "MODERATE".equals(tier);
+
         User student = userRepository.findByEmail(email).orElseGet(() -> {
             User u = new User(name, email, hashedPassword, Role.STUDENT);
             u.setDepartment("Computer Science & Engineering");
             u.setAcademicInfo("CS Year 4 - Section A");
             u.setEmailNotifications(true);
-            u.setBio(isTopStudent
+            u.setBio(isHigh
                     ? "Top-performing Computer Science honors student focusing on Algorithms, Systems, and Distributed Databases."
+                    : isModerate
+                    ? "Consistent B.Tech CSE student steadily building mastery across Data Structures and Database Systems."
                     : "B.Tech CSE learner working through core Data Structures, Operating Systems, and Normalization concepts.");
             return userRepository.save(u);
         });
@@ -540,7 +547,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         Topic tOsi = topics.get(8);
 
         if (topicMasteryRepository.findByStudentId(student.getId()).isEmpty()) {
-            if (isTopStudent) {
+            if (isHigh) {
                 topicMasteryRepository.save(new TopicMastery(student, tArrays, 0.58, 68.0, 5));
                 topicMasteryRepository.save(new TopicMastery(student, tTrees, 0.91, 93.0, 11));
                 topicMasteryRepository.save(new TopicMastery(student, tBst, 0.89, 90.0, 10));
@@ -550,6 +557,16 @@ public class DatabaseSeeder implements CommandLineRunner {
                 topicMasteryRepository.save(new TopicMastery(student, tCpu, 0.92, 94.0, 12));
                 topicMasteryRepository.save(new TopicMastery(student, tMem, 0.86, 88.0, 9));
                 topicMasteryRepository.save(new TopicMastery(student, tOsi, 0.90, 92.0, 11));
+            } else if (isModerate) {
+                topicMasteryRepository.save(new TopicMastery(student, tArrays, 0.72, 76.0, 8));
+                topicMasteryRepository.save(new TopicMastery(student, tTrees, 0.68, 72.0, 7));
+                topicMasteryRepository.save(new TopicMastery(student, tBst, 0.52, 58.0, 5));
+                topicMasteryRepository.save(new TopicMastery(student, tGraphs, 0.49, 55.0, 4));
+                topicMasteryRepository.save(new TopicMastery(student, tSql, 0.81, 84.0, 9));
+                topicMasteryRepository.save(new TopicMastery(student, tNorm, 0.61, 64.0, 6));
+                topicMasteryRepository.save(new TopicMastery(student, tCpu, 0.75, 78.0, 8));
+                topicMasteryRepository.save(new TopicMastery(student, tMem, 0.56, 60.0, 5));
+                topicMasteryRepository.save(new TopicMastery(student, tOsi, 0.74, 77.0, 7));
             } else {
                 topicMasteryRepository.save(new TopicMastery(student, tArrays, 0.34, 42.0, 5));
                 topicMasteryRepository.save(new TopicMastery(student, tTrees, 0.28, 35.0, 4));
@@ -568,7 +585,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             for (int day = 1; day <= 12; day++) {
                 LocalDate date = today.minusDays(day * 2L);
                 Subject sub = subjects.get(day % subjects.size());
-                boolean present = isTopStudent ? (day != 11) : (day % 2 == 0);
+                boolean present = isHigh ? (day != 11) : (isModerate ? (day % 5 != 0) : (day % 2 == 0));
                 attendanceRecordRepository.save(new AttendanceRecord(
                         student,
                         sub,
@@ -584,10 +601,14 @@ public class DatabaseSeeder implements CommandLineRunner {
         Subject dbms = subjects.get(1);
         Subject os = subjects.get(2);
         if (academicRecordRepository.findByStudentId(student.getId()).isEmpty()) {
-            if (isTopStudent) {
+            if (isHigh) {
                 academicRecordRepository.save(new AcademicRecord(student, dsa, "Continuous Assessment 1 (CA1)", 46.5, 50.0, today.minusDays(25), AcademicRecord.Source.DEMO_SEED, null));
                 academicRecordRepository.save(new AcademicRecord(student, dbms, "Continuous Assessment 2 (CA2)", 45.0, 50.0, today.minusDays(15), AcademicRecord.Source.DEMO_SEED, null));
                 academicRecordRepository.save(new AcademicRecord(student, os, "Midterm Examination", 92.0, 100.0, today.minusDays(6), AcademicRecord.Source.DEMO_SEED, null));
+            } else if (isModerate) {
+                academicRecordRepository.save(new AcademicRecord(student, dsa, "Continuous Assessment 1 (CA1)", 36.0, 50.0, today.minusDays(25), AcademicRecord.Source.DEMO_SEED, null));
+                academicRecordRepository.save(new AcademicRecord(student, dbms, "Continuous Assessment 2 (CA2)", 37.5, 50.0, today.minusDays(15), AcademicRecord.Source.DEMO_SEED, null));
+                academicRecordRepository.save(new AcademicRecord(student, os, "Midterm Examination", 73.0, 100.0, today.minusDays(6), AcademicRecord.Source.DEMO_SEED, null));
             } else {
                 academicRecordRepository.save(new AcademicRecord(student, dsa, "Continuous Assessment 1 (CA1)", 20.0, 50.0, today.minusDays(25), AcademicRecord.Source.DEMO_SEED, null));
                 academicRecordRepository.save(new AcademicRecord(student, dbms, "Continuous Assessment 2 (CA2)", 18.5, 50.0, today.minusDays(15), AcademicRecord.Source.DEMO_SEED, null));
@@ -596,55 +617,68 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
 
         if (attemptRepository.findByStudentId(student.getId()).isEmpty() && q1 != null && q2 != null) {
+            double s1 = isHigh ? 92.0 : (isModerate ? 72.0 : 36.0);
+            double s2 = isHigh ? 94.0 : (isModerate ? 76.0 : 42.0);
             Attempt att1 = new Attempt(q1, student);
-            att1.setScore(isTopStudent ? 92.0 : 36.0);
+            att1.setScore(s1);
             att1.setStatus(Attempt.Status.SUBMITTED);
             att1.setSubmittedAt(LocalDateTime.now().minusDays(3));
             att1 = attemptRepository.save(att1);
 
             Attempt att2 = new Attempt(q2, student);
-            att2.setScore(isTopStudent ? 94.0 : 42.0);
+            att2.setScore(s2);
             att2.setStatus(Attempt.Status.SUBMITTED);
             att2.setSubmittedAt(LocalDateTime.now().minusHours(12));
             att2 = attemptRepository.save(att2);
 
-            seedRealAttemptAnswers(att1, q1, isTopStudent ? 92.0 : 36.0);
-            seedRealAttemptAnswers(att2, q2, isTopStudent ? 94.0 : 42.0);
+            seedRealAttemptAnswers(att1, q1, s1);
+            seedRealAttemptAnswers(att2, q2, s2);
         }
 
         if (examPaperAnalysisRepository.findByStudentIdOrderByUploadedAtDesc(student.getId()).isEmpty()) {
-            double score = isTopStudent ? 46.0 : 20.0;
-            String grade = isTopStudent ? "Distinction (O)" : "Remedial Alert (D)";
-            String feedback = isTopStudent
+            double score = isHigh ? 46.0 : (isModerate ? 36.0 : 20.0);
+            String grade = isHigh ? "Distinction (O)" : (isModerate ? "Grade B+" : "Remedial Alert (D)");
+            String feedback = isHigh
                     ? "Outstanding analytical clarity and strong mastery across tree structures and memory models. Minor review suggested on contiguous vs linked list cache locality."
+                    : isModerate
+                    ? "Solid core understanding of relational models and linear arrays. Review AVL double rotations and B+ Tree leaf splits to reach top tier."
                     : "Critical conceptual gaps identified in recursive base cases, Coffman deadlock conditions, and 2NF normalization. Immediate remedial practice quiz required.";
 
-            List<String> mistakesSummary = isTopStudent
+            List<String> mistakesSummary = isHigh
                     ? List.of("Question 4 (Part B): Minor edge case omitted for empty array boundary guard (-2.0 marks)")
+                    : isModerate
+                    ? List.of(
+                            "Question 2 (Part A): Incorrect balance factor calculation during AVL tree deletion (-4.0 marks)",
+                            "Question 5 (Part B): Placed filter condition after cross join instead of pushing predicate (-3.0 marks)"
+                    )
                     : List.of(
                             "Question 1 (Part C): Loop/recursion termination error causing stack overflow (-6.0 marks)",
                             "Question 3 (Part A): Omitted Hold-and-Wait and Circular Wait deadlock conditions (-5.0 marks)",
                             "Question 5: Failed to eliminate partial functional dependencies in 2NF decomposition (-6.0 marks)"
                     );
 
-            String mistakesJson = isTopStudent
+            String mistakesJson = isHigh
                     ? "[{\"question\":\"Question 4 (Part B)\",\"topic\":\"Arrays & Linked Lists\",\"marksLost\":2.0,\"maxMarks\":10.0,\"errorReason\":\"Omitted empty buffer guard before pointer traversal.\",\"suggestedReview\":\"Review boundary sentinel patterns in module notes.\"}]"
+                    : isModerate
+                    ? "[{\"question\":\"Question 2 (Part A)\",\"topic\":\"Binary Search Trees\",\"marksLost\":4.0,\"maxMarks\":10.0,\"errorReason\":\"Incorrect balance factor calculation after AVL deletion.\",\"suggestedReview\":\"Practice LL/RR/LR/RL rotation diagrams.\"},{\"question\":\"Question 5 (Part B)\",\"topic\":\"Relational Model & SQL\",\"marksLost\":3.0,\"maxMarks\":10.0,\"errorReason\":\"Missed predicate push-down optimization before join.\",\"suggestedReview\":\"Review SQL query execution order in DBMS notes.\"}]"
                     : "[{\"question\":\"Question 1 (Part C)\",\"topic\":\"Binary Trees\",\"marksLost\":6.0,\"maxMarks\":10.0,\"errorReason\":\"Base condition check was placed after recursive call, causing stack overflow.\",\"suggestedReview\":\"Always place base-case guards before recursive calls.\"},{\"question\":\"Question 3 (Part A)\",\"topic\":\"Process Scheduling & CPU\",\"marksLost\":5.0,\"maxMarks\":10.0,\"errorReason\":\"Omitted circular wait and no-preemption conditions in deadlock analysis.\",\"suggestedReview\":\"Review all 4 Coffman deadlock conditions in OS notes.\"},{\"question\":\"Question 5\",\"topic\":\"Database Normalization\",\"marksLost\":6.0,\"maxMarks\":10.0,\"errorReason\":\"Failed to separate composite key partial dependencies during 2NF decomposition.\",\"suggestedReview\":\"Practice 2NF and 3NF step-by-step exercises.\"}]";
 
-            String weakTopicsJson = isTopStudent
+            String weakTopicsJson = isHigh
                     ? "[\"Arrays & Linked Lists\"]"
+                    : isModerate
+                    ? "[\"Binary Search Trees\",\"Relational Model & SQL\"]"
                     : "[\"Arrays & Linked Lists\",\"Binary Trees\",\"Database Normalization\"]";
 
             byte[] pdfBytes = DemoPdfGenerator.generateExamPaperPdf(
                     student.getName(), student.getEmail(), "CS Year 4 - Section A",
                     "Continuous Assessment 1 (CA1): Core Foundations",
-                    isTopStudent ? "Data Structures & Algorithms" : "Operating Systems & DSA",
+                    isHigh ? "Data Structures & Algorithms" : (isModerate ? "Database Management Systems" : "Operating Systems"),
                     score, 50.0, grade, feedback, teacher.getName(), mistakesSummary
             );
 
             examPaperAnalysisRepository.save(new ExamPaperAnalysis(
                     student, teacher, "Continuous Assessment 1 (CA1): Core Foundations",
-                    isTopStudent ? "Data Structures & Algorithms" : "Operating Systems",
+                    isHigh ? "Data Structures & Algorithms" : (isModerate ? "Database Management Systems" : "Operating Systems"),
                     score, 50.0, (score / 50.0) * 100.0, grade, feedback, mistakesJson, weakTopicsJson,
                     "Evaluated_" + student.getName().replaceAll("\\s+", "_") + "_CA1.pdf",
                     "PDF", pdfBytes
@@ -652,13 +686,15 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
 
         if (riskPredictionRepository.findTopByStudentIdOrderByPredictedAtDesc(student.getId()).isEmpty()) {
-            String reasonsJson = isTopStudent
-                    ? "[\"Strong 91.7% attendance and 93% quiz average\",\"Consistent concept mastery across core Computer Science modules\"]"
+            String reasonsJson = isHigh
+                    ? "[\"Strong attendance and >90% quiz average\",\"Consistent concept mastery across core Computer Science modules\"]"
+                    : isModerate
+                    ? "[\"Steady 83% attendance and 74% quiz average\",\"Needs focused practice on AVL rotations and query optimization\"]"
                     : "[\"Attendance (50%) is critically below the minimum 75% threshold\",\"Quiz score average is critically low (39%)\",\"Exam paper diagnostics show multiple foundational concept gaps\"]";
             riskPredictionRepository.save(new RiskPrediction(
                     student,
-                    isTopStudent ? 11.5 : 86.0,
-                    isTopStudent ? RiskPrediction.RiskLevel.LOW : RiskPrediction.RiskLevel.HIGH,
+                    isHigh ? 11.5 : (isModerate ? 42.0 : 86.0),
+                    isHigh ? RiskPrediction.RiskLevel.LOW : (isModerate ? RiskPrediction.RiskLevel.MODERATE : RiskPrediction.RiskLevel.HIGH),
                     reasonsJson,
                     false
             ));
@@ -667,20 +703,24 @@ public class DatabaseSeeder implements CommandLineRunner {
         if (chatSessionRepository.findByStudentIdOrderByUpdatedAtDesc(student.getId()).isEmpty()) {
             ChatSession session = chatSessionRepository.save(new ChatSession(
                     student,
-                    isTopStudent ? "Arrays vs Linked Lists Cache Tradeoffs" : "Fixing Recursion & Deadlock Basics"
+                    isHigh ? "Arrays vs Linked Lists Cache Tradeoffs" : (isModerate ? "AVL Tree Rotations Guide" : "Fixing Recursion & Deadlock Basics")
             ));
             chatMessageRepository.save(new ChatMessage(
                     session,
                     ChatMessage.Role.USER,
-                    isTopStudent
+                    isHigh
                             ? "How do Arrays and Linked Lists differ in computer memory?"
+                            : isModerate
+                            ? "When should I use single vs double rotation in AVL trees?"
                             : "Can you explain recursion base cases and deadlocks in simple words?"
             ));
             chatMessageRepository.save(new ChatMessage(
                     session,
                     ChatMessage.Role.ASSISTANT,
-                    isTopStudent
+                    isHigh
                             ? "Arrays store items **side-by-side in memory**, so the CPU can jump directly to `arr[i]` in $O(1)$ time and cache memory preloads neighboring elements fast.\n\nLinked Lists store each item in a separate node connected by pointers, making insertions easy at a known node, but searching takes $O(n)$ steps."
+                            : isModerate
+                            ? "Use a **single rotation** when the imbalance is straight (Left-Left or Right-Right), and a **double rotation** (LR or RL) when the path zigzags!"
                             : "Think of a **base case** as the stop sign in recursion — without checking it first, a function keeps calling itself until the stack overflows.\n\nA **deadlock** happens when two programs each hold a resource the other needs and neither lets go. Breaking any one of the 4 Coffman conditions prevents it!"
             ));
         }
@@ -691,7 +731,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             logger.warn("Skipped recommendation generation for {}: {}", email, ex.getMessage());
         }
 
-        logger.info("Ensured real Gmail student account '{}' ({}) [{}]", email, name, isTopStudent ? "TOP STUDENT" : "AT_RISK");
+        logger.info("Ensured real Gmail student account '{}' ({}) [{}]", email, name, tier);
     }
 
     private void seedRealAttemptAnswers(Attempt attempt, Quiz quiz, double scorePercent) {

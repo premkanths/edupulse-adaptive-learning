@@ -25,9 +25,16 @@ import api from '../services/api';
 
 // Fallback dataset for seeded students across 4 sections & 4 teachers
 const STATIC_STUDENTS = [
-  // Live Gmail Student Accounts (Receive real emails!)
+  // Live Gmail Student Accounts (All 9 real Gmail accounts!)
   { name: 'Premkanth KS (Top Student • Live Gmail)', email: 'premkanthks@gmail.com', category: 'HIGH', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '92%', avgScore: '93%' },
   { name: 'Premkanth Srinivas (At-Risk • Live Gmail)', email: 'preamsrinivas081@gmail.com', category: 'AT_RISK', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '50%', avgScore: '39%' },
+  { name: 'Premkanth S (Top Student • Live Gmail)', email: 'premkanths497@gmail.com', category: 'HIGH', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '92%', avgScore: '93%' },
+  { name: 'For Bgmi (Moderate • Live Gmail)', email: 'forbgmi416@gmail.com', category: 'MODERATE', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '83%', avgScore: '74%' },
+  { name: 'Premkanth Works (Top Student • Live Gmail)', email: 'premkanth.works@gmail.com', category: 'HIGH', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '92%', avgScore: '93%' },
+  { name: 'Prem KS (At-Risk • Live Gmail)', email: 'premkanths21@gmail.com', category: 'AT_RISK', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '50%', avgScore: '39%' },
+  { name: 'Premkanth 1122 (Moderate • Live Gmail)', email: 'premkanth1122@gmail.com', category: 'MODERATE', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '83%', avgScore: '74%' },
+  { name: 'Jackie P (At-Risk • Live Gmail)', email: 'jackiepk725@gmail.com', category: 'AT_RISK', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '50%', avgScore: '39%' },
+  { name: 'Premkanth B (Moderate • Live Gmail)', email: 'bgmipk1221@gmail.com', category: 'MODERATE', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '83%', avgScore: '74%' },
 
   // Section A (Students 1 to 17) -> Lead: Prof. Sarah Connor
   { name: 'Aarav Sharma', email: 'student1@edupulse.local', category: 'HIGH', section: 'Section A', mentor: 'Prof. Sarah Connor', attendance: '96%', avgScore: '89%' },
