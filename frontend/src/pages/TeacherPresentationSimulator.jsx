@@ -54,7 +54,7 @@ function wrapCanvasText(ctx, text, maxWidth) {
   return lines;
 }
 
-function downloadHandwrittenSheetPng(student) {
+function downloadHandwrittenSheetPng(student, showGrades = false) {
   if (!student) return;
   const width = 1080;
   const lineH = 34;
@@ -70,7 +70,7 @@ function downloadHandwrittenSheetPng(student) {
   student.questions.forEach((q) => {
     neededLines += 2;
     neededLines += wrapCanvasText(tCtx, q.studentAnswer, textMaxW).length;
-    neededLines += 2;
+    neededLines += showGrades ? 2 : 1;
   });
 
   const height = Math.max(1280, startY + neededLines * lineH + 90);
@@ -132,25 +132,26 @@ function downloadHandwrittenSheetPng(student) {
   ctx.font = "700 26px 'Caveat', 'Kalam', cursive";
   ctx.fillText(`Name: ${student.studentName}      Roll No: ${student.rollNo}`, 132, 118);
 
-  // Red-ink teacher total score circle at top-right
-  ctx.save();
-  ctx.translate(width - 125, 82);
-  ctx.rotate(-0.08);
-  ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 58, 34, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = '#dc2626';
-  ctx.font = "700 28px 'Caveat', cursive";
-  ctx.textAlign = 'center';
-  ctx.fillText(`${student.totalScore} / ${student.maxScore}`, 0, 9);
-  ctx.restore();
+  // Red-ink teacher total score circle at top-right ONLY after evaluation
+  if (showGrades) {
+    ctx.save();
+    ctx.translate(width - 125, 82);
+    ctx.rotate(-0.08);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 58, 34, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.font = "700 28px 'Caveat', cursive";
+    ctx.textAlign = 'center';
+    ctx.fillText(`${student.totalScore} / ${student.maxScore}`, 0, 9);
+    ctx.restore();
+  }
 
   // Write each question & student's blue handwritten response on ruled lines
   let y = startY;
   student.questions.forEach((q) => {
-    // Question label on left margin & prompt in dark grey
     ctx.fillStyle = '#dc2626';
     ctx.font = "700 22px 'Caveat', cursive";
     ctx.fillText(q.qNo, 28, y);
@@ -170,24 +171,25 @@ function downloadHandwrittenSheetPng(student) {
       y += lineH;
     });
 
-    // Red pen grade mark + short note
-    ctx.fillStyle = q.deductedMarks === 0 ? '#15803d' : '#dc2626';
-    ctx.font = "700 23px 'Caveat', cursive";
-    const markNote =
-      q.deductedMarks === 0
-        ? `[✓ ${q.awardedMarks}/${q.maxMarks} — Good!]`
-        : `[${q.awardedMarks}/${q.maxMarks} — ${q.deductionDetails}]`;
-    const noteLines = wrapCanvasText(ctx, markNote, textMaxW - 20);
-    noteLines.forEach((nl) => {
-      ctx.fillText(nl, leftMarginX + 12, y);
-      y += lineH;
-    });
+    if (showGrades) {
+      ctx.fillStyle = q.deductedMarks === 0 ? '#15803d' : '#dc2626';
+      ctx.font = "700 23px 'Caveat', cursive";
+      const markNote =
+        q.deductedMarks === 0
+          ? `[✓ ${q.awardedMarks}/${q.maxMarks} — Good!]`
+          : `[${q.awardedMarks}/${q.maxMarks} — ${q.deductionDetails}]`;
+      const noteLines = wrapCanvasText(ctx, markNote, textMaxW - 20);
+      noteLines.forEach((nl) => {
+        ctx.fillText(nl, leftMarginX + 12, y);
+        y += lineH;
+      });
+    }
 
     y += Math.round(lineH * 0.5);
   });
 
   const link = document.createElement('a');
-  link.download = `${student.studentName.replace(/\s+/g, '_')}_${student.subjectCode}_Handwritten.png`;
+  link.download = `${student.studentName.replace(/\s+/g, '_')}_${student.subjectCode}_${showGrades ? 'Graded' : 'Unchecked'}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }
@@ -619,6 +621,10 @@ export const TeacherPresentationSimulator = () => {
   const [customUploadMeta, setCustomUploadMeta] = useState(null); // { subjectKey, fileName, sourceType, timestamp }
   const [evaluatedStudents, setEvaluatedStudents] = useState(() => buildEvaluatedStudentsForSubject('os'));
 
+  // Step 1 = False (Not Evaluated yet — show unchecked student papers & Answer Key to Mam)
+  // Step 2 = True (After clicking "Evaluate All Papers" — reveal scores, mistakes & red grading!)
+  const [isEvaluated, setIsEvaluated] = useState(false);
+
   // Which student rows are expanded (ALL COLLAPSED BY DEFAULT — click student name to drop down!)
   const [expandedStudents, setExpandedStudents] = useState({});
 
@@ -650,6 +656,8 @@ export const TeacherPresentationSimulator = () => {
   const switchSubject = (subjKey) => {
     setSelectedSubjectKey(subjKey);
     setEvaluatedStudents(buildEvaluatedStudentsForSubject(subjKey));
+    setIsEvaluated(false);
+    setCustomUploadMeta(null);
     setExpandedStudents({});
   };
 
@@ -708,7 +716,7 @@ export const TeacherPresentationSimulator = () => {
   const runEvaluationAnimation = async (label, targetSubjectKey, customMeta, optionalImageFile = null) => {
     setShowUploadModal(false);
     setScanningProgress({
-      message: `Loading "${label}". Reading handwritten strokes & preparing AI Evaluator...`,
+      message: `Reading 10 handwritten scripts ("${label}")...`,
       step: 1
     });
 
@@ -718,29 +726,47 @@ export const TeacherPresentationSimulator = () => {
 
     setTimeout(() => {
       setScanningProgress({
-        message: `Matching handwritten answers against simple ${SUBJECT_PAPERS[targetSubjectKey].subject} Answer Key...`,
+        message: `Comparing student answers against ${SUBJECT_PAPERS[targetSubjectKey].subject} Answer Key...`,
         step: 2
       });
-    }, 650);
+    }, 600);
 
     setTimeout(() => {
       setScanningProgress({
-        message: 'Calculating clear marks and marking exact student mistakes...',
+        message: 'Calculating marks and finding mistakes for each question...',
         step: 3
       });
-    }, 1300);
+    }, 1200);
 
     setTimeout(() => {
       const nextList = buildEvaluatedStudentsForSubject(targetSubjectKey, customMeta);
       setSelectedSubjectKey(targetSubjectKey);
       setEvaluatedStudents(nextList);
+      setIsEvaluated(true);
       setCustomUploadMeta({
         ...customMeta,
         ocrSnippet: ocrSnippet || customMeta?.ocrSnippet || null
       });
       setScanningProgress(null);
       setExpandedStudents({});
-    }, 1900);
+    }, 1750);
+  };
+
+  // Evaluate the currently loaded 10 unchecked papers (Step 2 for presentation!)
+  const handleEvaluateCurrentPapers = () => {
+    const subj = SUBJECT_PAPERS[selectedSubjectKey];
+    const label = customUploadMeta?.fileName || subj.sampleFileName;
+    runEvaluationAnimation(
+      label,
+      selectedSubjectKey,
+      customUploadMeta || {
+        subjectKey: selectedSubjectKey,
+        fileName: subj.sampleFileName,
+        sourceType: `${subj.subject} (${subj.subjectCode}) Answer Papers`,
+        timestamp: new Date().toLocaleTimeString()
+      },
+      desktopFile
+    );
   };
 
   const handleSelectDesktopFile = async (f) => {
@@ -755,37 +781,46 @@ export const TeacherPresentationSimulator = () => {
     }
   };
 
-  const handleEvaluateFromModal = () => {
+  // Load selected/uploaded papers into NOT EVALUATED state first so presenter can show Mam paper + key first!
+  const handleLoadFromModal = (evaluateImmediately = false) => {
+    let customMeta;
+    let optFile = null;
     if (uploadMode === 'DESKTOP') {
       if (!desktopFile) return;
-      runEvaluationAnimation(
-        desktopFile.name,
-        modalSubjectKey,
-        {
-          subjectKey: modalSubjectKey,
-          fileName: desktopFile.name,
-          sourceType: 'Desktop Answer Sheet Upload',
-          timestamp: new Date().toLocaleTimeString()
-        },
-        desktopFile
-      );
+      optFile = desktopFile;
+      customMeta = {
+        subjectKey: modalSubjectKey,
+        fileName: desktopFile.name,
+        sourceType: 'Desktop File Upload',
+        timestamp: new Date().toLocaleTimeString()
+      };
     } else if (uploadMode === 'WEB_SEARCH') {
       const cleanedUrl = webPaperUrl.trim();
-      const label = cleanedUrl || `Web Sample Paper (${SUBJECT_PAPERS[modalSubjectKey].subject})`;
-      runEvaluationAnimation(label, modalSubjectKey, {
+      customMeta = {
         subjectKey: modalSubjectKey,
-        fileName: label,
-        sourceType: 'Web / Google Answer Paper Import',
+        fileName: cleanedUrl || `${SUBJECT_PAPERS[modalSubjectKey].subjectCode}_Web_Sample.png`,
+        sourceType: 'Web / Google Sample Paper',
         timestamp: new Date().toLocaleTimeString()
-      });
+      };
     } else {
       const subj = SUBJECT_PAPERS[modalSubjectKey];
-      runEvaluationAnimation(subj.sampleFileName, modalSubjectKey, {
+      customMeta = {
         subjectKey: modalSubjectKey,
         fileName: subj.sampleFileName,
-        sourceType: `${subj.subject} (${subj.subjectCode}) Simple Answer Batch`,
+        sourceType: `${subj.subject} (${subj.subjectCode}) Sample Papers`,
         timestamp: new Date().toLocaleTimeString()
-      });
+      };
+    }
+
+    if (evaluateImmediately) {
+      runEvaluationAnimation(customMeta.fileName, modalSubjectKey, customMeta, optFile);
+    } else {
+      setShowUploadModal(false);
+      setSelectedSubjectKey(modalSubjectKey);
+      setEvaluatedStudents(buildEvaluatedStudentsForSubject(modalSubjectKey, customMeta));
+      setCustomUploadMeta(customMeta);
+      setIsEvaluated(false);
+      setExpandedStudents({});
     }
   };
 
@@ -831,152 +866,179 @@ export const TeacherPresentationSimulator = () => {
   const atRiskCount = evaluatedStudents.filter((s) => s.percentage < 60).length;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto animate-fade-in pb-12">
+    <div className="space-y-5 w-full max-w-5xl mx-auto overflow-x-hidden animate-fade-in pb-12">
       {/* ========================================================================= */}
-      {/* 1. TOP TOOLBAR: UPLOAD ANSWER SHEET, CAMERA CAPTURE & MASTER Q&A KEY      */}
+      {/* 1. CLEAN COMPACT HEADER: SHOW PAPERS + ANSWER KEY -> THEN EVALUATE!       */}
       {/* ========================================================================= */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+      <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-4">
+        <div className="space-y-2 border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                 <FileCheck className="w-3.5 h-3.5" />
                 Exam Evaluation Demo
               </span>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                10 Student Scripts &bull; AI Auto-Grader
+              <span
+                className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                  isEvaluated
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                }`}
+              >
+                {isEvaluated ? 'Evaluated (Results Ready)' : 'Step 1: Pending Evaluation (Unchecked)'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-gray-50 tracking-tight">
-              AI Exam Answer Sheet Evaluation
-            </h1>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-2xl">
-              Upload a sample subject answer batch or pick a file from your computer, click <strong>Evaluate the Answers</strong>, and click any of the 10 students below to drop down their marks and exact question mistakes.
-            </p>
+
+            {isEvaluated && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800">
+                  Class Avg: {classAveragePct}%
+                </span>
+                <span className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold border border-rose-200 dark:border-rose-800">
+                  Need Help: {atRiskCount}
+                </span>
+              </div>
+            )}
           </div>
 
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={handleCameraCapture}
-            className="hidden"
-          />
-          <input
-            ref={desktopInputRef}
-            type="file"
-            accept=".pdf,image/*,.docx,.txt"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) handleSelectDesktopFile(f);
-            }}
-            className="hidden"
-          />
-          <input
-            ref={answerKeyInputRef}
-            type="file"
-            accept=".pdf,.docx,.txt,image/*"
-            onChange={handleAnswerKeyUpload}
-            className="hidden"
-          />
-
-          {/* Primary Action Buttons */}
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-            <button
-              onClick={() => {
-                setModalSubjectKey(selectedSubjectKey);
-                setShowUploadModal(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/25 transition cursor-pointer"
-            >
-              <Upload className="w-4 h-4" />
-              <span>Upload Answer Sheet</span>
-            </button>
-
-            <button
-              onClick={() => cameraInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-md shadow-purple-500/20 transition cursor-pointer"
-            >
-              <Camera className="w-4 h-4" />
-              <span>Capture Camera</span>
-            </button>
-
-            <button
-              onClick={() => setShowMasterKeyModal(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20 transition cursor-pointer"
-            >
-              <KeyRound className="w-4 h-4" />
-              <span>Correct Q&amp;A Key</span>
-            </button>
-          </div>
+          <h1 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-50 tracking-tight">
+            AI Exam Paper Evaluation
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            {isEvaluated
+              ? 'Evaluation complete! Click any student name below to see marks for each question and where mistakes happened.'
+              : 'Show the unchecked handwritten Answer Papers and the Correct Answer Key first, then click Evaluate All Papers to grade.'}
+          </p>
         </div>
 
-        {/* Last Evaluated Batch Status Banner */}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleCameraCapture}
+          className="hidden"
+        />
+        <input
+          ref={desktopInputRef}
+          type="file"
+          accept=".pdf,image/*,.docx,.txt"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) handleSelectDesktopFile(f);
+          }}
+          className="hidden"
+        />
+        <input
+          ref={answerKeyInputRef}
+          type="file"
+          accept=".pdf,.docx,.txt,image/*"
+          onChange={handleAnswerKeyUpload}
+          className="hidden"
+        />
+
+        {/* Neat Wrapping Action Row (Never Overflows Viewport) */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setModalSubjectKey(selectedSubjectKey);
+              setShowUploadModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Upload / Pick Paper</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowMasterKeyModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border border-gray-300 dark:border-gray-700 shadow-xs transition cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4 text-emerald-600" />
+            <span>View Correct Answer Key</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => cameraInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border border-gray-300 dark:border-gray-700 shadow-xs transition cursor-pointer"
+          >
+            <Camera className="w-4 h-4 text-purple-600" />
+            <span>Camera</span>
+          </button>
+
+          {!isEvaluated ? (
+            <button
+              type="button"
+              onClick={handleEvaluateCurrentPapers}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/25 transition cursor-pointer sm:ml-auto"
+            >
+              <Play className="w-4 h-4" />
+              <span>Evaluate All 10 Papers</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setIsEvaluated(false);
+                setExpandedStudents({});
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 transition cursor-pointer sm:ml-auto"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Reset (Mark Unchecked)</span>
+            </button>
+          )}
+        </div>
+
+        {/* Loaded File Banner (if uploaded/custom) */}
         {customUploadMeta && (
-          <div className="p-3.5 bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl flex items-center justify-between gap-3 text-xs animate-fade-in">
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 bg-emerald-600 text-white rounded-lg">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-bold text-emerald-900 dark:text-emerald-100">
-                  Evaluated: {customUploadMeta.fileName} ({customUploadMeta.sourceType})
-                </span>
-                <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                  All 10 student scripts correlated against <strong>{activeSubject.subject} ({activeSubject.subjectCode})</strong> simple rubric at {customUploadMeta.timestamp}. Click any student below to inspect marks and mistakes.
+          <div className="p-3 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl flex items-center justify-between gap-3 text-xs animate-fade-in">
+            <div className="min-w-0">
+              <span className="font-bold text-indigo-900 dark:text-indigo-100 block truncate">
+                {isEvaluated ? 'Evaluated:' : 'Loaded (Ready to Evaluate):'} {customUploadMeta.fileName} ({customUploadMeta.sourceType})
+              </span>
+              {customUploadMeta.ocrSnippet && (
+                <p className="text-[11px] font-mono text-indigo-700 dark:text-indigo-300 truncate mt-0.5">
+                  OCR Preview: &ldquo;{customUploadMeta.ocrSnippet}&rdquo;
                 </p>
-                {customUploadMeta.ocrSnippet && (
-                  <p className="text-[11px] font-mono text-emerald-800 dark:text-emerald-200 mt-1 bg-white/70 dark:bg-gray-900/60 px-2 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                    OCR Scan Preview: &ldquo;{customUploadMeta.ocrSnippet}&rdquo;
-                  </p>
-                )}
-              </div>
+              )}
             </div>
             <button
               onClick={() => setCustomUploadMeta(null)}
-              className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 p-1 cursor-pointer"
+              className="text-indigo-700 dark:text-indigo-300 p-1 cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {/* Subject Tabs (4 Subjects) + Class Quick Stats */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-gray-500 mr-1 flex items-center gap-1">
-              <Award className="w-3.5 h-3.5 text-indigo-500" /> Subject:
-            </span>
-            {Object.values(SUBJECT_PAPERS).map((subj) => {
-              const active = selectedSubjectKey === subj.id;
-              return (
-                <button
-                  key={subj.id}
-                  onClick={() => switchSubject(subj.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                    active
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300'
-                  }`}
-                >
-                  <span>{subj.subject}</span>
-                  <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${active ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-gray-700'}`}>
-                    {subj.subjectCode}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-3 text-xs">
-            <span className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800">
-              Class Avg: {classAveragePct}%
-            </span>
-            <span className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold border border-rose-200 dark:border-rose-800">
-              Need Help (&lt;60%): {atRiskCount} Students
-            </span>
-          </div>
+        {/* Subject Tabs (4 Simple Subjects — Clean Wrap Row) */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-xs font-bold text-gray-500 mr-1 flex items-center gap-1">
+            <Award className="w-3.5 h-3.5 text-indigo-500" /> Subject:
+          </span>
+          {Object.values(SUBJECT_PAPERS).map((subj) => {
+            const active = selectedSubjectKey === subj.id;
+            return (
+              <button
+                key={subj.id}
+                onClick={() => switchSubject(subj.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                  active
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300'
+                }`}
+              >
+                <span>{subj.subject}</span>
+                <span className={`text-[10px] font-mono px-1.5 rounded ${active ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-gray-700'}`}>
+                  {subj.subjectCode}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -984,18 +1046,17 @@ export const TeacherPresentationSimulator = () => {
       {/* 2. 10 STUDENTS WITH ANSWER PAPERS & CLICK-TO-DROPDOWN MARKS/MISTAKES      */}
       {/* ========================================================================= */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             <h2 className="text-base font-bold text-gray-900 dark:text-gray-50">
-              10 Evaluated Students — {activeSubject.subject} ({activeSubject.subjectCode})
+              {isEvaluated
+                ? `10 Evaluated Students — ${activeSubject.subject} (${activeSubject.subjectCode})`
+                : `10 Student Answer Papers (Pending Evaluation) — ${activeSubject.subject} (${activeSubject.subjectCode})`}
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500 hidden md:inline">
-              Click any student name to drop down marks &amp; mistakes
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => toggleAllStudents(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 cursor-pointer"
@@ -1016,14 +1077,16 @@ export const TeacherPresentationSimulator = () => {
         <div className="space-y-3">
           {evaluatedStudents.map((student, idx) => {
             const isExpanded = Boolean(expandedStudents[student.id]);
-            const isAtRisk = student.percentage < 60;
-            const isTop = student.percentage >= 85;
+            const isAtRisk = isEvaluated && student.percentage < 60;
+            const isTop = isEvaluated && student.percentage >= 85;
 
             return (
               <div
                 key={student.id}
                 className={`rounded-3xl border transition-all overflow-hidden ${
-                  isAtRisk
+                  !isEvaluated
+                    ? 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800'
+                    : isAtRisk
                     ? 'bg-rose-50/30 dark:bg-rose-950/15 border-rose-200 dark:border-rose-900/60'
                     : isTop
                     ? 'bg-emerald-50/25 dark:bg-emerald-950/15 border-emerald-200 dark:border-emerald-900/50'
@@ -1035,10 +1098,12 @@ export const TeacherPresentationSimulator = () => {
                   onClick={() => toggleStudentDropdown(student.id)}
                   className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer hover:bg-gray-50/70 dark:hover:bg-gray-800/40 transition"
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <span
                       className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-xs shrink-0 ${
-                        isAtRisk
+                        !isEvaluated
+                          ? 'bg-slate-600 text-white'
+                          : isAtRisk
                           ? 'bg-rose-600 text-white'
                           : isTop
                           ? 'bg-emerald-600 text-white'
@@ -1048,7 +1113,7 @@ export const TeacherPresentationSimulator = () => {
                       {idx + 1}
                     </span>
 
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm sm:text-base font-black text-gray-900 dark:text-gray-50">
                           {student.studentName}
@@ -1056,32 +1121,38 @@ export const TeacherPresentationSimulator = () => {
                         <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
                           {student.rollNo}
                         </span>
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            isAtRisk
-                              ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
-                              : isTop
-                              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
-                          }`}
-                        >
-                          {student.statusLabel}
-                        </span>
+                        {isEvaluated ? (
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              isAtRisk
+                                ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
+                                : isTop
+                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                            }`}
+                          >
+                            {student.statusLabel}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                            Not Evaluated
+                          </span>
+                        )}
                         {student.isCustomDesktopUpload && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
                             Uploaded File
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5">
-                        <FileText className="w-3.5 h-3.5 text-indigo-500" />
-                        <span>Answer Paper: {student.paperFileName}</span>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5 truncate">
+                        <FileText className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                        <span className="truncate">Answer Paper: {student.paperFileName}</span>
                       </p>
                     </div>
                   </div>
 
-                  {/* Right Side: Score + View Answer Paper + Dropdown Chevron */}
-                  <div className="flex items-center gap-3 self-end md:self-center shrink-0">
+                  {/* Right Side: View Handwritten Paper + Score (or Pending) + Dropdown Chevron */}
+                  <div className="flex flex-wrap items-center gap-3 self-end md:self-center shrink-0">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -1092,17 +1163,28 @@ export const TeacherPresentationSimulator = () => {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer shadow-2xs"
                     >
                       <PenTool className="w-3.5 h-3.5" />
-                      <span>View Handwritten Paper</span>
+                      <span>{isEvaluated ? 'View Graded Paper' : 'View Answer Paper'}</span>
                     </button>
 
-                    <div className="text-right min-w-[85px]">
-                      <span className="text-base font-black font-mono text-gray-900 dark:text-gray-100 block">
-                        {student.totalScore} / {student.maxScore}
-                      </span>
-                      <span className={`text-[11px] font-bold font-mono ${isAtRisk ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                        {student.percentage}% &bull; Lost -{student.marksDeducted}
-                      </span>
-                    </div>
+                    {isEvaluated ? (
+                      <div className="text-right min-w-[85px]">
+                        <span className="text-base font-black font-mono text-gray-900 dark:text-gray-100 block">
+                          {student.totalScore} / {student.maxScore}
+                        </span>
+                        <span className={`text-[11px] font-bold font-mono ${isAtRisk ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                          {student.percentage}% &bull; Lost -{student.marksDeducted}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="text-right min-w-[85px]">
+                        <span className="text-base font-black font-mono text-gray-400 block">
+                          -- / {student.maxScore}
+                        </span>
+                        <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                          Waiting Evaluation
+                        </span>
+                      </div>
+                    )}
 
                     <div className="p-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500">
                       {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1110,8 +1192,39 @@ export const TeacherPresentationSimulator = () => {
                   </div>
                 </div>
 
-                {/* DROPDOWN BODY: CLEAR MARKS FOR WHAT & WHERE MISTAKES HAPPENED */}
-                {isExpanded && (
+                {/* DROPDOWN BODY: UNCHECKED VIEW vs FULL EVALUATED BREAKDOWN */}
+                {isExpanded && !isEvaluated && (
+                  <div className="p-5 pt-4 border-t border-gray-200/80 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900/80 space-y-3 animate-fade-in">
+                    <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <span className="font-semibold text-amber-900 dark:text-amber-100">
+                        This student&rsquo;s handwritten answers have NOT been graded yet. Click <strong>Evaluate All 10 Papers</strong> above to calculate marks and check mistakes.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleEvaluateCurrentPapers}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-black bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shrink-0"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Evaluate Now</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      {student.questions.map((q) => (
+                        <div key={q.qNo} className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 space-y-1">
+                          <span className="font-bold text-indigo-600 dark:text-indigo-400 block">
+                            {q.qNo}: {q.questionText}
+                          </span>
+                          <p className="text-blue-800 dark:text-blue-300 text-base" style={{ fontFamily: "'Caveat', cursive" }}>
+                            Written: {q.studentAnswer}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {isExpanded && isEvaluated && (
                   <div className="p-5 pt-4 border-t border-gray-200/80 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 space-y-4 animate-fade-in">
                     {/* Quick Marks-Per-Question Pill Strip */}
                     <div className="flex flex-wrap items-center gap-2">
@@ -1565,7 +1678,7 @@ export const TeacherPresentationSimulator = () => {
                       </p>
                       <button
                         type="button"
-                        onClick={() => downloadHandwrittenSheetPng(buildEvaluatedStudentsForSubject(modalSubjectKey)[0])}
+                        onClick={() => downloadHandwrittenSheetPng(buildEvaluatedStudentsForSubject(modalSubjectKey)[0], isEvaluated)}
                         className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -1576,7 +1689,7 @@ export const TeacherPresentationSimulator = () => {
                 </div>
               )}
 
-              <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
+              <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(false)}
@@ -1584,15 +1697,26 @@ export const TeacherPresentationSimulator = () => {
                 >
                   Cancel
                 </button>
-                <button
-                  type="button"
-                  disabled={uploadMode === 'DESKTOP' && !desktopFile}
-                  onClick={handleEvaluateFromModal}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white shadow-md shadow-emerald-500/25 cursor-pointer transition"
-                >
-                  <Play className="w-4 h-4" />
-                  <span>Evaluate the Answers</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={uploadMode === 'DESKTOP' && !desktopFile}
+                    onClick={() => handleLoadFromModal(false)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white shadow-sm cursor-pointer transition"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>Load Papers (Unchecked)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploadMode === 'DESKTOP' && !desktopFile}
+                    onClick={() => handleLoadFromModal(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white shadow-md shadow-emerald-500/25 cursor-pointer transition"
+                  >
+                    <Play className="w-4 h-4" />
+                    <span>Load &amp; Evaluate Now</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>,
@@ -1609,13 +1733,16 @@ export const TeacherPresentationSimulator = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-800">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1">
-                    <PenTool className="w-3 h-3" /> Student Answer Booklet (Human-Written Form)
+                    <PenTool className="w-3 h-3" /> {isEvaluated ? 'Graded Student Answer Booklet' : 'Unchecked Student Answer Booklet (Before Evaluation)'}
                   </span>
                   <h3 className="text-lg font-black text-gray-900 dark:text-gray-50">
                     {viewingPaperStudent.studentName} ({viewingPaperStudent.rollNo}) — {viewingPaperStudent.subject}
                   </h3>
                   <p className="text-xs text-gray-500">
-                    File: {viewingPaperStudent.paperFileName} &bull; Score: {viewingPaperStudent.totalScore}/{viewingPaperStudent.maxScore} ({viewingPaperStudent.percentage}%)
+                    File: {viewingPaperStudent.paperFileName} &bull;{' '}
+                    {isEvaluated
+                      ? `Score: ${viewingPaperStudent.totalScore}/${viewingPaperStudent.maxScore} (${viewingPaperStudent.percentage}%)`
+                      : 'Status: Not Evaluated Yet'}
                   </p>
                 </div>
 
@@ -1686,28 +1813,33 @@ export const TeacherPresentationSimulator = () => {
                         </div>
                       </div>
 
-                      {/* Red Ink Teacher Score Stamp */}
-                      <div
-                        className="shrink-0 w-24 h-16 rounded-full border-[3px] border-red-600 flex flex-col items-center justify-center text-red-600 bg-red-50/40 -rotate-6 shadow-xs"
-                        style={{ fontFamily: "'Caveat', cursive" }}
-                      >
-                        <span className="text-2xl font-bold leading-none">
-                          {viewingPaperStudent.totalScore}/{viewingPaperStudent.maxScore}
-                        </span>
-                        <span className="text-xs font-bold uppercase tracking-wide">
-                          {viewingPaperStudent.percentage}%
-                        </span>
-                      </div>
+                      {/* Teacher Stamp: Graded Circle AFTER Evaluation OR Unchecked Stamp BEFORE Evaluation */}
+                      {isEvaluated ? (
+                        <div
+                          className="shrink-0 w-24 h-16 rounded-full border-[3px] border-red-600 flex flex-col items-center justify-center text-red-600 bg-red-50/40 -rotate-6 shadow-xs"
+                          style={{ fontFamily: "'Caveat', cursive" }}
+                        >
+                          <span className="text-2xl font-bold leading-none">
+                            {viewingPaperStudent.totalScore}/{viewingPaperStudent.maxScore}
+                          </span>
+                          <span className="text-xs font-bold uppercase tracking-wide">
+                            {viewingPaperStudent.percentage}%
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="shrink-0 px-3 py-2 rounded-xl border-2 border-dashed border-amber-500 text-amber-700 bg-amber-50/60 text-xs font-black uppercase tracking-wider -rotate-2">
+                          Pending Evaluation
+                        </div>
+                      )}
                     </div>
 
-                    {/* Handwritten Blue Ink Answers + Red Teacher Checks */}
+                    {/* Handwritten Blue Ink Answers (+ Red Teacher Checks ONLY After Evaluation) */}
                     <div className="space-y-6">
                       {viewingPaperStudent.questions.map((q, qIdx) => {
                         const isPerfect = q.deductedMarks === 0;
                         const tiltClass = qIdx % 2 === 0 ? '-rotate-[0.35deg]' : 'rotate-[0.25deg]';
                         return (
                           <div key={q.qNo} className="relative space-y-1.5">
-                            {/* Red Margin Question Tag + Mark */}
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <p className="text-xs font-sans font-bold text-slate-700 leading-relaxed">
                                 <span
@@ -1718,17 +1850,19 @@ export const TeacherPresentationSimulator = () => {
                                 </span>
                                 {q.questionText}
                               </p>
-                              <span
-                                className={`shrink-0 px-2.5 py-0.5 rounded-full border-2 text-lg font-bold -rotate-3 ${
-                                  isPerfect
-                                    ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60'
-                                    : 'border-red-600 text-red-600 bg-red-50/60'
-                                }`}
-                                style={{ fontFamily: "'Caveat', cursive" }}
-                              >
-                                {isPerfect ? '✓ ' : ''}
-                                {q.awardedMarks}/{q.maxMarks}
-                              </span>
+                              {isEvaluated && (
+                                <span
+                                  className={`shrink-0 px-2.5 py-0.5 rounded-full border-2 text-lg font-bold -rotate-3 ${
+                                    isPerfect
+                                      ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60'
+                                      : 'border-red-600 text-red-600 bg-red-50/60'
+                                  }`}
+                                  style={{ fontFamily: "'Caveat', cursive" }}
+                                >
+                                  {isPerfect ? '✓ ' : ''}
+                                  {q.awardedMarks}/{q.maxMarks}
+                                </span>
+                              )}
                             </div>
 
                             {/* Human Blue Ballpoint Handwriting */}
@@ -1740,17 +1874,19 @@ export const TeacherPresentationSimulator = () => {
                               {q.studentAnswer}
                             </div>
 
-                            {/* Red Ink Teacher Remark */}
-                            <div
-                              className={`text-[19px] leading-[26px] pl-4 sm:pl-8 font-bold ${
-                                isPerfect ? 'text-emerald-700' : 'text-red-600'
-                              }`}
-                              style={{ fontFamily: "'Caveat', cursive" }}
-                            >
-                              {isPerfect
-                                ? '✓ Correct answer! Full marks.'
-                                : `✗ Mistake (${q.deductedMarks} marks cut): ${q.deductionDetails}`}
-                            </div>
+                            {/* Red Ink Teacher Remark — Hidden until Evaluated */}
+                            {isEvaluated && (
+                              <div
+                                className={`text-[19px] leading-[26px] pl-4 sm:pl-8 font-bold ${
+                                  isPerfect ? 'text-emerald-700' : 'text-red-600'
+                                }`}
+                                style={{ fontFamily: "'Caveat', cursive" }}
+                              >
+                                {isPerfect
+                                  ? '✓ Correct answer! Full marks.'
+                                  : `✗ Mistake (${q.deductedMarks} marks cut): ${q.deductionDetails}`}
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -1769,7 +1905,7 @@ export const TeacherPresentationSimulator = () => {
                           {q.qNo}: {q.topic}
                         </span>
                         <span className="font-mono font-black px-2 py-0.5 rounded bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
-                          {q.awardedMarks} / {q.maxMarks} pts
+                          {isEvaluated ? `${q.awardedMarks} / ${q.maxMarks} pts` : 'Not Graded'}
                         </span>
                       </div>
                       <p className="text-gray-700 dark:text-gray-300 font-medium">Q: {q.questionText}</p>
@@ -1785,7 +1921,7 @@ export const TeacherPresentationSimulator = () => {
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => downloadHandwrittenSheetPng(viewingPaperStudent)}
+                    onClick={() => downloadHandwrittenSheetPng(viewingPaperStudent, isEvaluated)}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
@@ -1797,7 +1933,7 @@ export const TeacherPresentationSimulator = () => {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Marked PDF</span>
+                    <span>Sample PDF</span>
                   </a>
                 </div>
                 <button
