@@ -80,10 +80,13 @@ If you prefer managed cloud hosting without configuring Linux servers:
 2. Select runtime: **Docker** (it automatically uses `backend/Dockerfile`) OR **Java 21**.
 3. Set Environment Variables:
    * `DB_HOST`: your MySQL host
-   * `DB_PORT`: `3306`
+   * `DB_PORT`: `3306` (or `4000` for TiDB Cloud)
    * `DB_NAME`: `edupulse`
    * `DB_USER`: your MySQL user
    * `DB_PASSWORD`: your MySQL password
+   * `DB_SSL_MODE`: `REQUIRED` (recommended for Aiven / TiDB Cloud)
+   * `JAVA_OPTS`: `-Xms128m -Xmx384m` *(recommended on Render 512 MB Free Tier to prevent Out-Of-Memory restarts)*
+   * `CLIENT_URL`: `https://edupulse-adaptive-learning.vercel.app` *(your Vercel frontend origin for CORS)*
    * `ML_SERVICE_URL`: your deployed ML URL from step 2
    * `SPRING_MAIL_USERNAME`: your Gmail address
    * `SPRING_MAIL_PASSWORD`: your Gmail App Password

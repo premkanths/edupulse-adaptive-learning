@@ -1,196 +1,146 @@
-# EduPulse — AI-Powered Adaptive Learning & Academic Intelligence Platform
+# EduPulse — AI-Powered Adaptive Learning & Exam Intelligence Platform
 
-[![Build Status](https://img.shields.io/badge/Build-Passing-emerald)](https://github.com/premkanths/edupulse-adaptive-learning)
-[![Backend](https://img.shields.io/badge/Spring%20Boot-3.3.4-brightgreen)](https://spring.io/projects/spring-boot)
-[![Frontend](https://img.shields.io/badge/React-18%20%2B%20Vite-blue)](https://vitejs.dev/)
-[![Deep Learning](https://img.shields.io/badge/AKT-PyTorch%20Neural%20Attention-orange)](https://pytorch.org/)
-[![LLM](https://img.shields.io/badge/LLM-Google%20Gemini%202.5%20%2B%20RAG-indigo)](https://deepmind.google/technologies/gemini/)
-[![License](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
+[![Frontend](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite-blue)](https://edupulse-adaptive-learning.vercel.app)
+[![Backend](https://img.shields.io/badge/Backend-Spring%20Boot%203.3.4%20(Java%2021)-brightgreen)](backend/README.md)
+[![ML Service](https://img.shields.io/badge/ML%20%26%20AKT-FastAPI%20%2B%20PyTorch-orange)](ml-service/README.md)
+[![Database](https://img.shields.io/badge/Database-MySQL%208.0-4479A1)](database/schema.sql)
 
-EduPulse is an **AI-powered academic intelligence and adaptive learning platform** designed for higher education colleges and universities.
+**EduPulse** is an end-to-end AI-powered adaptive learning, automated exam paper evaluation, and early-warning student analytics platform built for higher education institutions.
 
-Unlike traditional passive college portals (like Moodle or Google Classroom) that merely act as static file lockers, **EduPulse uses Large Language Models (LLMs), Attentive Knowledge Tracing (AKT), and Retrieval-Augmented Generation (RAG)** to diagnose student exam scripts, analyze marks and attendance trajectories, formulate personalized daily study plans, and directly teach complex concepts step-by-step using faculty lecture notes.
+Unlike passive LMS portals that only store files and final marks, EduPulse scans or ingests marked exam answer scripts, diagnoses question-by-question mistakes against official rubrics, tracks concept mastery over time using **Attentive Knowledge Tracing (AKT)**, explains core theory in **simple, everyday language**, and powers a syllabus-grounded AI tutor (**Jarvis AI**) with voice input/output and real-time token streaming.
 
----
-
-## 🏛 System Architecture & Presentation Portal
-
-The full interactive architectural blueprint and information flow is accessible directly on the landing page or at:
-👉 **`http://localhost:5173/architecture`**
-
-Features of the Architecture Portal:
-* **Interactive SVG Flowchart**: Pan, Zoom (50% to 200%), and Node Inspector detailing data inputs, transformations, and destinations across Vite, Spring Boot, PyTorch, and MySQL.
-* **Sequential Data Journeys**: Chronological flow breakdowns for the 4 core learning loops:
-  1. *Student Diagnostic Quiz $\rightarrow$ PyTorch AKT Tracing $\rightarrow$ Dynamic Daily Study Plan*
-  2. *Exam Script PDF Upload $\rightarrow$ OCR Mistake Diagnosis $\rightarrow$ Prerequisite Remediation*
-  3. *Socratic AI Assistant ("Jarvis") $\rightarrow$ Lecture Notes RAG $\rightarrow$ Step-by-Step Scaffolding*
-  4. *Faculty At-Risk Detection $\rightarrow$ Early Warning Model $\rightarrow$ Remedial Interventions*
-* **Multi-Tier Microservice Map**: Deep dive into the 4 architectural layers (Vite Client, Spring Boot API Gateway, PyTorch ML Microservice, MySQL 8.0 Storage).
-* **MySQL 8.0 Normalized Schema**: Detailed table definitions, primary keys, foreign keys, and indexes for all 28 relational tables.
-* **Viva Defense Guide**: Rapid-fire answers for 5 critical academic presentation questions.
-
-```text
-               React 18 Frontend (Vite + Tailwind CSS + Recharts)
-                       ├── Standalone Interactive Architecture Blueprint (`/architecture`)
-                       ├── Student Dashboard (Answering the 6 Core Learning Questions)
-                       ├── Evaluated Exam Papers Portal (AI Mistake Inspector & PDF Viewer)
-                       ├── AI Study Assistant (J.A.R.V.I.S. Direct Step-by-Step Teaching)
-                       └── Faculty Intervention Hub (Curriculum Remedial Action Queue)
-                                      │
-                                      ▼ (JWT Authenticated REST APIs)
-             Spring Boot 3 Backend (Java 21 / Spring Security 6 / JPA / Hibernate)
-              │                       │                               │
-              ▼                       ▼                               ▼
-       MySQL 8.0 Database       AI Providers Chain           Python FastAPI ML Service
-      (28 Relational Tables)  1. Google Gemini 2.5 Flash      ├── PyTorch AKT Engine
-      (Evaluated Exam Scripts 2. Groq (GPT-OSS 120B)          │   (Context-Aware Attention)
-       & Course Notes RAG)    3. Local Ollama (Llama 3)       └── Random Forest Risk Model
-                              4. Deterministic Offline Tutor      (94.6% Accuracy / F1)
-```
+> 📖 **Looking for the full internal & user journey breakdown?** Read **[END_TO_END_WORKFLOW.md](END_TO_END_WORKFLOW.md)** for the complete start-to-finish workflow covering every screen, API call, ML/AI pipeline, database table, and edge case.
 
 ---
 
-## 💡 What Makes EduPulse Different?
+## 🌐 Live Deployment Architecture
 
-| Traditional College Portal (Moodle / Blackboard / ERP) | EduPulse Adaptive Learning Platform |
-|---|---|
-| **Static File Locker**: Faculty uploads a PDF; student downloads it. | **Cognitive Knowledge Engine**: Ingests lecture notes into a **semantic RAG vector space** for instant query grounding. |
-| **Simple Score Display**: Shows a raw mark (e.g., *"62/100"*). | **LLM Exam Script Diagnosis**: Reads evaluated exam answer sheets, isolates question mistakes, tags misconceptions, and links them to prerequisite topics. |
-| **Raw Cumulative Averages**: Calculates basic class percentages. | **Attentive Knowledge Tracing (AKT)**: Computes the exact probability (0% to 100%) that a student has mastered each concept using sequence history and exponential temporal decay. |
-| **No Guidance**: Leaves students confused on what to study. | **Prioritized Daily Study Plan**: Generates an explicit 3-step daily checklist (e.g., *15m Concept Review ➔ 10m Exam Mistake Breakdown ➔ 10m Verification Check*). |
-| **Generic Chatbots**: Gives disconnected web answers or vague hints. | **Jarvis Direct Teaching Assistant**: Pre-loads context when students click on weak topics or paper errors, providing complete step-by-step solutions, code, and formulas. |
-| **Manual Follow-ups**: Faculty must manually track failing students. | **Automated Faculty Remedial Queue & Weekly Gmail Digests**: Automatically dispatches performance summaries and alerts instructors when students fall below 60% mastery. |
+* **Live Web App (Vercel):** [https://edupulse-adaptive-learning.vercel.app](https://edupulse-adaptive-learning.vercel.app)
 
----
+| Layer | Technology | Hosting Platform | Port |
+| :--- | :--- | :--- | :---: |
+| **Frontend SPA** | React 18, Vite, Tailwind CSS, Recharts | **Vercel** (`frontend/`) | `5173` (dev) / `80` (Docker) |
+| **Backend API** | Spring Boot 3.3.4, Java 21, Spring Security 6 (JWT), JPA | **Render / Railway** (`Dockerfile`) | `8080` |
+| **ML & OCR Engine** | Python 3.11+, FastAPI, PyTorch, Scikit-Learn, FAISS, OpenCV | **Render / Railway** (`ml-service/`) | `8001` |
+| **Database** | MySQL 8.0 (28 relational tables) | **Aiven / TiDB / Railway MySQL** | `3306` |
 
-## 🌟 Core Features & Modules
-
-### 1. Evaluated Exam Papers & AI Question Mistake Diagnosis
-* **Faculty Script Upload**: Faculty instructors upload student exam papers and answer sheets (PDFs) with total marks, grades, and evaluator comments.
-* **Question-by-Question Mistake Inspector**: The LLM parses questions where marks were lost, identifying the exact underlying conceptual misconception (e.g., *"Applied $O(N^2)$ brute force instead of divide-and-conquer"*).
-* **Marked Paper PDF Download**: Students can inspect evaluator annotations and download the original marked exam script.
-* **Instant Practice Launcher**: Generates adaptive multiple-choice practice directly targeting the concepts missed on that specific exam paper.
-
-### 2. Student Dashboard — Answering the 6 Core Questions
-The Student Dashboard immediately answers the six fundamental questions every learner has:
-1. **How am I performing overall?** ➔ Visual mastery percentage gauge with status labels (*High Mastery*, *Steady Progress*, *Foundational Focus*).
-2. **Which subjects or topics am I weak in?** ➔ Highlighted list of topics flagged below the 60% mastery threshold with subject tags.
-3. **What should I study next?** ➔ Prominent *Your Next Learning Goal* banner with rationale and time estimate (`~15 mins`).
-4. **Why am I struggling with those topics?** ➔ Explicit prerequisite bottleneck warnings (e.g., *"Prerequisite 'Recursion' must be reviewed before mastering Binary Search Trees"*).
-5. **What should I do today to improve?** ➔ Daily Prioritized 3-Step Action Plan with direct action buttons.
-6. **Am I improving compared with previous assessments?** ➔ Dynamic trajectory indicator comparing the latest quiz/exam score against historical averages (`+5.0% Trajectory` / `Steady` / `Needs Revision`).
-
-### 3. Direct Step-by-Step AI Teaching Assistant ("J.A.R.V.I.S.")
-* **Direct Teaching Mode**: Provides full, comprehensive explanations, formulas, code snippets, and complete solutions rather than withholding answers with riddles.
-* **Contextual Navigation Routing**: Clicking *"Ask Jarvis"* from any weak topic or exam mistake automatically pre-fills the prompt and displays a *"Recommended Study Focus"* banner.
-* **Course Materials RAG**: Grounded in faculty lecture notes and textbook slides uploaded to the portal.
-* **Practice Hints Mode (Optional Toggle)**: Allows self-testing with subtle clues only if requested by the student.
-
-### 4. Faculty Remedial Intervention Queue & At-Risk Monitor
-* **Remedial Action Queue**: Faculty dashboard surfaces active curriculum bottlenecks and suggests concrete interventions (e.g., *"3 students scored below 60% on Tree Traversals — Generate remedial quiz"*).
-* **Machine Learning Early-Warning Monitor**: Random Forest & Gradient Boosting models predict at-risk students weeks before semester exams based on attendance, quiz trends, and assignment completion.
-* **Evaluated Paper Portal**: Centralized hub to grade, annotate, and publish continuous assessment scripts.
-
-### 5. Multi-Tier AI Architecture & Knowledge Tracing
-* **Primary Deep Learning Engine**: Attentive Knowledge Tracing (AKT, Ghosh et al. KDD 2020) implemented in PyTorch with monotonic temporal distance decay ($O(e^{-\gamma \Delta t})$).
-* **Mathematical Fallback**: Closed-form Bayesian Knowledge Tracing (BKT) Hidden Markov Model ($P(L_0), P(T), P(G), P(S)$) ensuring continuous operation if the neural microservice is offline.
-* **LLM Orchestration**: 4-Tier fallback cascade:
-  1. **Google Gemini 2.5 / 3.8 Flash** (Primary Cloud LLM)
-  2. **Groq Cloud** (Ultra-fast LPU fallback)
-  3. **Local Ollama / LLaMA 3** (On-premise machine fallback)
-  4. **Deterministic Offline Academic Tutor** (Zero-internet demo reliability)
-
-### 6. Automated Weekly Gmail Performance Digests
-* **Scheduled Cron Delivery**: Automatically dispatches individualized weekly learning summaries (`@Scheduled(cron = "0 0 6 * * MON")`).
-* **Weekly Mastery Breakdown**: Informs students of newly mastered concepts, topics requiring revision, and upcoming evaluations.
-* **Inactivity Wake-Up Alerts**: Detects 7-day learning drop-offs and sends encouraging email prompts to maintain academic momentum.
-
-### 7. Triple Theme Suite: Light, Dark & Premium
-* ☀️ **Light Theme**: Clean, high-contrast academic canvas.
-* 👑 **Premium Theme**: Luxury light theme featuring warm alabaster canvas (`#FBF9F4`), champagne gold accents (`#D97706`), diffused warm drop shadows, and espresso typography.
-* 🌙 **Dark Theme**: Deep midnight obsidian aesthetic.
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for full Docker Compose and Cloud deployment instructions.
 
 ---
 
-## 🚀 Technology Stack
+## ✨ Key Features by Portal
 
-* **Frontend:** React 18, Vite, React Router v6, Tailwind CSS, Recharts, Lucide Icons, Fetch API Client with automatic JWT injection.
-* **Backend:** Java 21 / 23, Spring Boot 3.3.4, Spring Security 6 (Stateless JWT, BCrypt), Spring Data JPA, Hibernate, Bean Validation, JavaMailSender, `@Scheduled` task execution, SpringDoc OpenAPI 3 / Swagger UI.
-* **Database:** MySQL 8.0 / PostgreSQL (`edupulse` database, 28 normalized relational tables).
-* **Deep Learning (Knowledge Tracing):** PyTorch 2.6, Attentive Knowledge Tracing (AKT), monotonic temporal decay, context-aware sequence embeddings.
-* **Machine Learning:** Python 3.13, FastAPI, scikit-learn (RandomForestClassifier, GradientBoostingClassifier), NumPy, joblib.
-* **AI Provider Orchestration:** Google Gemini 2.5 Flash, Groq Cloud (GPT-OSS 120B), Local Ollama, and Deterministic Offline Rule Engine.
+### 👨‍🏫 Faculty / Teacher Portal (`/teacher/*`)
+* **Exam Evaluation Demo & Mistake Inspector (`/teacher/presentation`):**
+  * Clean, collapsed-by-default question breakdown with question-level mark deductions and misconception tagging.
+  * **Master Answer Key & Rubric Viewer/Upload:** Upload or inspect the official reference answer key and grading rubric alongside student scripts.
+  * **Live Camera Capture & Marked Paper Import:** Capture physical answer sheets using the webcam/device camera or upload scanned PDFs/images for OCR + AI evaluation.
+* **Streamlined Exam Papers & Gradebook (`/teacher/exam-papers`):**
+  * 2-step paper upload workflow, portal-rendered diagnostic modals, and instant student alerts.
+* **Course Materials & Semantic RAG Ingestion (`/teacher/materials`):**
+  * Upload lecture PDFs/slides; text is extracted via Apache PDFBox, chunked, and indexed into a persistent **FAISS** vector store for grounded tutoring.
+* **Assessments, Question Bank & AI Quiz Generator (`/teacher/quizzes`, `/teacher/questions`, `/teacher/quizzes/ai-generate`):**
+  * Create quizzes manually or auto-generate MCQs with AI, publish, and assign to cohorts.
+* **At-Risk Early Warning Radar & Analytics (`/teacher/at-risk`, `/teacher/analytics`):**
+  * ML risk classification (`LOW`, `MODERATE`, `HIGH`) using attendance, quiz average, AKT mastery, inactivity days, and missed assignments, plus 1-click email alerts.
+
+### 🎓 Student Portal (`/student/*`)
+* **Student Dashboard (`/student/dashboard`):**
+  * Answers the 6 core learner questions: overall mastery, weak topics (`<60%`), next recommended goal, prerequisite bottlenecks, 3-step Today's Plan, and score trajectory.
+* **Your Learning Summary & Action Plan (`/student/ai-summary` & Drawer):**
+  * Explains academic standing, mastered concepts, priority practice topics, and core CS pillars (e.g., *Arrays & Computer Memory*, *Operating Systems & CPU*, *Databases & Tables*) in **clear, plain, student-friendly words** with 1-click **Take 5-Min Quiz**, **Read Lecture Notes**, and **Ask Jarvis**.
+* **Jarvis AI Study Assistant (`/student/assistant` & Floating Widget):**
+  * Real-time **Server-Sent Events (SSE)** token streaming, **Voice Input (Speech-to-Text)** and **Read Aloud (Text-to-Speech)**, Explanatory vs. Socratic mode toggle, and RAG grounding in teacher notes.
+* **Career Guidance & 6-Month Semester Plan (`/student/career-guidance`, `/student/today-plan`):**
+  * Structured semester milestones, daily study routine, and external coding portfolio tracking (`/student/external-profiles`: GitHub, LeetCode, HackerRank, Codeforces, LinkedIn).
+* **Evaluated Exam Results & Instant Remedial Practice (`/student/results`):**
+  * View graded exam papers, question-by-question feedback, PDF downloads, and instant targeted practice MCQs.
+* **Privacy & Data Portability (`/student/privacy`):**
+  * GDPR/FERPA consent management, full JSON data export, and account anonymization.
+
+### 🏛️ Admin & Research Portal (`/admin/*`, `/architecture`)
+* **System Overview & Institutional Reports (`/admin/dashboard`, `/admin/reports`):**
+  * Cohort analytics, AI provider telemetry, and streaming CSV exports (students, at-risk roster, topic mastery).
+* **Class Management & Bulk CSV/Excel Import (`/admin/users`, `/admin/import`):**
+  * Preview, validate, and commit batch attendance and marks sheets (`ImportBatch`).
+* **Platform Settings & Security Audit Logs (`/admin/settings`, `/admin/audit-logs`):**
+  * Runtime configuration and immutable audit trails (`AuditEvent`), plus Actuator/Prometheus telemetry.
+* **Interactive System Architecture Portal (`/architecture`):**
+  * Zoomable SVG architecture map, sequential data journeys, MySQL schema explorer, and live service status indicators.
 
 ---
 
-## 🔑 Demo Account Credentials
+## 🧠 AI & Machine Learning Architecture
 
-All pre-seeded demo accounts share the default password: **`Password@123`**
-
-| Role | Name | Email | Default Portal |
-| :--- | :--- | :--- | :--- |
-| **College Admin** | Dr. Robert Vance | `admin@edupulse.local` | `/admin/dashboard` |
-| **Faculty (Teacher)** | Prof. Sarah Connor | `teacher.sarah@edupulse.local` | `/teacher/dashboard` |
-| **Faculty (Teacher)** | Prof. Alan Turing | `teacher.alan@edupulse.local` | `/teacher/dashboard` |
-| **Student** | Aarav Sharma | `student1@edupulse.local` | `/student/dashboard` |
-| **Student** | Ananya Patel | `student2@edupulse.local` | `/student/dashboard` |
-| **Student** | Rohan Gupta | `student3@edupulse.local` | `/student/dashboard` |
-| **Student** | (Students 4–10) | `student4@edupulse.local` ... `student10@edupulse.local` | `/student/dashboard` |
-
-> *Tip: The web login page includes **1-Click Quick Login buttons** to test as Student, Faculty, or Admin without typing credentials.*
+1. **Attentive Knowledge Tracing (AKT):**
+   * Transformer self-attention with monotonic exponential temporal decay implemented in PyTorch (`ml-service/akt/`).
+   * **Evaluated Metrics (`ml-service/akt/akt_metrics.json`):** `0.7625` ROC-AUC / `0.4101` RMSE vs. `0.5880` ROC-AUC / `0.4890` RMSE for standard BKT (**+29.68% AUC gain** on 7,553 test interactions).
+   * Automatic closed-form **Bayesian Knowledge Tracing (BKT)** fallback inside Spring Boot (`BktService`) if the Python ML service is unreachable.
+2. **At-Risk Early Warning Models (`ml-service/benchmark.json`):**
+   * **Gradient Boosting:** `96.00%` Accuracy (`0.9951` ROC-AUC)
+   * **Random Forest (Active Risk Predictor):** `94.33%` Accuracy (`0.9878` ROC-AUC)
+3. **4-Tier Resilient LLM Cascade (`AiClientService`) with PII Masking (`PiiAnonymizerService`):**
+   * **Tier 1:** Google Gemini &rarr; **Tier 2:** Groq Cloud &rarr; **Tier 3:** Local Ollama (`llama3`) &rarr; **Tier 4:** Deterministic Offline Educational Tutor.
+4. **Handwritten Exam OCR Pipeline (`ml-service/main.py`):**
+   * OpenCV CLAHE contrast equalization &rarr; Bilateral paper denoising &rarr; Adaptive Otsu binarization &rarr; Tesseract OCR / question block segmentation.
 
 ---
 
-## 🚦 How to Run Locally
+## 🚀 Running Locally
 
 ### Prerequisites
-* Java 17 or higher (Java 21 / 23 recommended)
-* Node.js v18+ and npm
-* Python 3.10+ (for the optional PyTorch ML microservice)
-* MySQL Server 8.0 running on `localhost:3306`
+* **Java 21+** & **Apache Maven**
+* **Node.js 18+** & **npm**
+* **Python 3.10+**
+* **MySQL 8.0** running on port `3306` (database `edupulse`)
 
-### 1. Database Setup
+### Option 1: One-Click Launcher Scripts
+* **Windows:** Double-click or run `run_edupulse.bat`
+* **Linux / macOS:** Run `./run_edupulse.sh`
+
+### Option 2: Docker Compose (All 4 Services)
 ```bash
-# Start MySQL server and create the database
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS edupulse;"
+cp .env.example .env
+docker compose up -d --build
 ```
 
-### 2. Spring Boot Backend
-```bash
-cd backend
-mvn spring-boot:run
-```
-* Backend starts at: `http://localhost:8080`
-* Swagger OpenAPI Documentation: `http://localhost:8080/swagger-ui.html`
+### Option 3: Manual Startup
+1. **ML Service (Port 8001):**
+   ```bash
+   cd ml-service
+   pip install -r requirements.txt
+   python -m uvicorn main:app --host 127.0.0.1 --port 8001
+   ```
+2. **Spring Boot Backend (Port 8080):**
+   ```bash
+   cd backend
+   mvn spring-boot:run
+   ```
+3. **React Frontend (Port 5173):**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-### 3. React Frontend
-```bash
-cd frontend
-npm install
-npm run dev
-```
-* Web application available at: `http://localhost:5173`
-
-### 4. Python ML & AKT Microservice (Optional)
-```bash
-cd ml-service
-pip install -r requirements.txt
-python -m uvicorn main:app --host 127.0.0.1 --port 8001
-```
-* ML Health Check: `http://localhost:8001/health`
-* *(Note: If the Python service is not started, the Spring Boot backend automatically falls back to its built-in Bayesian Knowledge Tracing engine with zero disruption).*
+* **App UI:** [http://localhost:5173](http://localhost:5173)
+* **Swagger API Docs:** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+* **ML Health Check:** [http://localhost:8001/health](http://localhost:8001/health)
 
 ---
 
-## 📊 Research Benchmarks & Empirical Findings
+## 🔑 Pre-Seeded Demo Accounts
 
-* **Attentive Knowledge Tracing (AKT)**: Achieves **0.864 ROC-AUC** and **0.312 RMSE** on sequential next-question correctness prediction using context-aware attention and monotonic exponential temporal decay ($O(e^{-\gamma \Delta t})$).
-* **Practice Efficiency**: Reduces practice volume needed to reach 85% mastery from 11.2 attempts down to 5.8 attempts (**48.2% reduction in student study fatigue**).
-* **At-Risk Prediction Models**:
-  * Gradient Boosting: **96.00% Accuracy (AUC = 0.9951)**
-  * Random Forest: **94.33% Accuracy (AUC = 0.9878)**
-* **Learning Gain Effect Size**: Normalized gain $g = 0.68$, Cohen's $d = 1.79$ ($p < 0.0001$), confirming statistically significant cognitive improvement over passive study portals.
-* **Dataset & Methodology Notice**: For reproducible academic demonstrations, model training and validations utilize simulated educational cohorts (60 students across 4 class sections: A, B, C, and live-eval D) parameterized by standard psychometric item response and mastery distributions (ASSISTments / EdNet baseline formats). No real student PII is stored or processed.
+All seeded demo accounts use the password **`Password@123`** (also available via 1-click quick login on `/login`):
+
+| Role | Name | Email | Section / Notes |
+| :--- | :--- | :--- | :--- |
+| **Admin** | Dr. Robert Vance | `admin@edupulse.local` | Institutional Oversight |
+| **Teacher** | Prof. Sarah Connor | `teacher.sarah@edupulse.local` | Section A (17 students) |
+| **Teacher** | Prof. Alan Turing | `teacher.alan@edupulse.local` | Section B (17 students) |
+| **Teacher** | Prof. Ada Lovelace | `teacher.ada@edupulse.local` | Section C (16 students) |
+| **Teacher** | Prof. Maya Lin | `teacher.maya@edupulse.local` | Section D Live Demo (10 students) |
+| **Student** | Aarav Sharma | `student1@edupulse.local` | `student1` – `student60@edupulse.local` |
 
 ---
 
@@ -198,49 +148,34 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8001
 
 ```text
 edupulse/
-├── frontend/                   # React 18 + Vite frontend (Tailwind CSS, 3 themes)
+├── frontend/                   # React 18 + Vite SPA (Light / Dark / Premium themes)
+│   ├── public/demo_files/      # Sample evaluated PDFs, lecture notes, and CSV import sheets
 │   ├── src/
-│   │   ├── api/                # API client with JWT interceptor
-│   │   ├── components/         # Navbar, Sidebar, StatCard, ThemeToggle, Modals
-│   │   ├── context/            # AuthContext, ThemeContext (Light/Dark/Premium)
-│   │   ├── pages/              # StudentDashboard, StudentResultMarks, TeacherExamPapers,
-│   │   │   │                   # AiStudyAssistant, ClassAnalytics, Recommendations, etc.
-│   │   │   └── architecture/   # Standalone System Architecture Portal (Premium Theme)
-│   │   │       ├── ArchitecturePage.jsx  # Main interactive layout & live service statuses
-│   │   │       ├── FlowchartTab.jsx      # Zoomable SVG flowchart with node drawer
-│   │   │       ├── FlowsTab.jsx          # End-to-end sequential data journeys
-│   │   │       ├── MapTab.jsx            # Multi-tier microservice architecture map
-│   │   │       ├── DatabaseTab.jsx       # MySQL 8.0 schema & relationship viewer
-│   │   │       ├── PresentationTab.jsx   # Project pitch deck & Viva defense Q&A
-│   │   │       └── architectureData.js   # Centralized architectural specifications
-│   │   └── main.jsx            # React root mount
-│   └── README.md               # Frontend architecture guide
-├── backend/                    # Spring Boot 3.3.4 Java backend
-│   ├── src/main/java/com/edupulse/
-│   │   ├── config/             # SecurityConfig, JwtConfig, OpenApiConfig
-│   │   ├── controller/         # Auth, Student, Teacher, Admin, Materials controllers
-│   │   ├── dto/                # Data Transfer Objects
-│   │   ├── entity/             # JPA Entities (Users, Quizzes, Topics, ExamPaperAnalysis)
-│   │   ├── repository/         # Spring Data JPA repositories (29 interfaces)
-│   │   ├── security/           # JWT Token Provider, RBAC Auth Filters
-│   │   ├── seeder/             # Idempotent DatabaseSeeder (60 students, papers, quizzes)
-│   │   └── service/            # AKT, BKT, ExamPaperAnalysis, Gemini RAG, Email Notifications
-│   └── README.md               # Backend architecture & API documentation
-├── ml-service/                 # Python FastAPI ML & Deep Learning microservice
-│   ├── akt/                    # PyTorch Attentive Knowledge Tracing (AKT) implementation
-│   │   ├── akt_model.py        # Context-aware attention & monotonic temporal decay model
-│   │   ├── akt_inference.py    # Inference engine & probability estimation
-│   │   ├── train_akt.py        # PyTorch training loop
-│   │   └── akt_weights.pt      # Pre-trained AKT model weights
-│   ├── main.py                 # FastAPI endpoints (/predict, /akt/predict, /akt/health)
-│   └── README.md               # AKT architecture, benchmark results, and ML guide
-├── database/                   # Schema scripts and seed definitions
-├── docs/                       # Architecture diagrams and specifications
-└── README.md                   # Complete platform documentation
+│   │   ├── api/                # Centralized fetch client, JWT header, 60s SWR cache
+│   │   ├── components/         # Navbar, Sidebar, Drawers, FloatingChatWidget, ErrorBoundary
+│   │   ├── context/            # AuthContext, ThemeContext
+│   │   └── pages/              # Student, Teacher, Admin portals + /architecture blueprint
+│   └── vercel.json             # Vercel SPA routing rewrites
+├── backend/                    # Spring Boot 3.3.4 REST API & Security (Java 21)
+│   └── src/main/java/com/edupulse/
+│       ├── config/             # Security, Cache, WebSocket STOMP, OpenAPI, Telemetry
+│       ├── controller/         # Auth, Student, Teacher, Admin, Materials, Import, Research, User
+│       ├── dto/                # Request/response DTOs & ApiResponse wrapper
+│       ├── entity/             # 28 JPA entities + Role enum
+│       ├── repository/         # 29 Spring Data JPA repositories
+│       ├── security/           # JWT provider, filter, RateLimitingFilter, UserPrincipal
+│       ├── seeder/             # Idempotent DatabaseSeeder (60 students, curriculum, exams)
+│       └── service/            # AKT, BKT, Risk, Exam OCR/AI, RAG, Email, Weekly Cron, PII Masking
+├── ml-service/                 # Python FastAPI ML, PyTorch AKT, FAISS RAG & OpenCV OCR
+│   ├── akt/                    # PyTorch AKT model, weights, vocab, training & metrics
+│   ├── data/                   # Persistent FAISS vector index & metadata
+│   └── main.py                 # FastAPI endpoints (/predict, /akt/*, /rag/*, /ocr/*)
+├── database/                   # schema.sql DDL reference
+├── docs/                       # IEEE paper LaTeX sources, demo script, final project report
+├── Dockerfile                  # Universal Spring Boot Docker build (Render / Railway)
+├── docker-compose.yml          # Full 4-container orchestration (MySQL + ML + Backend + Frontend)
+├── DEPLOYMENT.md               # Production deployment & Gmail SMTP setup guide
+├── END_TO_END_WORKFLOW.md      # Complete start-to-finish system & user workflow manual
+├── run_edupulse.bat            # Windows 1-click startup script
+└── run_edupulse.sh             # Linux/macOS 1-click startup script
 ```
-
----
-
-## 📄 License & Academic Attribution
-
-Developed for educational data mining and adaptive learning research in higher education. Licensed under the [MIT License](LICENSE).

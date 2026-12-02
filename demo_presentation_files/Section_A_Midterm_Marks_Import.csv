@@ -1,6 +1,0 @@
-student_email,subject_name,assessment_type,marks_obtained,max_marks,semester,academic_year
-student1@edupulse.local,Data Structures & Algorithms,MIDTERM,45.0,50.0,Fall,2025-2026
-student2@edupulse.local,Database Management Systems,MIDTERM,38.0,50.0,Fall,2025-2026
-student3@edupulse.local,Operating Systems,MIDTERM,31.0,50.0,Fall,2025-2026
-student4@edupulse.local,Data Structures & Algorithms,MIDTERM,47.5,50.0,Fall,2025-2026
-student5@edupulse.local,Data Structures & Algorithms,MIDTERM,29.0,50.0,Fall,2025-2026
