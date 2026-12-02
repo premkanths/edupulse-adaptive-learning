@@ -4,6 +4,7 @@ import com.edupulse.entity.*;
 import com.edupulse.repository.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,14 @@ public class WeeklySummaryService {
     private final WeeklySummaryRepository weeklySummaryRepository;
     private final EmailService emailService;
     private final QuizRepository quizRepository;
+
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
+    private String getClientBaseUrl() {
+        String url = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl.trim() : "http://localhost:5173";
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
 
     public WeeklySummaryService(UserRepository userRepository,
                                 AttemptRepository attemptRepository,
@@ -70,7 +79,7 @@ public class WeeklySummaryService {
                             "<p>Hello " + student.getName() + ",</p>" +
                             "<p>We noticed you haven't taken any practice quizzes in the past 7 days. Consistency is key to knowledge retention!</p>" +
                             "<p>Dedicate just 5-10 minutes today to review your weak topics and keep your mastery scores high.</p>" +
-                            "<p><a href=\"http://localhost:5173\">Jump back into EduPulse</a></p>" +
+                            "<p><a href=\"" + getClientBaseUrl() + "\">Jump back into EduPulse</a></p>" +
                             "</body></html>";
                     emailService.sendEmail(student, "INACTIVITY_ALERT", "Keep your learning momentum going with EduPulse!", html);
                     alertsSent++;
@@ -163,7 +172,7 @@ public class WeeklySummaryService {
         summary = weeklySummaryRepository.save(summary);
 
         // Send email via service (respecting dry-run mode)
-        String clientBase = "http://localhost:5173";
+        String clientBase = getClientBaseUrl();
         boolean hasWeakTopic = weakTopic != null && weakTopic.getPKnown() < 0.65;
         
         StringBuilder html = new StringBuilder();

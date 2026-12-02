@@ -28,6 +28,12 @@ public class EmailService {
     @Value("${mail.allow-demo-accounts:false}")
     private boolean allowDemoAccounts;
 
+    @Value("${spring.mail.username:}")
+    private String mailUsername;
+
+    @Value("${spring.mail.password:}")
+    private String mailPassword;
+
     public EmailService(EmailLogRepository emailLogRepository, ObjectProvider<JavaMailSender> mailSenderProvider) {
         this.emailLogRepository = emailLogRepository;
         this.mailSenderProvider = mailSenderProvider;
@@ -53,8 +59,8 @@ public class EmailService {
             return emailLogRepository.save(emailLog);
         }
 
-        // 2. Demo accounts safety guard (do not email demo accounts unless explicitly enabled)
-        if (user.getEmail().toLowerCase().endsWith("@edupulse.local") && !allowDemoAccounts) {
+        // 2. Demo accounts safety guard (do not email @edupulse.local accounts unless explicitly enabled)
+        if (isDemoEmail(user.getEmail()) && !allowDemoAccounts) {
             log.info("[EMAIL DEMO GUARD] Simulated to: {} | Type: {} | Subject: {}", user.getEmail(), type, subject);
             emailLog.setStatus(EmailLog.Status.DRY_RUN);
             return emailLogRepository.save(emailLog);
@@ -67,33 +73,13 @@ public class EmailService {
             return emailLogRepository.save(emailLog);
         }
 
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null) {
-            log.warn("JavaMailSender not available, defaulting to DRY_RUN for: {}", user.getEmail());
-            emailLog.setStatus(EmailLog.Status.DRY_RUN);
-            return emailLogRepository.save(emailLog);
-        }
-
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setTo(user.getEmail());
-            helper.setSubject(subject);
-            helper.setText(content, true);
-            mailSender.send(message);
-
-            emailLog.setStatus(EmailLog.Status.SENT);
-            log.info("Email successfully dispatched to: {}", user.getEmail());
-        } catch (Exception ex) {
-            log.error("Failed to send email to {}: {}", user.getEmail(), ex.getMessage());
-            emailLog.setStatus(EmailLog.Status.FAILED);
-        }
-
-        return emailLogRepository.save(emailLog);
+        return dispatchToSmtp(emailLog, user.getEmail(), subject, content);
     }
 
     public boolean isMailSenderConfigured() {
-        return mailSenderProvider.getIfAvailable() != null;
+        return mailSenderProvider.getIfAvailable() != null
+                && mailUsername != null && !mailUsername.isBlank()
+                && mailPassword != null && !mailPassword.isBlank();
     }
 
     public EmailLog sendDirectEmail(String recipientEmail, String recipientName, String type, String subject, String content) {
@@ -108,17 +94,32 @@ public class EmailService {
             return emailLogRepository.save(emailLog);
         }
 
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null) {
-            log.warn("JavaMailSender not available (SMTP credentials not configured in application.yml), simulating for: {}", recipientEmail);
+        if (isDemoEmail(recipientEmail) && !allowDemoAccounts) {
+            log.info("[EMAIL DEMO GUARD] Simulated direct email to: {} | Type: {} | Subject: {}", recipientEmail, type, subject);
             emailLog.setStatus(EmailLog.Status.DRY_RUN);
             return emailLogRepository.save(emailLog);
         }
 
+        return dispatchToSmtp(emailLog, recipientEmail, subject, content);
+    }
+
+    private boolean isDemoEmail(String email) {
+        return email != null && email.trim().toLowerCase().endsWith("@edupulse.local");
+    }
+
+    private EmailLog dispatchToSmtp(EmailLog emailLog, String recipientEmail, String subject, String content) {
+        if (!isMailSenderConfigured()) {
+            log.warn("SMTP credentials not configured (SPRING_MAIL_USERNAME / SPRING_MAIL_PASSWORD missing). Simulating DRY_RUN for: {}", recipientEmail);
+            emailLog.setStatus(EmailLog.Status.DRY_RUN);
+            return emailLogRepository.save(emailLog);
+        }
+
+        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setTo(recipientEmail);
+            helper.setFrom(mailUsername.trim(), "EduPulse Adaptive Learning");
+            helper.setTo(recipientEmail.trim());
             helper.setSubject(subject);
             helper.setText(content, true);
             mailSender.send(message);
@@ -126,7 +127,7 @@ public class EmailService {
             emailLog.setStatus(EmailLog.Status.SENT);
             log.info("Email successfully dispatched via SMTP to: {}", recipientEmail);
         } catch (Exception ex) {
-            log.error("Failed to send direct email to {}: {}", recipientEmail, ex.getMessage());
+            log.error("Failed to send email to {}: {}", recipientEmail, ex.getMessage(), ex);
             emailLog.setStatus(EmailLog.Status.FAILED);
         }
 

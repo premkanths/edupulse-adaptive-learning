@@ -11,6 +11,7 @@ import com.edupulse.security.UserPrincipal;
 import com.edupulse.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -49,6 +50,21 @@ public class TeacherController {
     private final ExamPaperAnalysisService examPaperAnalysisService;
     private final AcademicRecordRepository academicRecordRepository;
     private final AcademicImportService academicImportService;
+
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
+    private String getClientBaseUrl() {
+        String url = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl.trim() : "http://localhost:5173";
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    private EmailLog dispatchStudentOrOverrideEmail(User student, String overrideEmail, String type, String subject, String htmlBody) {
+        if (overrideEmail != null && !overrideEmail.isBlank()) {
+            return emailService.sendDirectEmail(overrideEmail.trim(), student.getName(), type, subject, htmlBody);
+        }
+        return emailService.sendEmail(student, type, subject, htmlBody);
+    }
 
     public TeacherController(DashboardService dashboardService,
                              UserService userService,
@@ -320,13 +336,17 @@ public class TeacherController {
                 "<p>Hello <strong>" + student.getName() + "</strong>,</p>" +
                 "<p>" + customMsg + "</p>" +
                 "<p>Taking 5-10 minutes for targeted practice directly updates your Attentive Knowledge Tracing (AKT) mastery score and prepares you for upcoming assessments.</p>" +
-                "<div style='margin-top: 24px;'><a href='http://localhost:5173/student/quizzes' style='background-color: #4f46e5; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;'>Start Practice Quiz</a></div>" +
+                "<div style='margin-top: 24px;'><a href='" + getClientBaseUrl() + "/student/quizzes' style='background-color: #4f46e5; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;'>Start Practice Quiz</a></div>" +
                 "<p style='color: #64748b; font-size: 12px; margin-top: 24px;'>EduPulse Multi-Modal Adaptive Learning Platform</p>" +
                 "</div></body></html>";
 
-        String recipientEmail = payload.get("overrideEmail") != null ? payload.get("overrideEmail").toString().trim() : student.getEmail();
-        emailService.sendDirectEmail(recipientEmail, student.getName(), "QUIZ_REMINDER", "Upcoming Practice Quiz Reminder - EduPulse", htmlBody);
-        return ResponseEntity.ok(ApiResponse.success("Quiz reminder email sent to " + recipientEmail));
+        String overrideEmail = payload.get("overrideEmail") != null ? payload.get("overrideEmail").toString().trim() : null;
+        EmailLog emailLog = dispatchStudentOrOverrideEmail(student, overrideEmail, "QUIZ_REMINDER", "Upcoming Practice Quiz Reminder - EduPulse", htmlBody);
+        String target = (overrideEmail != null && !overrideEmail.isBlank()) ? overrideEmail : student.getEmail();
+        String statusMsg = emailLog.getStatus() == EmailLog.Status.SENT
+                ? "Live quiz reminder email sent to " + target
+                : "Quiz reminder simulated (" + emailLog.getStatus() + ") for " + target;
+        return ResponseEntity.ok(ApiResponse.success(statusMsg));
     }
 
     @PostMapping("/notifications/send-risk-alert")
@@ -353,13 +373,17 @@ public class TeacherController {
                 "<li>Attempt the prerequisite quizzes recommended on your student dashboard</li>" +
                 "<li>Consult with your instructor during scheduled office hours</li>" +
                 "</ul>" +
-                "<div style='margin-top: 24px;'><a href='http://localhost:5173/student/recommendations' style='background-color: #ea580c; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;'>View Recommended Learning Path</a></div>" +
+                "<div style='margin-top: 24px;'><a href='" + getClientBaseUrl() + "/student/recommendations' style='background-color: #ea580c; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;'>View Recommended Learning Path</a></div>" +
                 "<p style='color: #64748b; font-size: 12px; margin-top: 24px;'>EduPulse Faculty Intervention Service</p>" +
                 "</div></body></html>";
 
-        String recipientEmail = payload.get("overrideEmail") != null ? payload.get("overrideEmail").toString().trim() : student.getEmail();
-        emailService.sendDirectEmail(recipientEmail, student.getName(), "RISK_ALERT", "Important: Academic Support & Learning Notice - EduPulse", htmlBody);
-        return ResponseEntity.ok(ApiResponse.success("Risk alert email successfully sent to " + recipientEmail));
+        String overrideEmail = payload.get("overrideEmail") != null ? payload.get("overrideEmail").toString().trim() : null;
+        EmailLog emailLog = dispatchStudentOrOverrideEmail(student, overrideEmail, "RISK_ALERT", "Important: Academic Support & Learning Notice - EduPulse", htmlBody);
+        String target = (overrideEmail != null && !overrideEmail.isBlank()) ? overrideEmail : student.getEmail();
+        String statusMsg = emailLog.getStatus() == EmailLog.Status.SENT
+                ? "Live risk alert email sent to " + target
+                : "Risk alert simulated (" + emailLog.getStatus() + ") for " + target;
+        return ResponseEntity.ok(ApiResponse.success(statusMsg));
     }
 
     @PostMapping("/notifications/send-test-email")
@@ -499,14 +523,14 @@ public class TeacherController {
                             "<li>Attend professor mentoring hours to review foundational concept gaps.</li>" +
                             "</ol>" +
                             "<div style='text-align: center; margin: 24px 0;'>" +
-                            "<a href='http://localhost:5173/student/quizzes' style='display: inline-block; background: #ea580c; color: #ffffff; padding: 14px 28px; border-radius: 12px; font-weight: bold; text-decoration: none; font-size: 14px;'>Take Assigned Remedial Quiz Now &rarr;</a>" +
+                            "<a href='" + getClientBaseUrl() + "/student/quizzes' style='display: inline-block; background: #ea580c; color: #ffffff; padding: 14px 28px; border-radius: 12px; font-weight: bold; text-decoration: none; font-size: 14px;'>Take Assigned Remedial Quiz Now &rarr;</a>" +
                             "</div>" +
                             "</div>" +
                             "<div style='background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8;'>" +
                             "EduPulse Faculty Early Intervention System &bull; Confidential Academic Notification" +
                             "</div></div></body></html>";
 
-                    emailService.sendDirectEmail(st.getEmail(), st.getName(), "RISK_ALERT", "URGENT: Academic Support & Intervention Notice - EduPulse", htmlBody);
+                    emailService.sendEmail(st, "RISK_ALERT", "URGENT: Academic Support & Intervention Notice - EduPulse", htmlBody);
                 }
             }
         });

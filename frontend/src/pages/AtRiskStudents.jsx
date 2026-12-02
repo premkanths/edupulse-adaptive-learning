@@ -46,11 +46,13 @@ export const AtRiskStudents = () => {
     student: null
   });
   const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
+  const [demoEmailOverride, setDemoEmailOverride] = useState('');
 
   const getWhatsAppMessage = (student) => {
     if (!student) return '';
     const metrics = getStudentMetrics(student);
     const isHigh = student.riskLevel === 'HIGH';
+    const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
     return (
       `🎓 *EDUPULSE ACADEMIC TELEMETRY ALERT*\n` +
       `*Presidency University • School of Computer Science*\n` +
@@ -64,7 +66,7 @@ export const AtRiskStudents = () => {
       `• *Strongest Topic:* ${metrics.strongTopic}\n\n` +
       `🎯 *Required Immediate Actions:*\n` +
       `1. Review Course Material slides & diagrams on EduPulse.\n` +
-      `2. Complete your assigned Remedial Quiz: http://localhost:5173/student/quizzes\n` +
+      `2. Complete your assigned Remedial Quiz: ${appOrigin}/student/quizzes\n` +
       `3. Consult course faculty during mentoring hours if you need 1-on-1 concept walkthroughs.\n\n` +
       `_Automated Student Telemetry • EduPulse Early Intervention System_`
     );
@@ -105,13 +107,14 @@ export const AtRiskStudents = () => {
   };
 
   // 1. Send Individual Weekly Summary (with assigned quiz links & mastery report)
-  const handleSendWeeklySummary = async (studentId, studentName) => {
+  const handleSendWeeklySummary = async (studentId, studentName, overrideEmail = '') => {
     try {
       setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: 'sending' }));
-      await teacherApi.sendWeeklySummaryToStudent(studentId);
+      const cleanOverride = overrideEmail?.trim() || undefined;
+      const res = await teacherApi.sendWeeklySummaryToStudent(studentId, cleanOverride);
       setNotification({
         type: 'success',
-        message: `Weekly Academic Summary dispatched to ${studentName} (Includes AKT mastery & assigned quiz links).`
+        message: res?.message || `Weekly Academic Summary dispatched for ${studentName}${cleanOverride ? ` to ${cleanOverride}` : ''}.`
       });
       setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: 'sent' }));
     } catch (err) {
@@ -121,16 +124,18 @@ export const AtRiskStudents = () => {
   };
 
   // 2. Send Individual High-Risk Urgent Alert
-  const handleSendRiskAlert = async (studentId, studentName) => {
+  const handleSendRiskAlert = async (studentId, studentName, overrideEmail = '') => {
     try {
       setEmailStatusMap((prev) => ({ ...prev, [`risk_${studentId}`]: 'sending' }));
-      await teacherApi.sendRiskAlert({
+      const cleanOverride = overrideEmail?.trim() || undefined;
+      const res = await teacherApi.sendRiskAlert({
         studentId,
-        reason: 'Low class attendance (<65%) and concept gaps in continuous evaluations'
+        reason: 'Low class attendance (<65%) and concept gaps in continuous evaluations',
+        ...(cleanOverride ? { overrideEmail: cleanOverride } : {})
       });
       setNotification({
         type: 'success',
-        message: `Urgent Academic Intervention Notice dispatched to ${studentName}.`
+        message: res?.message || `Urgent Academic Intervention Notice dispatched for ${studentName}${cleanOverride ? ` to ${cleanOverride}` : ''}.`
       });
       setEmailStatusMap((prev) => ({ ...prev, [`risk_${studentId}`]: 'sent' }));
     } catch (err) {
@@ -893,7 +898,7 @@ export const AtRiskStudents = () => {
                   : 'Instant WhatsApp direct dispatch with telemetry & quiz link'}
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {previewModal.type === 'WHATSAPP' ? (
                   <>
                     <button
@@ -915,22 +920,31 @@ export const AtRiskStudents = () => {
                     </button>
                   </>
                 ) : (
-                  <button
-                    onClick={() => {
-                      if (previewModal.type === 'WEEKLY') {
-                        handleSendWeeklySummary(currentPreviewStudent.studentId, currentPreviewStudent.studentName);
-                      } else {
-                        handleSendRiskAlert(currentPreviewStudent.studentId, currentPreviewStudent.studentName);
-                      }
-                      setPreviewModal({ isOpen: false, type: 'WEEKLY', student: null });
-                    }}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition cursor-pointer flex items-center gap-1.5 ${
-                      previewModal.type === 'WEEKLY' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-rose-600 hover:bg-rose-700'
-                    }`}
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Send This Email Now</span>
-                  </button>
+                  <>
+                    <input
+                      type="email"
+                      value={demoEmailOverride}
+                      onChange={(e) => setDemoEmailOverride(e.target.value)}
+                      placeholder="Optional: real Gmail for live demo"
+                      className="px-3 py-2 rounded-xl text-xs border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-56"
+                    />
+                    <button
+                      onClick={() => {
+                        if (previewModal.type === 'WEEKLY') {
+                          handleSendWeeklySummary(currentPreviewStudent.studentId, currentPreviewStudent.studentName, demoEmailOverride);
+                        } else {
+                          handleSendRiskAlert(currentPreviewStudent.studentId, currentPreviewStudent.studentName, demoEmailOverride);
+                        }
+                        setPreviewModal({ isOpen: false, type: 'WEEKLY', student: null });
+                      }}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition cursor-pointer flex items-center gap-1.5 ${
+                        previewModal.type === 'WEEKLY' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-rose-600 hover:bg-rose-700'
+                      }`}
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{demoEmailOverride.trim() ? 'Send Live to Gmail' : 'Send This Email Now'}</span>
+                    </button>
+                  </>
                 )}
               </div>
             </div>
