@@ -28,14 +28,6 @@ public class WeeklySummaryService {
     private final EmailService emailService;
     private final QuizRepository quizRepository;
 
-    @Value("${app.frontend-url:http://localhost:5173}")
-    private String frontendUrl;
-
-    private String getClientBaseUrl() {
-        String url = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl.trim() : "http://localhost:5173";
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
-    }
-
     public WeeklySummaryService(UserRepository userRepository,
                                 AttemptRepository attemptRepository,
                                 TopicMasteryRepository topicMasteryRepository,
@@ -79,7 +71,7 @@ public class WeeklySummaryService {
                             "<p>Hello " + student.getName() + ",</p>" +
                             "<p>We noticed you haven't taken any practice quizzes in the past 7 days. Consistency is key to knowledge retention!</p>" +
                             "<p>Dedicate just 5-10 minutes today to review your weak topics and keep your mastery scores high.</p>" +
-                            "<p><a href=\"" + getClientBaseUrl() + "\">Jump back into EduPulse</a></p>" +
+                            emailService.buildPortalLinksBlock("#4f46e5") +
                             "</body></html>";
                     emailService.sendEmail(student, "INACTIVITY_ALERT", "Keep your learning momentum going with EduPulse!", html);
                     alertsSent++;
@@ -172,7 +164,6 @@ public class WeeklySummaryService {
         summary = weeklySummaryRepository.save(summary);
 
         // Send email via service (respecting dry-run mode)
-        String clientBase = getClientBaseUrl();
         boolean hasWeakTopic = weakTopic != null && weakTopic.getPKnown() < 0.65;
         
         StringBuilder html = new StringBuilder();
@@ -243,9 +234,7 @@ public class WeeklySummaryService {
             html.append("</div>");
         }
 
-        html.append("<div style='text-align: center; margin: 28px 0;'>");
-        html.append("<a href='").append(clientBase).append("/student/quizzes' class='btn'>Attend Your Assigned Quizzes &amp; Tests Now &rarr;</a>");
-        html.append("</div>");
+        html.append(emailService.buildPortalLinksBlock("#4f46e5"));
 
         html.append("<p style='font-size: 13px; color: #64748b;'>Consistency is the foundation of academic excellence. Dedicate just 5 to 10 minutes today to keep your knowledge tracing model up to date.</p>");
         html.append("</div>");

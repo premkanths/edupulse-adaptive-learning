@@ -51,14 +51,6 @@ public class TeacherController {
     private final AcademicRecordRepository academicRecordRepository;
     private final AcademicImportService academicImportService;
 
-    @Value("${app.frontend-url:http://localhost:5173}")
-    private String frontendUrl;
-
-    private String getClientBaseUrl() {
-        String url = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl.trim() : "http://localhost:5173";
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
-    }
-
     private EmailLog dispatchStudentOrOverrideEmail(User student, String overrideEmail, String type, String subject, String htmlBody) {
         if (overrideEmail != null && !overrideEmail.isBlank()) {
             return emailService.sendDirectEmail(overrideEmail.trim(), student.getName(), type, subject, htmlBody);
@@ -336,7 +328,7 @@ public class TeacherController {
                 "<p>Hello <strong>" + student.getName() + "</strong>,</p>" +
                 "<p>" + customMsg + "</p>" +
                 "<p>Taking 5-10 minutes for targeted practice directly updates your Attentive Knowledge Tracing (AKT) mastery score and prepares you for upcoming assessments.</p>" +
-                "<div style='margin-top: 24px;'><a href='" + getClientBaseUrl() + "/student/quizzes' style='background-color: #4f46e5; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;'>Start Practice Quiz</a></div>" +
+                emailService.buildPortalLinksBlock("#4f46e5") +
                 "<p style='color: #64748b; font-size: 12px; margin-top: 24px;'>EduPulse Multi-Modal Adaptive Learning Platform</p>" +
                 "</div></body></html>";
 
@@ -373,7 +365,7 @@ public class TeacherController {
                 "<li>Attempt the prerequisite quizzes recommended on your student dashboard</li>" +
                 "<li>Consult with your instructor during scheduled office hours</li>" +
                 "</ul>" +
-                "<div style='margin-top: 24px;'><a href='" + getClientBaseUrl() + "/student/recommendations' style='background-color: #ea580c; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;'>View Recommended Learning Path</a></div>" +
+                emailService.buildPortalLinksBlock("#ea580c") +
                 "<p style='color: #64748b; font-size: 12px; margin-top: 24px;'>EduPulse Faculty Intervention Service</p>" +
                 "</div></body></html>";
 
@@ -513,9 +505,7 @@ public class TeacherController {
                         "<li>Complete the targeted <strong>Remedial Diagnostic Quiz</strong> assigned to your account.</li>" +
                         "<li>Attend professor mentoring hours to review foundational concept gaps.</li>" +
                         "</ol>" +
-                        "<div style='text-align: center; margin: 24px 0;'>" +
-                        "<a href='" + getClientBaseUrl() + "/student/quizzes' style='display: inline-block; background: #ea580c; color: #ffffff; padding: 14px 28px; border-radius: 12px; font-weight: bold; text-decoration: none; font-size: 14px;'>Take Assigned Remedial Quiz Now &rarr;</a>" +
-                        "</div>" +
+                        emailService.buildPortalLinksBlock("#ea580c") +
                         "</div>" +
                         "<div style='background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8;'>" +
                         "EduPulse Faculty Early Intervention System &bull; Confidential Academic Notification" +

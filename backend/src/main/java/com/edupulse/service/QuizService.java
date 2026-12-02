@@ -108,7 +108,7 @@ public class QuizService {
                             "<h3>New Assessment Assigned: " + quiz.getTitle() + "</h3>" +
                             "<p>Hello " + student.getName() + ",</p>" +
                             "<p>Your instructor has assigned a new quiz: <strong>" + quiz.getTitle() + "</strong> in class <strong>" + targetClass.getName() + "</strong>.</p>" +
-                            "<p>Log in to <a href=\"http://localhost:5173\">EduPulse</a> to take your quiz and update your topic mastery.</p>" +
+                            emailService.buildPortalLinksBlock("#4f46e5") +
                             "</body></html>";
                     emailService.sendEmail(student, "QUIZ_ASSIGNMENT", "New Assessment Assigned: " + quiz.getTitle(), html);
                 } catch (Exception ex) {

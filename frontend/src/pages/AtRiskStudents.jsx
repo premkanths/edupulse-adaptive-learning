@@ -22,8 +22,6 @@ import {
   Flame,
   CheckCircle2,
   Calendar,
-  MessageCircle,
-  Copy,
   Check
 } from 'lucide-react';
 import api from '../services/api';
@@ -39,50 +37,13 @@ export const AtRiskStudents = () => {
   const [batchSendingWeekly, setBatchSendingWeekly] = useState(false);
   const [batchSendingRisk, setBatchSendingRisk] = useState(false);
 
-  // Email & WhatsApp Preview Modal for Classroom Demos
+  // Email Preview Modal for Classroom Demos
   const [previewModal, setPreviewModal] = useState({
     isOpen: false,
-    type: 'WEEKLY', // 'WEEKLY' | 'HIGH_RISK' | 'WHATSAPP'
+    type: 'WEEKLY', // 'WEEKLY' | 'HIGH_RISK'
     student: null
   });
-  const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
   const [demoEmailOverride, setDemoEmailOverride] = useState('');
-
-  const getWhatsAppMessage = (student) => {
-    if (!student) return '';
-    const metrics = getStudentMetrics(student);
-    const isHigh = student.riskLevel === 'HIGH';
-    const appOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
-    return (
-      `🎓 *EDUPULSE ACADEMIC TELEMETRY ALERT*\n` +
-      `*Presidency University • School of Computer Science*\n` +
-      `──────────────────────────────\n` +
-      `👤 *Student:* ${student.studentName} (${student.studentEmail})\n` +
-      `⚠️ *Risk Status:* ${isHigh ? '🚨 High Academic Risk (Action Required)' : '⚠️ Continuous Monitoring'}\n\n` +
-      `📊 *Current Standing:*\n` +
-      `• *Attendance:* ${metrics.attendance}% ${metrics.attendance < 75 ? '(Below 75% Requirement)' : '(Good)'}\n` +
-      `• *Average Score:* ${metrics.overallScore}%\n` +
-      `• *Diagnosed Bottleneck:* ${metrics.weakTopic}\n` +
-      `• *Strongest Topic:* ${metrics.strongTopic}\n\n` +
-      `🎯 *Required Immediate Actions:*\n` +
-      `1. Review Course Material slides & diagrams on EduPulse.\n` +
-      `2. Complete your assigned Remedial Quiz: ${appOrigin}/student/quizzes\n` +
-      `3. Consult course faculty during mentoring hours if you need 1-on-1 concept walkthroughs.\n\n` +
-      `_Automated Student Telemetry • EduPulse Early Intervention System_`
-    );
-  };
-
-  const handleOpenWhatsApp = (student) => {
-    const text = encodeURIComponent(getWhatsAppMessage(student));
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
-  };
-
-  const handleCopyWhatsApp = (student) => {
-    const text = getWhatsAppMessage(student);
-    navigator.clipboard.writeText(text);
-    setCopiedWhatsApp(true);
-    setTimeout(() => setCopiedWhatsApp(false), 2500);
-  };
 
   useEffect(() => {
     fetchAtRiskStudents();
@@ -494,17 +455,7 @@ export const AtRiskStudents = () => {
                       </span>
                     </button>
 
-                    {/* Button 3: Send or Preview WhatsApp Alert */}
-                    <button
-                      onClick={() => setPreviewModal({ isOpen: true, type: 'WHATSAPP', student: s })}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-                      title="Send or preview formatted WhatsApp message alert"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>WhatsApp</span>
-                    </button>
-
-                    {/* Button 4: Inspect / Preview Email for this student */}
+                    {/* Button 3: Inspect / Preview Email for this student */}
                     <button
                       onClick={() => setPreviewModal({ isOpen: true, type: isHigh ? 'HIGH_RISK' : 'WEEKLY', student: s })}
                       className="p-2 rounded-xl text-gray-500 hover:text-indigo-600 dark:text-gray-400 bg-gray-50 hover:bg-indigo-50 dark:bg-gray-800 transition cursor-pointer"
@@ -682,18 +633,6 @@ export const AtRiskStudents = () => {
               >
                 2. Urgent Risk Notice (Email)
               </button>
-
-              <button
-                onClick={() => setPreviewModal((prev) => ({ ...prev, type: 'WHATSAPP' }))}
-                className={`px-4 py-2 text-xs font-bold rounded-t-xl transition cursor-pointer border-t border-x flex items-center gap-1.5 ${
-                  previewModal.type === 'WHATSAPP'
-                    ? 'bg-white dark:bg-gray-900 text-emerald-600 dark:text-emerald-400 border-gray-200 dark:border-gray-800'
-                    : 'text-gray-500 border-transparent hover:text-gray-800 dark:hover:text-gray-200'
-                }`}
-              >
-                <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>3. WhatsApp Academic Alert</span>
-              </button>
             </div>
 
             {/* Email Preview Body */}
@@ -763,20 +702,31 @@ export const AtRiskStudents = () => {
                       </ul>
                     </div>
 
-                    {/* Action Button */}
-                    <div className="text-center pt-2">
-                      <a
-                        href="/student/quizzes"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-block px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl text-xs hover:bg-indigo-700 shadow-md transition"
-                      >
-                        Attend Your Assigned Quizzes &amp; Tests Now &rarr;
-                      </a>
+                    {/* Action Buttons (Both Hosted & Local Website Main Links) */}
+                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 text-center space-y-2">
+                      <p className="text-[11px] font-bold text-gray-600 dark:text-gray-300">Open EduPulse Main Webpage:</p>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <a
+                          href="https://edupulse-adaptive-learning.vercel.app"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block px-4 py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-xs hover:bg-indigo-700 shadow-sm transition"
+                        >
+                          Open Online Website (Mobile / Hosted) &rarr;
+                        </a>
+                        <a
+                          href="http://localhost:5173"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block px-4 py-2.5 bg-slate-900 text-white font-bold rounded-xl text-xs hover:bg-slate-800 shadow-sm transition"
+                        >
+                          Open Local Classroom Website &rarr;
+                        </a>
+                      </div>
                     </div>
                   </div>
                 </div>
-              ) : previewModal.type === 'HIGH_RISK' ? (
+              ) : (
                 /* High Risk Urgent Alert Preview */
                 <div className="bg-white dark:bg-gray-900 border border-rose-300 dark:border-rose-900 rounded-2xl overflow-hidden shadow-xs">
                   {/* Top Header */}
@@ -817,71 +767,27 @@ export const AtRiskStudents = () => {
                       </ol>
                     </div>
 
-                    {/* Action Button */}
-                    <div className="text-center pt-2">
-                      <a
-                        href="/student/quizzes"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-block px-6 py-3 bg-rose-600 text-white font-bold rounded-xl text-xs hover:bg-rose-700 shadow-md transition"
-                      >
-                        Take Assigned Remedial Quiz Now &rarr;
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                /* WhatsApp Message Preview */
-                <div className="bg-[#EFEAE2] dark:bg-gray-950 border border-gray-300 dark:border-gray-800 rounded-2xl p-4 sm:p-6 space-y-4">
-                  <div className="max-w-md mx-auto bg-white dark:bg-gray-900 rounded-2xl shadow-md border border-gray-200 dark:border-gray-800 overflow-hidden">
-                    {/* WhatsApp Top Header Bar */}
-                    <div className="bg-[#075E54] text-white p-3.5 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs">
-                          🎓
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-xs flex items-center gap-1 text-white">
-                            EduPulse Academic Office
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 inline" />
-                          </h4>
-                          <span className="text-[10px] text-emerald-100 opacity-90">Official Student Notifications</span>
-                        </div>
+                    {/* Action Buttons (Both Hosted & Local Website Main Links) */}
+                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 text-center space-y-2">
+                      <p className="text-[11px] font-bold text-gray-600 dark:text-gray-300">Open EduPulse Main Webpage:</p>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <a
+                          href="https://edupulse-adaptive-learning.vercel.app"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block px-4 py-2.5 bg-rose-600 text-white font-bold rounded-xl text-xs hover:bg-rose-700 shadow-sm transition"
+                        >
+                          Open Online Website (Mobile / Hosted) &rarr;
+                        </a>
+                        <a
+                          href="http://localhost:5173"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block px-4 py-2.5 bg-slate-900 text-white font-bold rounded-xl text-xs hover:bg-slate-800 shadow-sm transition"
+                        >
+                          Open Local Classroom Website &rarr;
+                        </a>
                       </div>
-                      <span className="text-[10px] text-emerald-200 font-mono">Verified</span>
-                    </div>
-
-                    {/* Chat Bubble Content */}
-                    <div className="p-4 space-y-2.5 font-sans text-xs leading-relaxed text-gray-800 dark:text-gray-200 bg-[#FAF8F5] dark:bg-gray-900 whitespace-pre-line border-b border-gray-100 dark:border-gray-800">
-                      {getWhatsAppMessage(currentPreviewStudent)}
-                    </div>
-
-                    {/* Chat Footer Quick Buttons */}
-                    <div className="p-3 bg-gray-50 dark:bg-gray-950 flex items-center justify-between gap-2">
-                      <button
-                        onClick={() => handleCopyWhatsApp(currentPreviewStudent)}
-                        className="px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                      >
-                        {copiedWhatsApp ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-600">Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy Message</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        onClick={() => handleOpenWhatsApp(currentPreviewStudent)}
-                        className="px-4 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Send on WhatsApp</span>
-                      </button>
                     </div>
                   </div>
                 </div>
@@ -893,59 +799,33 @@ export const AtRiskStudents = () => {
               <span className="text-[11px] text-gray-500">
                 {previewModal.type === 'WEEKLY'
                   ? 'Scheduled automatically every Monday at 6:00 AM'
-                  : previewModal.type === 'HIGH_RISK'
-                  ? 'Sent on-demand to students flagged as high risk'
-                  : 'Instant WhatsApp direct dispatch with telemetry & quiz link'}
+                  : 'Sent on-demand to students flagged as high risk'}
               </span>
 
               <div className="flex flex-wrap items-center gap-2">
-                {previewModal.type === 'WHATSAPP' ? (
-                  <>
-                    <button
-                      onClick={() => handleCopyWhatsApp(currentPreviewStudent)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 transition cursor-pointer flex items-center gap-1.5"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{copiedWhatsApp ? 'Copied!' : 'Copy Text'}</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        handleOpenWhatsApp(currentPreviewStudent);
-                        setPreviewModal({ isOpen: false, type: 'WEEKLY', student: null });
-                      }}
-                      className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#25D366] hover:bg-[#20ba5a] shadow-xs transition cursor-pointer flex items-center gap-1.5"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Open WhatsApp Web</span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <input
-                      type="email"
-                      value={demoEmailOverride}
-                      onChange={(e) => setDemoEmailOverride(e.target.value)}
-                      placeholder="Optional: real Gmail for live demo"
-                      className="px-3 py-2 rounded-xl text-xs border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-56"
-                    />
-                    <button
-                      onClick={() => {
-                        if (previewModal.type === 'WEEKLY') {
-                          handleSendWeeklySummary(currentPreviewStudent.studentId, currentPreviewStudent.studentName, demoEmailOverride);
-                        } else {
-                          handleSendRiskAlert(currentPreviewStudent.studentId, currentPreviewStudent.studentName, demoEmailOverride);
-                        }
-                        setPreviewModal({ isOpen: false, type: 'WEEKLY', student: null });
-                      }}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition cursor-pointer flex items-center gap-1.5 ${
-                        previewModal.type === 'WEEKLY' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-rose-600 hover:bg-rose-700'
-                      }`}
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>{demoEmailOverride.trim() ? 'Send Live to Gmail' : 'Send This Email Now'}</span>
-                    </button>
-                  </>
-                )}
+                <input
+                  type="email"
+                  value={demoEmailOverride}
+                  onChange={(e) => setDemoEmailOverride(e.target.value)}
+                  placeholder="Optional: real Gmail for live demo"
+                  className="px-3 py-2 rounded-xl text-xs border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-56"
+                />
+                <button
+                  onClick={() => {
+                    if (previewModal.type === 'WEEKLY') {
+                      handleSendWeeklySummary(currentPreviewStudent.studentId, currentPreviewStudent.studentName, demoEmailOverride);
+                    } else {
+                      handleSendRiskAlert(currentPreviewStudent.studentId, currentPreviewStudent.studentName, demoEmailOverride);
+                    }
+                    setPreviewModal({ isOpen: false, type: 'WEEKLY', student: null });
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition cursor-pointer flex items-center gap-1.5 ${
+                    previewModal.type === 'WEEKLY' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-rose-600 hover:bg-rose-700'
+                  }`}
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{demoEmailOverride.trim() ? 'Send Live to Gmail' : 'Send This Email Now'}</span>
+                </button>
               </div>
             </div>
           </div>

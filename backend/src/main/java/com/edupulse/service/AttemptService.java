@@ -149,7 +149,7 @@ public class AttemptService {
                         "<p>Hello " + student.getName() + ",</p>" +
                         "<p>You completed <strong>" + attempt.getQuiz().getTitle() + "</strong> with a score of <strong>" + scorePercentage + "%</strong>.</p>" +
                         "<p>Don't be discouraged! EduPulse has generated personalized adaptive recommendations and prerequisites to help you strengthen these concepts.</p>" +
-                        "<p>Review your tailored study path at <a href=\"http://localhost:5173\">EduPulse</a>.</p>" +
+                        emailService.buildPortalLinksBlock("#4f46e5") +
                         "</body></html>";
                 emailService.sendEmail(student, "LOW_SCORE_ALERT", "Academic Advisory: Support for " + attempt.getQuiz().getTitle(), html);
             } catch (Exception ex) {
