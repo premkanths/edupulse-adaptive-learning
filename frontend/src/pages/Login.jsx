@@ -372,14 +372,14 @@ export const Login = () => {
             </button>
           </div>
 
-          {/* Interactive Modal Launcher for All 50 Students & 3 Teachers */}
+          {/* Interactive Modal Launcher for All Students & Teachers */}
           <button
             type="button"
             onClick={() => setShowDemoModal(true)}
             className="w-full py-2.5 px-4 rounded-xl text-xs font-bold border border-indigo-300/80 dark:border-indigo-800/80 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 animate-pulse" />
-            <span>Select from all 50 Students & 3 Teachers</span>
+            <span>Select from All Students (Live Gmail + Cohort) &amp; 4 Teachers</span>
           </button>
         </div>
 
@@ -441,7 +441,7 @@ export const Login = () => {
                 }`}
               >
                 <GraduationCap className="w-4 h-4" />
-                <span>50 Students</span>
+                <span>Students</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${demoTab === 'STUDENTS' ? 'bg-indigo-700 text-white' : 'bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
                   {filteredStudents.length}
                 </span>
@@ -746,7 +746,7 @@ export const Login = () => {
             <div className="p-3 sm:p-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-950/80 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                All 54 demo accounts pre-seeded with active academic records
+                All seeded live Gmail, student cohort, faculty &amp; admin demo accounts ready
               </span>
               <button
                 type="button"
