@@ -26,90 +26,254 @@ import {
   ListCollapse,
   ListOrdered,
   FolderOpen,
-  Play
+  Play,
+  Globe,
+  Search,
+  ExternalLink,
+  PenTool,
+  Image as ImageIcon
 } from 'lucide-react';
 
 // ============================================================================
-// 4 SUBJECTS: MASTER Q&A RUBRICS + REALISTIC QUESTION BANKS (50 PTS EACH)
+// DOWNLOADABLE REALISTIC HUMAN-HANDWRITTEN EXAM PAPER PNG GENERATOR (CANVAS)
+// ============================================================================
+function wrapCanvasText(ctx, text, maxWidth) {
+  const words = String(text || '').split(' ');
+  const lines = [];
+  let line = '';
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = words[i];
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function downloadHandwrittenSheetPng(student) {
+  if (!student) return;
+  const width = 1080;
+  const lineH = 34;
+  const startY = 175;
+  const leftMarginX = 112;
+  const textMaxW = width - leftMarginX - 95;
+
+  // Estimate height cleanly
+  const tempCanvas = document.createElement('canvas');
+  const tCtx = tempCanvas.getContext('2d');
+  tCtx.font = "600 24px 'Caveat', 'Kalam', cursive";
+  let neededLines = 4;
+  student.questions.forEach((q) => {
+    neededLines += 2;
+    neededLines += wrapCanvasText(tCtx, q.studentAnswer, textMaxW).length;
+    neededLines += 2;
+  });
+
+  const height = Math.max(1280, startY + neededLines * lineH + 90);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // Warm notebook paper background
+  ctx.fillStyle = '#fffdf5';
+  ctx.fillRect(0, 0, width, height);
+
+  // Horizontal ruled blue notebook lines
+  ctx.strokeStyle = '#cfe0f5';
+  ctx.lineWidth = 1;
+  for (let y = startY - 24; y < height - 30; y += lineH) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+
+  // Double red vertical margin lines
+  ctx.strokeStyle = '#e11d48';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(92, 0);
+  ctx.lineTo(92, height);
+  ctx.stroke();
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(98, 0);
+  ctx.lineTo(98, height);
+  ctx.stroke();
+
+  // Binder punch holes
+  [220, Math.round(height * 0.5), height - 220].forEach((hy) => {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(46, hy, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.stroke();
+  });
+
+  // Exam Sheet Top Header Box
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(114, 24, width - 150, 114);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText(`EDUPULSE EXAM ANSWER BOOKLET — ${student.subject.toUpperCase()} (${student.subjectCode})`, 132, 54);
+  ctx.font = '15px sans-serif';
+  ctx.fillStyle = '#475569';
+  ctx.fillText(`Exam: ${student.examTitle}   |   Evaluator: ${student.evaluatorName}`, 132, 80);
+
+  // Handwritten Name + Roll No in blue ballpoint pen
+  ctx.fillStyle = '#1e3a8a';
+  ctx.font = "700 26px 'Caveat', 'Kalam', cursive";
+  ctx.fillText(`Name: ${student.studentName}      Roll No: ${student.rollNo}`, 132, 118);
+
+  // Red-ink teacher total score circle at top-right
+  ctx.save();
+  ctx.translate(width - 125, 82);
+  ctx.rotate(-0.08);
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 58, 34, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#dc2626';
+  ctx.font = "700 28px 'Caveat', cursive";
+  ctx.textAlign = 'center';
+  ctx.fillText(`${student.totalScore} / ${student.maxScore}`, 0, 9);
+  ctx.restore();
+
+  // Write each question & student's blue handwritten response on ruled lines
+  let y = startY;
+  student.questions.forEach((q) => {
+    // Question label on left margin & prompt in dark grey
+    ctx.fillStyle = '#dc2626';
+    ctx.font = "700 22px 'Caveat', cursive";
+    ctx.fillText(q.qNo, 28, y);
+
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 14px sans-serif';
+    const qShort = q.questionText.length > 96 ? `${q.questionText.slice(0, 93)}...` : q.questionText;
+    ctx.fillText(`Q: ${qShort}`, leftMarginX, y - 4);
+    y += lineH;
+
+    // Student handwritten answer in blue ink
+    ctx.fillStyle = '#1d4ed8';
+    ctx.font = "600 25px 'Caveat', 'Kalam', cursive";
+    const ansLines = wrapCanvasText(ctx, `Ans: ${q.studentAnswer}`, textMaxW - 55);
+    ansLines.forEach((ln) => {
+      ctx.fillText(ln, leftMarginX + 6, y);
+      y += lineH;
+    });
+
+    // Red pen grade mark + short note
+    ctx.fillStyle = q.deductedMarks === 0 ? '#15803d' : '#dc2626';
+    ctx.font = "700 23px 'Caveat', cursive";
+    const markNote =
+      q.deductedMarks === 0
+        ? `[✓ ${q.awardedMarks}/${q.maxMarks} — Good!]`
+        : `[${q.awardedMarks}/${q.maxMarks} — ${q.deductionDetails}]`;
+    const noteLines = wrapCanvasText(ctx, markNote, textMaxW - 20);
+    noteLines.forEach((nl) => {
+      ctx.fillText(nl, leftMarginX + 12, y);
+      y += lineH;
+    });
+
+    y += Math.round(lineH * 0.5);
+  });
+
+  const link = document.createElement('a');
+  link.download = `${student.studentName.replace(/\s+/g, '_')}_${student.subjectCode}_Handwritten.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+// ============================================================================
+// 4 SUBJECTS: SUPER SIMPLE QUESTIONS & ANSWERS (50 MARKS EACH)
 // ============================================================================
 const SUBJECT_PAPERS = {
   os: {
     id: 'os',
     subject: 'Operating Systems',
     subjectCode: 'CS501',
-    examTitle: 'Mid-Term Assessment 2026',
+    examTitle: 'Simple Concept Test 2026',
     evaluatorName: 'Prof. Ada Lovelace',
     maxScore: 50,
     passingScore: 20,
     rubricOverview:
-      'Step-by-step evaluation against official OS rubric: state diagrams, scheduling Gantt trace, Banker safety matrices, synchronization primitives, and page fault handling.',
-    sampleFileName: 'OS_CS501_MidTerm_10_Answer_Sheets.pdf',
+      'Simple grading on clear everyday concepts: what an OS does, Round Robin turns, Deadlock, RAM vs Hard Disk, and Virtual Memory.',
+    sampleFileName: 'OS_CS501_Simple_10_Answer_Sheets.pdf',
     defaultPdfUrl: '/demo_files/Evaluated_Answer_Paper_RohanGupta_OS.pdf',
+    webSearchQuery: 'operating systems handwritten exam answer sheet sample',
     questions: [
       {
         qNo: 'Q1',
-        topic: '5-State Process Lifecycle & PCB',
+        topic: 'What is an OS & 5 States',
         maxMarks: 10,
-        questionText: 'Explain the 5-state process lifecycle (New, Ready, Running, Waiting, Terminated) and list 5 fields in a Process Control Block (PCB).',
-        correctAnswer: 'New -> Ready <-> Running -> Terminated (Running -> Waiting -> Ready on I/O). PCB stores PID, Process State, Program Counter, CPU Registers, Memory Limits, and Open File Descriptors.',
-        rubricPoints: ['5-state transition diagram (5 pts)', 'At least 5 valid PCB attributes (5 pts)'],
-        strongAns: 'Drew complete 5-state lifecycle diagram with Admit, Dispatch, Interrupt, I/O Wait, and Exit transitions. Defined PID, PC, Registers, Memory Limits, and Open Files in PCB.',
-        midAns: 'Drew the 5 states accurately with transitions, but only listed 3 PCB fields (PID, PC, Registers) and omitted memory limits and I/O status info.',
-        midReason: '-3 marks: Listed only 3 PCB fields instead of the required 5 attributes.',
-        weakAns: 'Listed state names without explaining I/O Waiting -> Ready transition and left PCB fields mostly blank.',
-        weakReason: '-6 marks: Missing Waiting-to-Ready I/O transition and missing PCB field definitions.'
+        questionText: 'What does an Operating System do, and what are the 5 states of a running program?',
+        correctAnswer: 'An OS connects users to hardware and manages memory/CPU. The 5 states are: New, Ready, Running, Waiting, and Finished.',
+        rubricPoints: ['Explains OS role clearly (5 pts)', 'Names all 5 states (5 pts)'],
+        strongAns: 'An OS is the main software between us and computer hardware. A program moves through 5 simple steps: New, Ready, Running, Waiting (for input/files), and Finished.',
+        midAns: 'An OS helps open apps on hardware. The 4 steps are New, Ready, Running, and Finished.',
+        midReason: '-3 marks: Missed the "Waiting" state when a program pauses for input or disk.',
+        weakAns: 'An Operating System is just a folder where we save photos and songs.',
+        weakReason: '-6 marks: Did not explain hardware control or name any of the 5 program states.'
       },
       {
         qNo: 'Q2',
-        topic: 'Round Robin CPU Scheduling (q=2ms)',
+        topic: 'Round Robin Turn-Taking',
         maxMarks: 10,
-        questionText: 'For P1(6ms), P2(4ms), P3(2ms) arriving at t=0 with Round Robin q=2ms, draw the Gantt chart and compute average turnaround time.',
-        correctAnswer: 'Gantt: P1(0-2), P2(2-4), P3(4-6), P1(6-8), P2(8-10? No, P2 finishes at t=8 after its 2nd 2ms slice!), P1(8-10). Completion: P1=10, P2=8, P3=6. Avg TAT = (10+8+6)/3 = 8.00ms.',
-        rubricPoints: ['Accurate Gantt chart (5 pts)', 'Correct Completion & Average Turnaround Time (5 pts)'],
-        strongAns: 'Constructed exact Gantt chart P1(0-2), P2(2-4), P3(4-6), P1(6-8), P2(8-10->wait: P2 4ms finishes at 8), P1=10, P2=8, P3=6. Avg TAT = 8.00ms.',
-        midAns: 'Gave P2 an extra 2ms slot after its 4ms burst finished, inflating P1 completion to 12ms and computing Avg TAT = 9.33ms.',
-        midReason: '-3 marks: Arithmetic slip on Gantt chart—gave P2 an extra execution slice after finishing 4ms burst.',
-        weakAns: 'Used FCFS order P1(0-6), P2(6-10), P3(10-12) instead of preemptive Round Robin time slicing.',
-        weakReason: '-7 marks: Applied FCFS scheduling instead of Round Robin with time quantum q=2ms.'
+        questionText: 'How does Round Robin CPU scheduling share time fairly between 3 apps?',
+        correctAnswer: 'Each app gets an equal small time slice (for example 2 ms) in a circle. After its turn, it goes to the back of the line.',
+        rubricPoints: ['Equal small time slice idea (5 pts)', 'Queue rotation so none waits forever (5 pts)'],
+        strongAns: 'Round Robin gives every waiting app an equal short turn (like 2ms). When time ends, it pauses the app and moves it to the back of the queue so all apps feel fast.',
+        midAns: 'Round Robin runs the first app completely until it ends, and only then starts the second app.',
+        midReason: '-3 marks: That is First-Come First-Served; Round Robin takes small equal turns.',
+        weakAns: 'Round Robin deletes the slowest app so the fast app finishes quickly.',
+        weakReason: '-7 marks: Wrong — Round Robin never deletes apps; it shares CPU turns fairly.'
       },
       {
         qNo: 'Q3',
-        topic: "Banker's Algorithm & Safe State",
+        topic: 'Deadlock (Traffic Jam)',
         maxMarks: 10,
-        questionText: 'Given Available=[3,3,2], Allocation, and Max matrices: compute Need = Max - Allocation, find a Safe Sequence, and check if P1 request [1,0,2] is safe.',
-        correctAnswer: 'Need = Max - Allocation: P0=[7,4,3], P1=[1,2,2], P2=[6,0,0], P3=[0,1,1], P4=[4,3,1]. Safe sequence: <P1, P3, P4, P0, P2>. Request [1,0,2] <= Need and Available, and resulting state remains safe.',
-        rubricPoints: ['Need Matrix derivation (3 pts)', 'Safe Sequence execution trace (4 pts)', 'Resource Request safety check (3 pts)'],
-        strongAns: 'Derived complete Need matrix, verified P1 and P3 first, produced valid safe sequence <P1, P3, P4, P0, P2>, and re-ran safety loop after granting [1,0,2].',
-        midAns: 'Computed the Need matrix accurately and found <P1, P3, P4, P0, P2>, but skipped re-running the safety check for P1 request [1,0,2].',
-        midReason: '-3 marks: Skipped Part (c) safety verification after pretending to allocate P1 request [1,0,2].',
-        weakAns: 'Wrote "System is safe because Available [3,3,2] is positive so deadlock cannot happen" without computing Need matrix or safe sequence.',
-        weakReason: '-8 marks: Confused positive Available resources with a Safe State; omitted Need matrix and safety loop.'
+        questionText: 'What is a Deadlock? Explain with one easy real-life example.',
+        correctAnswer: 'Deadlock happens when two programs wait for each other forever. Example: Two cars facing each other on a narrow bridge and neither moves back.',
+        rubricPoints: ['Mutual waiting meaning (5 pts)', 'Clear everyday example (5 pts)'],
+        strongAns: 'Deadlock is a freeze where App 1 holds File A and wants File B, while App 2 holds File B and wants File A. It is just like two cars stuck face-to-face on a one-lane bridge.',
+        midAns: 'Deadlock means the laptop becomes slow when we open too many YouTube tabs.',
+        midReason: '-3 marks: That is slow memory, not two programs blocking each other forever.',
+        weakAns: 'Deadlock means entering a wrong phone PIN 3 times.',
+        weakReason: '-8 marks: Confused a screen password lock with resource deadlock.'
       },
       {
         qNo: 'Q4',
-        topic: 'Semaphores & Mutex Locks',
+        topic: 'RAM vs Hard Disk (SSD)',
         maxMarks: 10,
-        questionText: 'Contrast Mutex Locks and Counting Semaphores. Show sleep/wakeup wait() and signal() definitions avoiding busy waiting.',
-        correctAnswer: 'Mutex is a binary locking mechanism with ownership; Counting Semaphore manages N resource instances. Use block() and wakeup(P) with a waiting PCB queue instead of spinloops.',
-        rubricPoints: ['Mutex vs Semaphore contrast (5 pts)', 'Non-busy waiting block()/wakeup() queue logic (5 pts)'],
-        strongAns: 'Explained lock ownership difference and wrote waiting-list semaphore struct using block() and wakeup(P) to prevent CPU busy-waiting.',
-        midAns: 'Defined Mutex and Counting Semaphore clearly, but wrote busy-wait spinlock while(S<=0); instead of blocked process queue.',
-        midReason: '-3 marks: Used busy-waiting spinloop instead of queue-based block()/wakeup() implementation.',
-        weakAns: 'Described both as simple boolean flags without showing wait() / signal() atomic logic.',
-        weakReason: '-6 marks: Incorrect definition of counting semaphore and missing wait()/signal() operations.'
+        questionText: 'Write two simple differences between RAM and Hard Disk (SSD).',
+        correctAnswer: '1. RAM is fast temporary memory wiped when power turns off. 2. Hard Disk/SSD saves files safely forever even when switched off.',
+        rubricPoints: ['Temporary vs permanent storage (5 pts)', 'Speed / purpose difference (5 pts)'],
+        strongAns: 'RAM holds apps open right now and forgets everything when power shuts off. Hard Disk or SSD stores files, photos, and movies permanently even with power off.',
+        midAns: 'RAM is small and Hard Disk is big, and both lose all data when power turns off.',
+        midReason: '-3 marks: Hard Disk/SSD keeps your data safe after shutdown; only RAM gets wiped.',
+        weakAns: 'RAM and Hard Disk are two names for the exact same part.',
+        weakReason: '-6 marks: Did not separate temporary RAM from permanent disk storage.'
       },
       {
         qNo: 'Q5',
-        topic: 'Virtual Memory & Page Fault Routine',
+        topic: 'Virtual Memory',
         maxMarks: 10,
-        questionText: 'Explain Virtual Memory and detail the step-by-step OS & hardware sequence when a Page Fault trap occurs.',
-        correctAnswer: '1. Invalid page table bit traps to OS. 2. Save process state. 3. Validate address. 4. Find free frame. 5. Disk I/O loads page. 6. Set valid bit=1. 7. Restart instruction.',
-        rubricPoints: ['Virtual memory concept (3 pts)', 'Ordered 7-step page fault handler sequence (7 pts)'],
-        strongAns: 'Explained logical vs physical address separation and wrote all 7 kernel steps from trap interrupt through disk fetch to restarting the instruction.',
-        midAns: 'Explained demand paging well and covered disk I/O + valid bit update, but forgot instruction restart after trap return.',
-        midReason: '-2 marks: Omitted final step of restoring registers and restarting the faulted instruction.',
-        weakAns: 'Left page fault handling steps unattempted; only wrote one sentence defining RAM.',
-        weakReason: '-8 marks: Missing kernel trap, free-frame lookup, disk fetch, and page table update sequence.'
+        questionText: 'Why does a computer use Virtual Memory when RAM becomes full?',
+        correctAnswer: 'The OS borrows a small piece of free Hard Disk space to act like extra backup RAM so open apps do not crash.',
+        rubricPoints: ['Uses disk as backup RAM (6 pts)', 'Stops out-of-memory crash (4 pts)'],
+        strongAns: 'When RAM runs full, Virtual Memory borrows spare space on the Hard Disk to temporarily hold idle app parts, stopping apps from crashing.',
+        midAns: 'Virtual Memory deletes old apps forever from RAM to free space.',
+        midReason: '-2 marks: It does not delete them; it safely parks them on disk and brings them back.',
+        weakAns: 'Virtual Memory means storing files online in Google Drive.',
+        weakReason: '-8 marks: Confused cloud backup (Google Drive) with local disk Virtual Memory.'
       }
     ]
   },
@@ -118,79 +282,80 @@ const SUBJECT_PAPERS = {
     id: 'dbms',
     subject: 'Database Management Systems',
     subjectCode: 'CS402',
-    examTitle: 'Midterm Examination 2026',
+    examTitle: 'Simple Concept Test 2026',
     evaluatorName: 'Prof. Alan Turing',
     maxScore: 50,
     passingScore: 20,
     rubricOverview:
-      'Evaluated on functional dependency closure accuracy, BCNF lossless join proofs, relational division SQL, B+ Tree leaf splits, and Strict 2PL recoverability.',
-    sampleFileName: 'DBMS_CS402_MidTerm_10_Answer_Sheets.pdf',
+      'Simple database basics: Primary Key, basic SQL SELECT/WHERE, why we split tables, Foreign Key links, and safe bank transactions.',
+    sampleFileName: 'DBMS_CS402_Simple_10_Answer_Sheets.pdf',
     defaultPdfUrl: '/demo_files/Evaluated_Answer_Paper_AnanyaPatel_DBMS.pdf',
+    webSearchQuery: 'dbms sql handwritten exam answer sheet sample',
     questions: [
       {
         qNo: 'Q1',
-        topic: 'BCNF Normalization & Lossless Join',
+        topic: 'Primary Key',
         maxMarks: 10,
-        questionText: 'Given R(A,B,C,D,E) with F={A->BC, CD->E, B->D, E->A}, find Candidate Keys and decompose into BCNF with lossless join proof.',
-        correctAnswer: 'Candidate keys: {A, E, BC, CD}. Violates BCNF at B->D. Decompose into R1(B,D) and R2(A,B,C,E); R1∩R2={B} is superkey of R1, proving lossless join.',
-        rubricPoints: ['All Candidate Keys via closure (4 pts)', 'BCNF split + lossless join proof (6 pts)'],
-        strongAns: 'Derived closures showing A+, E+, BC+, CD+ cover ABCDE. Split B->D into R1(B,D) and R2(A,B,C,E) and proved lossless join via R1∩R2={B}.',
-        midAns: 'Found candidate keys A and E, split B->D into R1(B,D), but skipped proving why the decomposition is lossless.',
-        midReason: '-3 marks: Missed candidate keys BC, CD and omitted formal lossless-join intersection proof.',
-        weakAns: 'Stopped at 1NF/2NF definitions without computing attribute closures or decomposing B->D.',
-        weakReason: '-7 marks: Failed to compute attribute closures or derive BCNF sub-relations.'
+        questionText: 'What is a Primary Key in a table? Give one everyday example.',
+        correctAnswer: 'A unique column that identifies each row with no repeats and no blanks. Example: Student Roll Number or Phone Number.',
+        rubricPoints: ['Unique & not blank rule (6 pts)', 'Valid real example (4 pts)'],
+        strongAns: 'A Primary Key is a unique ID column for every row — two people cannot share it and it cannot stay blank. Example: Student Roll_No.',
+        midAns: 'A Primary Key identifies each row, for example Student First Name.',
+        midReason: '-3 marks: Two students can have the same First Name, so Name is not unique.',
+        weakAns: 'A Primary Key is the admin password used to unlock the database.',
+        weakReason: '-7 marks: Confused a unique row ID column with a login password.'
       },
       {
         qNo: 'Q2',
-        topic: 'Relational Algebra & SQL Division',
+        topic: 'Simple SQL SELECT',
         maxMarks: 10,
-        questionText: 'Write Relational Algebra and SQL queries to find students enrolled in EVERY CS department course.',
-        correctAnswer: 'RA: π_sid,cid(Enrolled) ÷ π_cid(σ_dept="CS"(Course)). SQL: Double-negated NOT EXISTS correlated subquery.',
-        rubricPoints: ['Relational Algebra division query (5 pts)', 'SQL NOT EXISTS double-negation query (5 pts)'],
-        strongAns: 'Wrote exact RA division operator and nested NOT EXISTS SQL returning students with zero un-enrolled CS courses.',
-        midAns: 'Correct Relational Algebra division expression, minor table alias bug in inner SQL NOT EXISTS clause.',
-        midReason: '-2 marks: Inner SQL subquery missed correlation reference to outer student ID.',
-        weakAns: 'Used simple WHERE dept="CS" join which returns students taking ANY CS course instead of EVERY course.',
-        weakReason: '-7 marks: Query returns students in at least one course rather than universal quantification.'
+        questionText: 'Write a simple SQL query to show names of students who got more than 80 marks.',
+        correctAnswer: 'SELECT name FROM students WHERE marks > 80;',
+        rubricPoints: ['SELECT name FROM students (5 pts)', 'WHERE marks > 80 filter (5 pts)'],
+        strongAns: 'SELECT name FROM students WHERE marks > 80;',
+        midAns: 'SELECT name FROM students ORDER BY marks > 80;',
+        midReason: '-2 marks: Used ORDER BY instead of WHERE to filter rows above 80.',
+        weakAns: 'GET students IF marks = 80;',
+        weakReason: '-7 marks: Not valid SQL — missing SELECT ... FROM ... WHERE marks > 80.'
       },
       {
         qNo: 'Q3',
-        topic: 'B+ Tree Leaf Overflow & Split',
+        topic: 'Why Split Big Tables',
         maxMarks: 10,
-        questionText: 'Insert 10, 20, 30, 40 into a B+ Tree (order m=4, max 3 keys/node). Explain how the median key propagates.',
-        correctAnswer: 'When 40 causes leaf [10,20,30] to overflow, copy 30 up to parent AND keep 30 in the right leaf [30,40] because B+ Tree leaves retain all search keys.',
-        rubricPoints: ['Leaf-level key retention rule (6 pts)', 'Linked leaf pointer structure (4 pts)'],
-        strongAns: 'Split leaf into [10,20] and [30,40], copied 30 to root, and maintained sequential leaf-to-leaf pointer link.',
-        midAns: 'Split into [10,20] and [30,40] correctly, but forgot to draw/explain the horizontal sibling pointer linking leaf nodes.',
-        midReason: '-2 marks: Omitted sibling pointer link between split leaf nodes.',
-        weakAns: 'Promoted 30 to parent and DELETED 30 from the leaf node, treating it like a plain B-Tree instead of a B+ Tree.',
-        weakReason: '-6 marks: Deleted split key from leaf level (B-Tree behavior instead of B+ Tree).'
+        questionText: 'Why is it better to split one huge messy table into clean smaller tables (Normalization)?',
+        correctAnswer: 'To stop repeating the same info again and again, save storage space, and avoid spelling/update mistakes.',
+        rubricPoints: ['Removes repeated data (6 pts)', 'Prevents update mistakes (4 pts)'],
+        strongAns: 'Splitting tables stops us from writing a teacher phone number 100 times for 100 students. Changing it once updates it everywhere cleanly.',
+        midAns: 'We split tables just to make the database look bigger with extra columns.',
+        midReason: '-2 marks: Splitting removes repeated data and clutter, not to make tables bigger.',
+        weakAns: 'Normalization means deleting half the rows when the database is slow.',
+        weakReason: '-6 marks: Normalization never deletes student records; it organizes columns cleanly.'
       },
       {
         qNo: 'Q4',
-        topic: 'Two-Phase Locking (2PL) Protocols',
+        topic: 'Foreign Key Link',
         maxMarks: 10,
-        questionText: 'Does Basic 2PL prevent cascading aborts? Contrast Basic 2PL, Strict 2PL, and Rigorous 2PL.',
-        correctAnswer: 'NO—Basic 2PL ensures conflict serializability but NOT cascading-abort freedom. Strict 2PL holds X-locks until commit; Rigorous 2PL holds both S and X locks until commit.',
-        rubricPoints: ['Basic 2PL cascading abort counterexample (5 pts)', 'Strict vs Rigorous 2PL comparison (5 pts)'],
-        strongAns: 'Proved with T1->T2 dirty read example why Basic 2PL suffers cascading rollbacks, and contrasted Strict (X-locks) vs Rigorous (S+X locks).',
-        midAns: 'Correctly stated Basic 2PL allows cascading aborts and defined Strict 2PL, but mixed up Rigorous 2PL lock holding rule.',
-        midReason: '-3 marks: Confused Rigorous 2PL with holding only shared locks instead of all S and X locks.',
-        weakAns: 'Claimed "Yes, Basic 2PL prevents cascading aborts because locks grow and shrink in two phases."',
-        weakReason: '-7 marks: Confused conflict serializability with recoverability / cascading-abort prevention.'
+        questionText: 'What is a Foreign Key and how does it connect two tables?',
+        correctAnswer: 'A column in one table that matches the Primary Key of another table to connect related data safely.',
+        rubricPoints: ['Matches another table Primary Key (6 pts)', 'Stops broken links (4 pts)'],
+        strongAns: 'A Foreign Key is a link ID column. For instance, student_id in Marks points to id in Students so marks can never be entered for a fake student.',
+        midAns: 'A Foreign Key copies the entire student table text inside the marks table.',
+        midReason: '-3 marks: It only stores the small matching ID reference, not the whole table copy.',
+        weakAns: 'A Foreign Key is used when a user translates English data to another language.',
+        weakReason: '-7 marks: Foreign Key means cross-table reference key, nothing to do with languages.'
       },
       {
         qNo: 'Q5',
-        topic: 'Write-Ahead Logging (WAL) & ARIES',
+        topic: 'Safe Bank Transfer (ACID)',
         maxMarks: 10,
-        questionText: 'Explain Write-Ahead Logging (WAL) and the 3 passes of ARIES crash recovery (Analysis, Redo, Undo).',
-        correctAnswer: 'WAL forces log records to stable storage before dirty buffer pages flush to disk. ARIES: Analysis (scan from checkpoint), Redo (repeat history), Undo (reverse losers + write CLRs).',
-        rubricPoints: ['WAL durability rule (4 pts)', 'ARIES Analysis, Redo, Undo passes + CLRs (6 pts)'],
-        strongAns: 'Explained WAL disk flush ordering and detailed Analysis, Redo-history, and Undo passes including Compensation Log Records (CLRs).',
-        midAns: 'Defined WAL and all 3 ARIES passes clearly, omitted Compensation Log Records (CLRs) in Undo.',
-        midReason: '-2 marks: Omitted explanation of CLRs during the Undo pass.',
-        weakAns: 'Wrote only "Undo deletes bad logs and Redo saves good logs" without WAL rule or Analysis pass.',
-        weakReason: '-6 marks: Missing WAL precondition and ARIES 3-pass recovery mechanics.'
+        questionText: 'If power cuts off halfway while sending Rs. 500 from A to B, what must the database do?',
+        correctAnswer: 'Cancel (Rollback) the half-done transfer so A keeps Rs. 500 safely — either all steps finish together or none happen.',
+        rubricPoints: ['Rollback on failure (6 pts)', 'All-or-nothing safety (4 pts)'],
+        strongAns: 'Because of Transactions (Atomicity), if power cuts after taking Rs. 500 from A and before giving to B, the database cancels (rolls back) everything so no money disappears.',
+        midAns: 'Keep Rs. 500 removed from A and ask the customer to write an email.',
+        midReason: '-2 marks: A proper ACID database must automatically undo half-finished changes.',
+        weakAns: 'Erase both bank accounts completely and restart from zero.',
+        weakReason: '-6 marks: Missed Transaction Commit / Rollback concept.'
       }
     ]
   },
@@ -199,79 +364,80 @@ const SUBJECT_PAPERS = {
     id: 'dsa',
     subject: 'Data Structures & Algorithms',
     subjectCode: 'CS301',
-    examTitle: 'CIA-1 Assessment 2026',
+    examTitle: 'Simple Concept Test 2026',
     evaluatorName: 'Prof. Sarah Connor',
     maxScore: 50,
     passingScore: 20,
     rubricOverview:
-      'Graded on tight asymptotic bounds, mathematical loop proofs, BST structural invariants, AVL double rotation mechanics, and heapify complexity.',
-    sampleFileName: 'DSA_CS301_CIA1_10_Answer_Sheets.pdf',
+      'Simple data structure ideas: Stack vs Queue everyday examples, Array vs Linked List, Binary Search phone book trick, Tree Root/Leaf, and Bubble Sort.',
+    sampleFileName: 'DSA_CS301_Simple_10_Answer_Sheets.pdf',
     defaultPdfUrl: '/demo_files/Evaluated_Answer_Paper_AakashVarma_DSA.pdf',
+    webSearchQuery: 'data structures handwritten exam answer sheet sample',
     questions: [
       {
         qNo: 'Q1',
-        topic: 'Master Theorem Recurrence',
+        topic: 'Stack vs Queue',
         maxMarks: 10,
-        questionText: 'Solve T(n) = 4T(n/2) + n^2 using Master Theorem. State case and exact Big-Theta bound.',
-        correctAnswer: 'a=4, b=2, log_2(4)=2 => n^2 compares equally with f(n)=n^2 (Case 2). T(n) = Theta(n^2 log n).',
-        rubricPoints: ['Compute n^(log_b a) = n^2 (4 pts)', 'Identify Case 2 & Theta(n^2 log n) (6 pts)'],
-        strongAns: 'Identified a=4, b=2, n^(log_2 4)=n^2 matching f(n)=n^2, applied Master Theorem Case 2 -> T(n)=Theta(n^2 log n).',
-        midAns: 'Derived n^(log_2 4)=n^2 correctly, but mistakenly wrote Theta(n^2) forgetting the log n multiplier of Case 2.',
-        midReason: '-3 marks: Forgot the log n factor required in Master Theorem Case 2.',
-        weakAns: 'Selected Case 1 and answered Theta(n log n) without comparing n^(log_b a) against f(n).',
-        weakReason: '-7 marks: Incorrect Master Theorem case comparison and wrong bound.'
+        questionText: 'What is the difference between a Stack and a Queue? Give one simple example of each.',
+        correctAnswer: 'Stack is Last-In First-Out (pile of plates: top taken first). Queue is First-In First-Out (ticket line: first person served first).',
+        rubricPoints: ['Stack LIFO + example (5 pts)', 'Queue FIFO + example (5 pts)'],
+        strongAns: 'Stack is LIFO (last on, first off), like a pile of dinner plates. Queue is FIFO (first in, first out), like people standing in a bus ticket line.',
+        midAns: 'Stack takes the top plate first, and Queue also serves the last person in line first.',
+        midReason: '-3 marks: In a Queue, the FIRST person in line goes out first (FIFO), not the last person.',
+        weakAns: 'Stack and Queue are tools used only to draw pie charts.',
+        weakReason: '-7 marks: Missed LIFO vs FIFO order and real-life examples.'
       },
       {
         qNo: 'Q2',
-        topic: "Floyd's Cycle Detection",
+        topic: 'Array vs Linked List',
         maxMarks: 10,
-        questionText: 'Explain Tortoise & Hare cycle detection in a linked list and prove why fast and slow pointers must collide.',
-        correctAnswer: 'Slow moves 1 step, fast moves 2 steps. Inside a cycle of length C, gap closes by 1 per step, guaranteeing meeting within C steps.',
-        rubricPoints: ['Two-pointer traversal logic (5 pts)', 'Relative distance convergence proof (5 pts)'],
-        strongAns: 'Wrote clean 1-step/2-step pointer code and proved relative distance decreases by 1 mod C each iteration.',
-        midAns: 'Correct algorithm and code, but stated "fast eventually catches slow" without showing step-by-step gap reduction proof.',
-        midReason: '-2 marks: Informal argument without relative distance convergence proof.',
-        weakAns: 'Suggested sorting the linked list first to find duplicates instead of O(1)-space two-pointer algorithm.',
-        weakReason: '-6 marks: Did not use slow/fast pointers; sorting breaks O(1) auxiliary space constraint.'
+        questionText: 'How is a Linked List different from a normal Array?',
+        correctAnswer: 'Arrays sit together side-by-side in memory (fast number lookup). Linked List boxes sit anywhere and hold an arrow/link pointing to the next box (easy insert/delete).',
+        rubricPoints: ['Side-by-side vs pointer arrows (6 pts)', 'Fast lookup vs easy insert (4 pts)'],
+        strongAns: 'An Array sits side-by-side like numbered movie seats so jumping to seat #4 is instant. A Linked List stores boxes anywhere connected by next-pointers, making adding items in the middle easy.',
+        midAns: 'Arrays hold numbers only while Linked Lists hold English words only.',
+        midReason: '-2 marks: Both can hold numbers or words; the real difference is fixed blocks vs next pointers.',
+        weakAns: 'A Linked List is a clickable website link on Google.',
+        weakReason: '-6 marks: Confused web hyperlinks with memory pointer nodes.'
       },
       {
         qNo: 'Q3',
-        topic: 'BST Deletion (2 Children)',
+        topic: 'Binary Search Trick',
         maxMarks: 10,
-        questionText: 'Explain step-by-step how to delete a Binary Search Tree node having TWO children.',
-        correctAnswer: 'Replace node value with its In-order Successor (smallest node in right subtree) or In-order Predecessor (largest in left subtree), then delete that successor node.',
-        rubricPoints: ['In-order Successor/Predecessor rule (6 pts)', 'Preserve BST ordering invariant (4 pts)'],
-        strongAns: 'Replaced target with minimum node in right subtree (In-order Successor) and deleted the successor cleanly while keeping left < root < right.',
-        midAns: 'Mentioned In-order Successor correctly, but forgot to recursively delete the duplicate successor node from the right subtree.',
-        midReason: '-3 marks: Left duplicate node in right subtree after copying successor key.',
-        weakAns: 'Wrote "Replace the deleted node with any leaf node in the tree" — breaking BST ordering!',
-        weakReason: '-7 marks: Replacing with an arbitrary leaf destroys BST left < root < right invariant.'
+        questionText: 'Explain how Binary Search finds a name quickly inside an alphabetical phone book.',
+        correctAnswer: 'Open right to the middle page. Check if the name is before or after, throw away the wrong half, and repeat on the remaining half.',
+        rubricPoints: ['Start in middle of sorted list (5 pts)', 'Cut half each step (5 pts)'],
+        strongAns: 'Open the middle page first. Since names are A-to-Z, if our name comes later we ignore the whole first half and open the middle of the second half — cutting work in half each check.',
+        midAns: 'Check the middle page once, then read every single page from Page 1 one by one.',
+        midReason: '-3 marks: Reading one by one is slow Linear Search; Binary Search keeps cutting in half.',
+        weakAns: 'Flip to random pages with your eyes closed until you see the name.',
+        weakReason: '-7 marks: Random guessing is not Binary Search.'
       },
       {
         qNo: 'Q4',
-        topic: 'AVL Tree LR Double Rotation',
+        topic: 'Tree Root & Leaf',
         maxMarks: 10,
-        questionText: 'Insert 30, 10, 20 into an AVL tree. Identify imbalance, balance factors, and perform rotation.',
-        correctAnswer: 'Node 30 has BF=+2, Node 10 has BF=-1 -> Left-Right (LR) zigzag imbalance. Fix with DOUBLE rotation: Left on 10, then Right on 30 -> Root 20 (L=10, R=30).',
-        rubricPoints: ['Identify BF (+2, -1) LR case (4 pts)', 'Double rotation Left(10) then Right(30) (6 pts)'],
-        strongAns: 'Identified BF(30)=+2, BF(10)=-1 as LR case, applied Left rotation on 10 then Right rotation on 30 producing balanced root 20.',
-        midAns: 'Correctly calculated Balance Factors +2 and -1, rotated properly to root 20, minor notation mix-up labeling LL vs LR.',
-        midReason: '-2 marks: Mislabeled LR case name despite producing valid final balanced tree.',
-        weakAns: 'Applied a single Right rotation on node 30, leaving 20 attached incorrectly and violating BST/AVL balance.',
-        weakReason: '-6 marks: Used single rotation on a Left-Right (LR) zigzag imbalance instead of double rotation.'
+        questionText: 'In a Binary Tree, what do the words "Root Node" and "Leaf Node" mean?',
+        correctAnswer: 'Root Node is the single top starting node. Leaf Nodes are the bottom end nodes that have zero children.',
+        rubricPoints: ['Root at top with no parent (5 pts)', 'Leaf at bottom with zero children (5 pts)'],
+        strongAns: 'Root Node is the very top parent node where the tree begins. Leaf Nodes are the bottom end nodes that have no child nodes hanging under them.',
+        midAns: 'Root is at the top and Leaf means any node sitting in the middle of the tree.',
+        midReason: '-2 marks: Leaf nodes only sit at the ends with ZERO children, not middle nodes.',
+        weakAns: 'A Binary Tree can have 10 branches on every node like an oak tree.',
+        weakReason: '-6 marks: Binary tree nodes have at most 2 children, and missed Root/Leaf meaning.'
       },
       {
         qNo: 'Q5',
-        topic: 'Build-Max-Heap Complexity',
+        topic: 'Why Sort & Bubble Sort',
         maxMarks: 10,
-        questionText: 'Convert [4,10,3,5,1] to a Max-Heap and prove why Build-Max-Heap runs in O(n) linear time.',
-        correctAnswer: 'Final heap: [10,5,3,4,1]. Bottom-up Build-Max-Heap runs in O(n) because leaf-heavy lower levels have height 0-1 (sum h/2^h converges to 2).',
-        rubricPoints: ['Correct Max-Heap array [10,5,3,4,1] (5 pts)', 'O(n) bottom-up height summation proof (5 pts)'],
-        strongAns: 'Built [10,5,3,4,1] step-by-step and proved sum(n/2^(h+1) * O(h)) = O(n) linear complexity.',
-        midAns: 'Built valid heap [10,5,3,4,1], but claimed Build-Max-Heap takes O(n log n) instead of O(n).',
-        midReason: '-4 marks: Confused n successive insertions O(n log n) with bottom-up Build-Max-Heap O(n).',
-        weakAns: 'Sorted array in ascending order [1,3,4,5,10] instead of building a Max-Heap.',
-        weakReason: '-7 marks: Confused sorted min-order array with Max-Heap parent >= children property.'
+        questionText: 'Why do we sort data first, and how does Bubble Sort arrange numbers?',
+        correctAnswer: 'Sorted lists let us search way faster. Bubble Sort checks two neighbor numbers at a time and swaps them if they are in the wrong order.',
+        rubricPoints: ['Faster search after sorting (4 pts)', 'Neighbor compare & swap loop (6 pts)'],
+        strongAns: 'Sorting arranges items in order so Binary Search works fast. Bubble Sort walks left-to-right comparing every pair of neighbors and swapping them until the largest number bubbles to the end.',
+        midAns: 'Bubble Sort picks the middle item directly and never swaps neighbor numbers.',
+        midReason: '-4 marks: Bubble Sort always compares and swaps adjacent pairs step-by-step.',
+        weakAns: 'Bubble Sort draws colorful round bubbles on the screen.',
+        weakReason: '-7 marks: Confused sorting method with visual bubble graphics.'
       }
     ]
   },
@@ -280,79 +446,80 @@ const SUBJECT_PAPERS = {
     id: 'cn',
     subject: 'Computer Networks',
     subjectCode: 'CS405',
-    examTitle: 'CIA-2 Assessment 2026',
+    examTitle: 'Simple Concept Test 2026',
     evaluatorName: 'Prof. Sarah Connor',
     maxScore: 50,
     passingScore: 20,
     rubricOverview:
-      'Evaluated on OSI encapsulation order, CIDR /26 subnet math, ARP resolution flow, TCP congestion window dynamics, and OSPF Dijkstra shortest paths.',
-    sampleFileName: 'CN_CS405_CIA2_10_Answer_Sheets.pdf',
+      'Simple networking concepts: IP vs MAC address, DNS phone book, Switch vs Router, why HTTPS is safe, and TCP vs UDP speed vs accuracy.',
+    sampleFileName: 'CN_CS405_Simple_10_Answer_Sheets.pdf',
     defaultPdfUrl: '/demo_files/OS_Module4_Process_Scheduling_and_Deadlocks.pdf',
+    webSearchQuery: 'computer networks handwritten exam answer sheet sample',
     questions: [
       {
         qNo: 'Q1',
-        topic: 'OSI Model & Encapsulation',
+        topic: 'IP vs MAC Address',
         maxMarks: 10,
-        questionText: 'List the 7 OSI layers top-to-bottom and identify PDU names at Transport, Network, and Data Link layers.',
-        correctAnswer: 'Application, Presentation, Session, Transport (Segment), Network (Packet), Data Link (Frame), Physical (Bits).',
-        rubricPoints: ['All 7 layers in exact order (5 pts)', 'Correct Segment / Packet / Frame PDUs (5 pts)'],
-        strongAns: 'Listed all 7 layers in exact top-down order and matched Segment (L4), Packet (L3), Frame (L2), Bits (L1).',
-        midAns: 'Listed all 7 layers correctly, swapped Session and Presentation order and mixed Segment vs Packet.',
-        midReason: '-3 marks: Swapped Layer 5/6 order and confused Transport Segment with Network Packet.',
-        weakAns: 'Listed only 4 TCP/IP layers instead of the 7 OSI layers requested.',
-        weakReason: '-6 marks: Provided TCP/IP 4-layer stack instead of 7-layer OSI model.'
+        questionText: 'What is the simple difference between an IP address and a MAC address?',
+        correctAnswer: 'IP address is your temporary location address on Wi-Fi/Internet. MAC address is the permanent hardware serial number built into your device chip.',
+        rubricPoints: ['Changing network IP (5 pts)', 'Permanent factory MAC (5 pts)'],
+        strongAns: 'An IP address changes when you move from home Wi-Fi to college Wi-Fi. A MAC address is burned into your Wi-Fi chip at the factory and never changes.',
+        midAns: 'Both IP and MAC change every morning when you open Google Chrome.',
+        midReason: '-3 marks: MAC address is permanent hardware ID; Chrome does not create MAC or IP.',
+        weakAns: 'MAC address only exists inside Apple MacBook laptops.',
+        weakReason: '-6 marks: MAC (Media Access Control) exists on all phones, PCs, and laptops.'
       },
       {
         qNo: 'Q2',
-        topic: 'CIDR Subnetting (/26)',
+        topic: 'What DNS Does',
         maxMarks: 10,
-        questionText: 'For network 192.168.10.0/26, compute Subnet Mask, total usable hosts, and Broadcast Address.',
-        correctAnswer: 'Mask: 255.255.255.192 (6 host bits => 2^6 - 2 = 62 usable hosts). First subnet range 192.168.10.0 - .63; Broadcast = 192.168.10.63.',
-        rubricPoints: ['Mask 255.255.255.192 (4 pts)', '62 usable hosts & .63 broadcast (6 pts)'],
-        strongAns: 'Computed 32-26=6 host bits, mask 255.255.255.192, usable hosts 64-2=62, broadcast 192.168.10.63.',
-        midAns: 'Found mask 255.255.255.192 and broadcast .63, but reported 64 usable hosts forgetting to subtract network and broadcast addresses.',
-        midReason: '-2 marks: Forgot "- 2" for network and broadcast addresses (reported 64 instead of 62).',
-        weakAns: 'Used /24 mask (255.255.255.0) and answered 254 hosts.',
-        weakReason: '-7 marks: Ignored /26 CIDR prefix bits and defaulted to Class C /24.'
+        questionText: 'Why do we need DNS when we type www.google.com in a browser?',
+        correctAnswer: 'DNS works like a phone book: it turns human names like google.com into computer IP numbers.',
+        rubricPoints: ['Phone book analogy (4 pts)', 'Name-to-IP translation (6 pts)'],
+        strongAns: 'Humans remember names like google.com, but computers need IP numbers. DNS automatically looks up google.com and hands back its IP number in milliseconds.',
+        midAns: 'DNS boosts download speed by compressing large video files.',
+        midReason: '-2 marks: DNS translates website names to IP numbers; it does not compress videos.',
+        weakAns: 'DNS stands for Download Network Speed.',
+        weakReason: '-7 marks: Wrong — DNS means Domain Name System (name-to-IP lookup).'
       },
       {
         qNo: 'Q3',
-        topic: 'ARP & MAC Address Resolution',
+        topic: 'Switch vs Router',
         maxMarks: 10,
-        questionText: 'Explain step-by-step how ARP resolves an IPv4 address to a 48-bit MAC address on a LAN.',
-        correctAnswer: 'Host checks ARP cache; on miss broadcasts ARP Request (FF:FF:FF:FF:FF:FF) asking "Who has IP X?"; target replies via Unicast ARP Reply with its MAC.',
-        rubricPoints: ['Broadcast ARP Request (5 pts)', 'Unicast ARP Reply & cache update (5 pts)'],
-        strongAns: 'Explained ARP cache check, Layer 2 broadcast FF:FF:FF:FF:FF:FF request, and unicast ARP reply caching MAC.',
-        midAns: 'Described broadcast request correctly, but mistakenly claimed the ARP Reply is also broadcast to everyone.',
-        midReason: '-2 marks: ARP Reply is sent as Unicast directly to requester MAC, not broadcast.',
-        weakAns: 'Confused ARP (IP->MAC) with DNS (Domain->IP) resolution.',
-        weakReason: '-8 marks: Confused Layer 2 ARP hardware resolution with DNS hostname lookup.'
+        questionText: 'In plain words, what is the difference between a Switch and a Router?',
+        correctAnswer: 'A Switch connects computers inside one room/building. A Router connects your home/office network out to the wider internet.',
+        rubricPoints: ['Switch inside local room/LAN (5 pts)', 'Router connects to internet (5 pts)'],
+        strongAns: 'A Switch wires PCs and printers together inside one office lab. A Router sits at the door of that network, choosing the best road out to the global internet.',
+        midAns: 'Switch connects to the internet outside, while Router turns the computer power on and off.',
+        midReason: '-2 marks: Swapped — Switch stays inside the local network; Router connects to the outside internet.',
+        weakAns: 'Router and Switch are electrical light switches mounted on the classroom wall.',
+        weakReason: '-8 marks: Confused electrical wall switches with computer network hardware.'
       },
       {
         qNo: 'Q4',
-        topic: 'TCP Congestion Control (AIMD)',
+        topic: 'Why HTTPS is Safer',
         maxMarks: 10,
-        questionText: 'Contrast Slow Start vs Congestion Avoidance and explain how cwnd reacts to 3 Duplicate ACKs vs Timeout.',
-        correctAnswer: 'Slow Start grows cwnd exponentially (2x per RTT) until ssthresh; Congestion Avoidance grows linearly (+1 MSS per RTT). 3 Dup ACKs -> Fast Recovery (cwnd = ssthresh/2); Timeout -> cwnd = 1 MSS.',
-        rubricPoints: ['Exponential Slow Start vs Linear AIMD (5 pts)', '3 Dup ACKs vs Timeout recovery (5 pts)'],
-        strongAns: 'Graphed exponential Slow Start until ssthresh, linear growth after, Fast Recovery halving on 3 Dup ACKs, and reset to 1 MSS on Timeout.',
-        midAns: 'Correctly explained Slow Start and AIMD growth, treated 3 Duplicate ACKs identically to Timeout (resetting cwnd to 1).',
-        midReason: '-3 marks: Did not distinguish Fast Retransmit/Recovery (halves cwnd) from Timeout (resets cwnd to 1).',
-        weakAns: 'Explained TCP 3-way handshake (SYN, SYN-ACK, ACK) instead of congestion control.',
-        weakReason: '-7 marks: Answered connection establishment instead of cwnd congestion control.'
+        questionText: 'Why is HTTPS safer than HTTP when typing a password or paying online?',
+        correctAnswer: 'HTTPS locks (scrambles) your message with encryption so hackers on public Wi-Fi cannot read it, while HTTP sends plain readable text.',
+        rubricPoints: ['Encryption scrambles data (6 pts)', 'HTTP is plain readable text (4 pts)'],
+        strongAns: 'HTTP sends passwords as plain readable letters that anyone sniffing Wi-Fi could see. HTTPS scrambles every word with SSL/TLS padlock encryption so only your bank can read it.',
+        midAns: 'HTTPS only adds a green lock icon to look pretty without hiding any data.',
+        midReason: '-3 marks: HTTPS genuinely scrambles/encrypts all sent data, not just the visual icon.',
+        weakAns: 'The letter S in HTTPS stands for Slow mode.',
+        weakReason: '-7 marks: S stands for Secure (encrypted traffic).'
       },
       {
         qNo: 'Q5',
-        topic: 'OSPF Link-State & Dijkstra',
+        topic: 'TCP vs UDP (Simple Use)',
         maxMarks: 10,
-        questionText: 'Contrast Distance Vector (RIP) vs Link-State (OSPF) routing and explain how OSPF avoids routing loops.',
-        correctAnswer: 'RIP shares neighbor vectors (hop limit 15, slow convergence / count-to-infinity). OSPF floods LSAs so every router builds the full topology graph and runs Dijkstra SPF locally.',
-        rubricPoints: ['RIP vs OSPF comparison (5 pts)', 'Full-graph LSA flooding + SPF loop freedom (5 pts)'],
-        strongAns: 'Contrasted Bellman-Ford neighbor tables vs global LSA graph + Dijkstra SPF, explaining why identical link-state databases prevent loops.',
-        midAns: 'Correctly contrasted RIP hop counts with OSPF bandwidth cost, missed Count-to-Infinity limitation of RIP.',
-        midReason: '-2 marks: Omitted explanation of RIP Count-to-Infinity routing loop problem.',
-        weakAns: 'Wrote that OSPF is a Transport layer protocol like UDP.',
-        weakReason: '-7 marks: Misclassified Network layer routing protocol as Transport layer.'
+        questionText: 'When should we use TCP vs UDP? Give one everyday example for each.',
+        correctAnswer: 'TCP checks and resends every lost piece (great for Email & downloads). UDP sends fast without waiting (great for live video calls & online games).',
+        rubricPoints: ['TCP reliable + example (5 pts)', 'UDP fast live stream + example (5 pts)'],
+        strongAns: 'TCP makes sure zero words go missing and in the right order — perfect for Email and file downloads. UDP sends super fast without waiting for receipts — perfect for Zoom video calls and BGMI.',
+        midAns: 'TCP is used for live Zoom calls, and UDP is used for bank statements.',
+        midReason: '-2 marks: Swapped! Bank files need safe TCP, while live calls need fast UDP.',
+        weakAns: 'TCP means wired internet cable and UDP means Bluetooth.',
+        weakReason: '-7 marks: Both TCP and UDP run over cables or Wi-Fi; they are delivery rules.'
       }
     ]
   }
@@ -457,12 +624,16 @@ export const TeacherPresentationSimulator = () => {
 
   // Upload Answer Sheet Modal state
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [uploadMode, setUploadMode] = useState('SAMPLE_SUBJECT'); // 'SAMPLE_SUBJECT' | 'DESKTOP'
+  const [uploadMode, setUploadMode] = useState('SAMPLE_SUBJECT'); // 'SAMPLE_SUBJECT' | 'DESKTOP' | 'WEB_SEARCH'
   const [modalSubjectKey, setModalSubjectKey] = useState('os');
   const [desktopFile, setDesktopFile] = useState(null);
+  const [desktopPreviewUrl, setDesktopPreviewUrl] = useState(null);
+  const [webSearchText, setWebSearchText] = useState('handwritten exam answer sheet sample computer science');
+  const [webPaperUrl, setWebPaperUrl] = useState('');
 
   // Answer Paper Viewer Modal & Master Q&A Modal & Jarvis Modal
   const [viewingPaperStudent, setViewingPaperStudent] = useState(null);
+  const [paperViewMode, setPaperViewMode] = useState('HANDWRITTEN'); // 'HANDWRITTEN' | 'TYPED'
   const [showMasterKeyModal, setShowMasterKeyModal] = useState(false);
   const [customAnswerKeyFile, setCustomAnswerKeyFile] = useState(null);
   const [scanningProgress, setScanningProgress] = useState(null);
@@ -501,23 +672,60 @@ export const TeacherPresentationSimulator = () => {
     setExpandedStudents(all);
   };
 
-  const runEvaluationAnimation = (label, targetSubjectKey, customMeta) => {
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+
+  const tryExtractOcrHint = async (file, examTitle) => {
+    if (!file || !file.type?.startsWith('image/')) return null;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      if (!dataUrl) return null;
+      const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+      const mlBase = import.meta.env.VITE_ML_SERVICE_URL || 'http://localhost:8001';
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2400);
+      const res = await fetch(`${mlBase}/ocr/analyze-script`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image_base64: base64, raw_text_hint: file.name, exam_title: examTitle }),
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
+      if (!res.ok) return null;
+      const payload = await res.json();
+      const text = payload?.extracted_text || payload?.ocr_text || '';
+      return text ? text.slice(0, 140) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const runEvaluationAnimation = async (label, targetSubjectKey, customMeta, optionalImageFile = null) => {
     setShowUploadModal(false);
     setScanningProgress({
-      message: `Loading "${label}". Initializing EduPulse AI Evaluator...`,
+      message: `Loading "${label}". Reading handwritten strokes & preparing AI Evaluator...`,
       step: 1
     });
 
+    const ocrSnippet = optionalImageFile
+      ? await tryExtractOcrHint(optionalImageFile, SUBJECT_PAPERS[targetSubjectKey].subject)
+      : null;
+
     setTimeout(() => {
       setScanningProgress({
-        message: `Extracting 10 student answer sheets & checking against ${SUBJECT_PAPERS[targetSubjectKey].subject} Master Key...`,
+        message: `Matching handwritten answers against simple ${SUBJECT_PAPERS[targetSubjectKey].subject} Answer Key...`,
         step: 2
       });
     }, 650);
 
     setTimeout(() => {
       setScanningProgress({
-        message: 'Computing question-by-question marks, deductions, and mistake reasons...',
+        message: 'Calculating clear marks and marking exact student mistakes...',
         step: 3
       });
     }, 1300);
@@ -526,20 +734,48 @@ export const TeacherPresentationSimulator = () => {
       const nextList = buildEvaluatedStudentsForSubject(targetSubjectKey, customMeta);
       setSelectedSubjectKey(targetSubjectKey);
       setEvaluatedStudents(nextList);
-      setCustomUploadMeta(customMeta);
+      setCustomUploadMeta({
+        ...customMeta,
+        ocrSnippet: ocrSnippet || customMeta?.ocrSnippet || null
+      });
       setScanningProgress(null);
-      // Keep list cleanly collapsed, or open first student slightly? Keep collapsed so user clicks any student name to drop down!
       setExpandedStudents({});
     }, 1900);
+  };
+
+  const handleSelectDesktopFile = async (f) => {
+    if (!f) return;
+    setDesktopFile(f);
+    setUploadMode('DESKTOP');
+    if (f.type?.startsWith('image/')) {
+      const url = await readFileAsDataUrl(f);
+      setDesktopPreviewUrl(url);
+    } else {
+      setDesktopPreviewUrl(null);
+    }
   };
 
   const handleEvaluateFromModal = () => {
     if (uploadMode === 'DESKTOP') {
       if (!desktopFile) return;
-      runEvaluationAnimation(desktopFile.name, modalSubjectKey, {
+      runEvaluationAnimation(
+        desktopFile.name,
+        modalSubjectKey,
+        {
+          subjectKey: modalSubjectKey,
+          fileName: desktopFile.name,
+          sourceType: 'Desktop Answer Sheet Upload',
+          timestamp: new Date().toLocaleTimeString()
+        },
+        desktopFile
+      );
+    } else if (uploadMode === 'WEB_SEARCH') {
+      const cleanedUrl = webPaperUrl.trim();
+      const label = cleanedUrl || `Web Sample Paper (${SUBJECT_PAPERS[modalSubjectKey].subject})`;
+      runEvaluationAnimation(label, modalSubjectKey, {
         subjectKey: modalSubjectKey,
-        fileName: desktopFile.name,
-        sourceType: 'Desktop Answer Sheet Upload',
+        fileName: label,
+        sourceType: 'Web / Google Answer Paper Import',
         timestamp: new Date().toLocaleTimeString()
       });
     } else {
@@ -547,7 +783,7 @@ export const TeacherPresentationSimulator = () => {
       runEvaluationAnimation(subj.sampleFileName, modalSubjectKey, {
         subjectKey: modalSubjectKey,
         fileName: subj.sampleFileName,
-        sourceType: `${subj.subject} (${subj.subjectCode}) Sample Batch`,
+        sourceType: `${subj.subject} (${subj.subjectCode}) Simple Answer Batch`,
         timestamp: new Date().toLocaleTimeString()
       });
     }
@@ -633,10 +869,7 @@ export const TeacherPresentationSimulator = () => {
             accept=".pdf,image/*,.docx,.txt"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) {
-                setDesktopFile(f);
-                setUploadMode('DESKTOP');
-              }
+              if (f) handleSelectDesktopFile(f);
             }}
             className="hidden"
           />
@@ -691,8 +924,13 @@ export const TeacherPresentationSimulator = () => {
                   Evaluated: {customUploadMeta.fileName} ({customUploadMeta.sourceType})
                 </span>
                 <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                  All 10 student scripts correlated against <strong>{activeSubject.subject} ({activeSubject.subjectCode})</strong> official rubric at {customUploadMeta.timestamp}. Click any student below to inspect marks and mistakes.
+                  All 10 student scripts correlated against <strong>{activeSubject.subject} ({activeSubject.subjectCode})</strong> simple rubric at {customUploadMeta.timestamp}. Click any student below to inspect marks and mistakes.
                 </p>
+                {customUploadMeta.ocrSnippet && (
+                  <p className="text-[11px] font-mono text-emerald-800 dark:text-emerald-200 mt-1 bg-white/70 dark:bg-gray-900/60 px-2 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                    OCR Scan Preview: &ldquo;{customUploadMeta.ocrSnippet}&rdquo;
+                  </p>
+                )}
               </div>
             </div>
             <button
@@ -848,12 +1086,13 @@ export const TeacherPresentationSimulator = () => {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
+                        setPaperViewMode('HANDWRITTEN');
                         setViewingPaperStudent(student);
                       }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer shadow-2xs"
                     >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>View Answer Paper</span>
+                      <PenTool className="w-3.5 h-3.5" />
+                      <span>View Handwritten Paper</span>
                     </button>
 
                     <div className="text-right min-w-[85px]">
@@ -995,12 +1234,12 @@ export const TeacherPresentationSimulator = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 3A. UPLOAD ANSWER SHEET MODAL (4 SAMPLE SUBJECTS OR DESKTOP FILE)         */}
+      {/* 3A. UPLOAD ANSWER SHEET MODAL (4 SUBJECTS / DESKTOP / GOOGLE & WEB)       */}
       {/* ========================================================================= */}
       {showUploadModal &&
         createPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-md animate-fade-in overflow-y-auto">
-            <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-gray-800 p-6 sm:p-7 max-w-2xl w-full space-y-5 shadow-2xl animate-scale-up">
+            <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-gray-800 p-6 sm:p-7 max-w-3xl w-full space-y-5 shadow-2xl animate-scale-up my-auto max-h-[92vh] overflow-y-auto">
               <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 rounded-2xl bg-indigo-600 text-white">
@@ -1008,10 +1247,10 @@ export const TeacherPresentationSimulator = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-black text-gray-900 dark:text-gray-50">
-                      Upload Answer Sheet for AI Evaluation
+                      Upload or Find Answer Papers for AI Evaluation
                     </h3>
                     <p className="text-xs text-gray-500">
-                      Choose one of 4 subject sample answer sets or select an answer sheet file from your desktop.
+                      Pick from 4 simple subject batches, upload a paper file from your Desktop, or find real handwritten papers from Google &amp; Web.
                     </p>
                   </div>
                 </div>
@@ -1023,8 +1262,8 @@ export const TeacherPresentationSimulator = () => {
                 </button>
               </div>
 
-              {/* Two Source Option Tabs */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Three Source Option Tabs */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setUploadMode('SAMPLE_SUBJECT')}
@@ -1035,10 +1274,10 @@ export const TeacherPresentationSimulator = () => {
                   }`}
                 >
                   <span className="text-xs font-black text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
-                    <Layers className="w-4 h-4" /> Option 1: 4 Subject Answer Sets
+                    <Layers className="w-4 h-4" /> 1. 4 Subject Sets
                   </span>
                   <p className="text-[11px] text-gray-500 mt-1">
-                    Ready-to-evaluate answer sheets &amp; model keys across 4 CS subjects.
+                    Simple Q&amp;A sheets across 4 CS subjects.
                   </p>
                 </button>
 
@@ -1052,28 +1291,48 @@ export const TeacherPresentationSimulator = () => {
                   }`}
                 >
                   <span className="text-xs font-black text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
-                    <FolderOpen className="w-4 h-4" /> Option 2: Choose from Desktop
+                    <FolderOpen className="w-4 h-4" /> 2. Choose from Desktop
                   </span>
                   <p className="text-[11px] text-gray-500 mt-1">
-                    Browse any PDF, Word doc, or scanned paper image from your PC.
+                    Pick any scanned PNG/JPG/PDF paper on your PC.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUploadMode('WEB_SEARCH');
+                    setWebSearchText(SUBJECT_PAPERS[modalSubjectKey].webSearchQuery);
+                  }}
+                  className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                    uploadMode === 'WEB_SEARCH'
+                      ? 'bg-teal-50 dark:bg-teal-950/50 border-teal-500 ring-2 ring-teal-500/20'
+                      : 'bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'
+                  }`}
+                >
+                  <span className="text-xs font-black text-teal-700 dark:text-teal-300 flex items-center gap-1.5">
+                    <Globe className="w-4 h-4" /> 3. Google &amp; Web Papers
+                  </span>
+                  <p className="text-[11px] text-gray-500 mt-1">
+                    Search Google / open web datasets or paste URL.
                   </p>
                 </button>
               </div>
 
-              {uploadMode === 'SAMPLE_SUBJECT' ? (
-                <div className="space-y-2.5">
+              {uploadMode === 'SAMPLE_SUBJECT' && (
+                <div className="space-y-3">
                   <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">
-                    Select Subject Paper &amp; Answers to Evaluate (4 Subjects):
+                    Choose a Subject &amp; Evaluate (Simple Words Q&amp;A):
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {Object.values(SUBJECT_PAPERS).map((subj) => {
                       const selected = modalSubjectKey === subj.id;
+                      const previewStudent = buildEvaluatedStudentsForSubject(subj.id)[0];
                       return (
-                        <button
+                        <div
                           key={subj.id}
-                          type="button"
                           onClick={() => setModalSubjectKey(subj.id)}
-                          className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-1 ${
+                          className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-2 ${
                             selected
                               ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
                               : 'bg-gray-50 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:border-indigo-400'
@@ -1086,21 +1345,39 @@ export const TeacherPresentationSimulator = () => {
                             </span>
                           </div>
                           <p className={`text-[11px] ${selected ? 'text-indigo-100' : 'text-gray-500'}`}>
-                            {subj.examTitle} &bull; 10 Student Answer Sheets
+                            5 Simple Questions &bull; 10 Handwritten Student Scripts
                           </p>
-                          <p className={`text-[10px] font-mono truncate ${selected ? 'text-indigo-200' : 'text-gray-400'}`}>
-                            {subj.sampleFileName}
-                          </p>
-                        </button>
+                          <div className="flex items-center justify-between pt-1">
+                            <span className={`text-[10px] font-mono truncate max-w-[58%] ${selected ? 'text-indigo-200' : 'text-gray-400'}`}>
+                              {subj.sampleFileName}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadHandwrittenSheetPng(previewStudent);
+                              }}
+                              className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg transition cursor-pointer ${
+                                selected
+                                  ? 'bg-white/20 hover:bg-white/30 text-white'
+                                  : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200'
+                              }`}
+                            >
+                              <Download className="w-3 h-3" /> Save PNG
+                            </button>
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
                 </div>
-              ) : (
+              )}
+
+              {uploadMode === 'DESKTOP' && (
                 <div className="space-y-4">
                   <div>
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1.5">
-                      Match Against Subject Rubric:
+                      Match Uploaded Paper Against Subject Key:
                     </label>
                     <select
                       value={modalSubjectKey}
@@ -1117,11 +1394,25 @@ export const TeacherPresentationSimulator = () => {
 
                   <div
                     onClick={() => desktopInputRef.current?.click()}
-                    className="p-8 rounded-2xl border-2 border-dashed border-purple-300 dark:border-purple-800 bg-purple-50/40 dark:bg-purple-950/20 text-center cursor-pointer hover:bg-purple-50 transition space-y-2"
+                    className="p-7 rounded-2xl border-2 border-dashed border-purple-300 dark:border-purple-800 bg-purple-50/40 dark:bg-purple-950/20 text-center cursor-pointer hover:bg-purple-50 transition space-y-2.5"
                   >
-                    <FolderOpen className="w-9 h-9 text-purple-600 mx-auto" />
-                    {desktopFile ? (
+                    {desktopPreviewUrl ? (
+                      <div className="space-y-2">
+                        <img
+                          src={desktopPreviewUrl}
+                          alt="Uploaded Answer Sheet Preview"
+                          className="max-h-48 mx-auto rounded-xl border border-purple-200 shadow-sm object-contain bg-white"
+                        />
+                        <p className="text-xs font-black text-purple-900 dark:text-purple-100">
+                          Ready to Evaluate: {desktopFile?.name}
+                        </p>
+                        <p className="text-[11px] text-purple-600">
+                          Click here to swap file &bull; AI OCR will scan handwriting automatically
+                        </p>
+                      </div>
+                    ) : desktopFile ? (
                       <>
+                        <FolderOpen className="w-9 h-9 text-purple-600 mx-auto" />
                         <p className="text-sm font-black text-purple-900 dark:text-purple-100">
                           Selected: {desktopFile.name}
                         </p>
@@ -1131,14 +1422,156 @@ export const TeacherPresentationSimulator = () => {
                       </>
                     ) : (
                       <>
+                        <FolderOpen className="w-9 h-9 text-purple-600 mx-auto" />
                         <p className="text-sm font-bold text-gray-800 dark:text-gray-200">
-                          Click to Choose Answer Sheet from Desktop
+                          Click to Choose Handwritten Paper from Desktop
                         </p>
                         <p className="text-xs text-gray-500">
-                          Supports PDF, DOCX, TXT, JPG, PNG scanned answer sheets
+                          Supports PNG, JPG, PDF, DOCX, TXT answer sheets (Tip: you can download any subject PNG from Tab 1 or Tab 3 and upload it here!)
                         </p>
                       </>
                     )}
+                  </div>
+                </div>
+              )}
+
+              {uploadMode === 'WEB_SEARCH' && (
+                <div className="space-y-4">
+                  {/* Google & Web Live Paper Finder */}
+                  <div className="p-4 rounded-2xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black text-teal-900 dark:text-teal-100 flex items-center gap-1.5">
+                        <Search className="w-4 h-4 text-teal-600" /> Find Sample Handwritten Exam Papers on Google / Web
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={webSearchText}
+                        onChange={(e) => setWebSearchText(e.target.value)}
+                        placeholder="Type topic e.g. operating systems handwritten answer sheet..."
+                        className="flex-1 px-3.5 py-2 rounded-xl border border-teal-300 dark:border-teal-700 bg-white dark:bg-gray-900 text-xs text-gray-800 dark:text-gray-100"
+                      />
+                      <a
+                        href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(webSearchText || 'handwritten exam answer sheet sample')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>Google Images</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                      <a
+                        href={`https://www.google.com/search?q=${encodeURIComponent((webSearchText || 'handwritten exam answer sheet') + ' filetype:pdf')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white shrink-0"
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>Google PDFs</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+
+                    {/* Quick Subject Search Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="font-bold text-gray-500 mr-1">Quick Find:</span>
+                      {Object.values(SUBJECT_PAPERS).map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => {
+                            setModalSubjectKey(s.id);
+                            setWebSearchText(s.webSearchQuery);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 hover:bg-teal-100 font-semibold cursor-pointer"
+                        >
+                          {s.subject}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Verified Public Handwritten Exam Datasets */}
+                    <div className="pt-2 border-t border-teal-200/70 dark:border-teal-800/70">
+                      <span className="text-[11px] font-bold text-gray-600 dark:text-gray-300 block mb-1.5">
+                        Open Public Handwritten Exam Paper Archives (Web):
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                        <a
+                          href="https://commons.wikimedia.org/wiki/Category:Examinations"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 hover:border-teal-400 flex items-center justify-between font-semibold text-gray-700 dark:text-gray-200"
+                        >
+                          <span>Wikimedia Exam Sheets</span>
+                          <ExternalLink className="w-3 h-3 text-teal-600 shrink-0" />
+                        </a>
+                        <a
+                          href="https://github.com/JoelMoreno99/tfg-exam-processing"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 hover:border-teal-400 flex items-center justify-between font-semibold text-gray-700 dark:text-gray-200"
+                        >
+                          <span>GitHub Pen Exam Dataset</span>
+                          <ExternalLink className="w-3 h-3 text-teal-600 shrink-0" />
+                        </a>
+                        <a
+                          href="https://github.com/deepak5512/Evaluation-of-Handwritten-Answer-Sheets"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-2.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 hover:border-teal-400 flex items-center justify-between font-semibold text-gray-700 dark:text-gray-200"
+                        >
+                          <span>Handwritten Answer Dataset</span>
+                          <ExternalLink className="w-3 h-3 text-teal-600 shrink-0" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Download Ready Handwritten PNG + Optional Web Image URL Input */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 space-y-2">
+                      <span className="font-bold text-gray-800 dark:text-gray-100 block">
+                        Or Paste Any Web Paper Link Found on Google:
+                      </span>
+                      <input
+                        type="url"
+                        value={webPaperUrl}
+                        onChange={(e) => setWebPaperUrl(e.target.value)}
+                        placeholder="https://example.com/student-answer-sheet.jpg"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs"
+                      />
+                      <select
+                        value={modalSubjectKey}
+                        onChange={(e) => setModalSubjectKey(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs"
+                      >
+                        {Object.values(SUBJECT_PAPERS).map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Grade using {s.subject} Key
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-2">
+                      <span className="font-bold text-indigo-900 dark:text-indigo-100 block">
+                        Need a Handwritten Image Right Now?
+                      </span>
+                      <p className="text-[11px] text-gray-600 dark:text-gray-300">
+                        Generate a realistic blue-ink handwritten PNG sheet to your Downloads folder, then pick it in Desktop Upload!
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => downloadHandwrittenSheetPng(buildEvaluatedStudentsForSubject(modalSubjectKey)[0])}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download {SUBJECT_PAPERS[modalSubjectKey].subjectCode} Handwritten PNG</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1167,16 +1600,16 @@ export const TeacherPresentationSimulator = () => {
         )}
 
       {/* ========================================================================= */}
-      {/* 3B. ANSWER PAPER VIEWER MODAL (WHEN CLICKING "VIEW ANSWER PAPER")         */}
+      {/* 3B. HUMAN-WRITTEN RULED EXAM PAPER VIEWER MODAL                           */}
       {/* ========================================================================= */}
       {viewingPaperStudent &&
         createPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-md animate-fade-in overflow-y-auto">
-            <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-gray-800 p-6 sm:p-7 max-w-3xl w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto animate-scale-up">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
+            <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-gray-800 p-5 sm:p-6 max-w-4xl w-full space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto animate-scale-up">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-800">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">
-                    Submitted Student Answer Script
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1">
+                    <PenTool className="w-3 h-3" /> Student Answer Booklet (Human-Written Form)
                   </span>
                   <h3 className="text-lg font-black text-gray-900 dark:text-gray-50">
                     {viewingPaperStudent.studentName} ({viewingPaperStudent.rollNo}) — {viewingPaperStudent.subject}
@@ -1185,45 +1618,188 @@ export const TeacherPresentationSimulator = () => {
                     File: {viewingPaperStudent.paperFileName} &bull; Score: {viewingPaperStudent.totalScore}/{viewingPaperStudent.maxScore} ({viewingPaperStudent.percentage}%)
                   </p>
                 </div>
-                <button
-                  onClick={() => setViewingPaperStudent(null)}
-                  className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+
+                <div className="flex items-center gap-2 self-end sm:self-center">
+                  <div className="inline-flex rounded-xl bg-gray-100 dark:bg-gray-800 p-1 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setPaperViewMode('HANDWRITTEN')}
+                      className={`px-3 py-1.5 rounded-lg cursor-pointer transition ${
+                        paperViewMode === 'HANDWRITTEN'
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'text-gray-600 dark:text-gray-300'
+                      }`}
+                    >
+                      Handwritten Sheet
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaperViewMode('TYPED')}
+                      className={`px-3 py-1.5 rounded-lg cursor-pointer transition ${
+                        paperViewMode === 'TYPED'
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'text-gray-600 dark:text-gray-300'
+                      }`}
+                    >
+                      Typed Summary
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => setViewingPaperStudent(null)}
+                    className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
-              <div className="space-y-3">
-                {viewingPaperStudent.questions.map((q) => (
-                  <div
-                    key={q.qNo}
-                    className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 space-y-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-indigo-600 dark:text-indigo-400">
-                        {q.qNo}: {q.topic}
-                      </span>
-                      <span className="font-mono font-black px-2 py-0.5 rounded bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
-                        {q.awardedMarks} / {q.maxMarks} pts
-                      </span>
+              {paperViewMode === 'HANDWRITTEN' ? (
+                /* REALISTIC RULED PHYSICAL NOTEBOOK ANSWER PAPER */
+                <div
+                  className="relative rounded-2xl border-2 border-amber-200/80 shadow-inner overflow-hidden text-slate-900"
+                  style={{
+                    backgroundColor: '#fffdf5',
+                    backgroundImage:
+                      'repeating-linear-gradient(transparent, transparent 31px, #cbdcf7 31px, #cbdcf7 32px)',
+                    backgroundPosition: '0 22px'
+                  }}
+                >
+                  {/* Double Red Vertical Margin */}
+                  <div className="hidden sm:block absolute top-0 bottom-0 left-14 w-[2px] bg-rose-400/80 pointer-events-none" />
+                  <div className="hidden sm:block absolute top-0 bottom-0 left-[60px] w-[1px] bg-rose-300/70 pointer-events-none" />
+
+                  <div className="relative pl-5 sm:pl-20 pr-5 sm:pr-7 py-6 space-y-6">
+                    {/* College Exam Front Sheet Box */}
+                    <div className="bg-[#fffef9]/95 border-2 border-slate-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                      <div className="space-y-1">
+                        <div className="text-[11px] font-black uppercase tracking-widest text-slate-700">
+                          EduPulse University Examination Booklet &bull; {viewingPaperStudent.subjectCode}
+                        </div>
+                        <div
+                          className="text-2xl text-blue-900 font-bold leading-tight"
+                          style={{ fontFamily: "'Caveat', 'Kalam', cursive" }}
+                        >
+                          Name: {viewingPaperStudent.studentName} &nbsp;&nbsp;|&nbsp;&nbsp; Roll No: {viewingPaperStudent.rollNo}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          Subject: <strong>{viewingPaperStudent.subject}</strong> &bull; {viewingPaperStudent.examTitle}
+                        </div>
+                      </div>
+
+                      {/* Red Ink Teacher Score Stamp */}
+                      <div
+                        className="shrink-0 w-24 h-16 rounded-full border-[3px] border-red-600 flex flex-col items-center justify-center text-red-600 bg-red-50/40 -rotate-6 shadow-xs"
+                        style={{ fontFamily: "'Caveat', cursive" }}
+                      >
+                        <span className="text-2xl font-bold leading-none">
+                          {viewingPaperStudent.totalScore}/{viewingPaperStudent.maxScore}
+                        </span>
+                        <span className="text-xs font-bold uppercase tracking-wide">
+                          {viewingPaperStudent.percentage}%
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-gray-700 dark:text-gray-300 font-medium">Q: {q.questionText}</p>
-                    <div className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 italic text-gray-700 dark:text-gray-200">
-                      <strong>Student Answer Written:</strong> "{q.studentAnswer}"
+
+                    {/* Handwritten Blue Ink Answers + Red Teacher Checks */}
+                    <div className="space-y-6">
+                      {viewingPaperStudent.questions.map((q, qIdx) => {
+                        const isPerfect = q.deductedMarks === 0;
+                        const tiltClass = qIdx % 2 === 0 ? '-rotate-[0.35deg]' : 'rotate-[0.25deg]';
+                        return (
+                          <div key={q.qNo} className="relative space-y-1.5">
+                            {/* Red Margin Question Tag + Mark */}
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <p className="text-xs font-sans font-bold text-slate-700 leading-relaxed">
+                                <span
+                                  className="inline-block mr-2 text-lg font-bold text-red-600"
+                                  style={{ fontFamily: "'Caveat', cursive" }}
+                                >
+                                  {q.qNo}.
+                                </span>
+                                {q.questionText}
+                              </p>
+                              <span
+                                className={`shrink-0 px-2.5 py-0.5 rounded-full border-2 text-lg font-bold -rotate-3 ${
+                                  isPerfect
+                                    ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60'
+                                    : 'border-red-600 text-red-600 bg-red-50/60'
+                                }`}
+                                style={{ fontFamily: "'Caveat', cursive" }}
+                              >
+                                {isPerfect ? '✓ ' : ''}
+                                {q.awardedMarks}/{q.maxMarks}
+                              </span>
+                            </div>
+
+                            {/* Human Blue Ballpoint Handwriting */}
+                            <div
+                              className={`text-[23px] leading-[32px] text-blue-800 pl-2 sm:pl-4 ${tiltClass}`}
+                              style={{ fontFamily: "'Caveat', 'Kalam', 'Segoe Print', cursive" }}
+                            >
+                              <span className="font-bold underline decoration-blue-400/60 mr-2">Ans:</span>
+                              {q.studentAnswer}
+                            </div>
+
+                            {/* Red Ink Teacher Remark */}
+                            <div
+                              className={`text-[19px] leading-[26px] pl-4 sm:pl-8 font-bold ${
+                                isPerfect ? 'text-emerald-700' : 'text-red-600'
+                              }`}
+                              style={{ fontFamily: "'Caveat', cursive" }}
+                            >
+                              {isPerfect
+                                ? '✓ Correct answer! Full marks.'
+                                : `✗ Mistake (${q.deductedMarks} marks cut): ${q.deductionDetails}`}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {viewingPaperStudent.questions.map((q) => (
+                    <div
+                      key={q.qNo}
+                      className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                          {q.qNo}: {q.topic}
+                        </span>
+                        <span className="font-mono font-black px-2 py-0.5 rounded bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
+                          {q.awardedMarks} / {q.maxMarks} pts
+                        </span>
+                      </div>
+                      <p className="text-gray-700 dark:text-gray-300 font-medium">Q: {q.questionText}</p>
+                      <div className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 italic text-gray-700 dark:text-gray-200">
+                        <strong>Student Answer Written:</strong> &ldquo;{q.studentAnswer}&rdquo;
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-              <div className="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                <a
-                  href={viewingPaperStudent.pdfUrl}
-                  download
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Marked PDF</span>
-                </a>
+              <div className="pt-2 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => downloadHandwrittenSheetPng(viewingPaperStudent)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download Handwritten Paper (.png)</span>
+                  </button>
+                  <a
+                    href={viewingPaperStudent.pdfUrl}
+                    download
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Marked PDF</span>
+                  </a>
+                </div>
                 <button
                   onClick={() => setViewingPaperStudent(null)}
                   className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
