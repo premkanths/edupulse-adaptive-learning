@@ -30,6 +30,7 @@ public class RiskPredictionService {
     private final TopicMasteryRepository topicMasteryRepository;
     private final ObjectMapper objectMapper;
     private final NotificationService notificationService;
+    private final ClassRepository classRepository;
     private final RestClient restClient;
 
     @Value("${edupulse.ml-service.url:http://localhost:8001}")
@@ -41,7 +42,8 @@ public class RiskPredictionService {
                                  AttendanceRecordRepository attendanceRecordRepository,
                                  TopicMasteryRepository topicMasteryRepository,
                                  ObjectMapper objectMapper,
-                                 NotificationService notificationService) {
+                                 NotificationService notificationService,
+                                 ClassRepository classRepository) {
         this.riskPredictionRepository = riskPredictionRepository;
         this.userRepository = userRepository;
         this.attemptRepository = attemptRepository;
@@ -49,6 +51,7 @@ public class RiskPredictionService {
         this.topicMasteryRepository = topicMasteryRepository;
         this.objectMapper = objectMapper;
         this.notificationService = notificationService;
+        this.classRepository = classRepository;
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(2500));
@@ -200,9 +203,38 @@ public class RiskPredictionService {
         return saved;
     }
 
+    @Transactional
     public List<Map<String, Object>> getAtRiskStudentsForTeacher(Long teacherId) {
-        // Find students across teacher's classes
-        List<User> students = userRepository.findByRoleAndIsActiveTrue(Role.STUDENT);
+        User teacher = teacherId != null ? userRepository.findById(teacherId).orElse(null) : null;
+        boolean isLiveDemoTeacher = teacher != null && "teacher.maya@edupulse.local".equalsIgnoreCase(teacher.getEmail());
+
+        List<ClassEntity> classes = teacherId != null ? classRepository.findByTeacherId(teacherId) : Collections.emptyList();
+        Map<Long, User> uniqueStudents = new LinkedHashMap<>();
+        if (!classes.isEmpty()) {
+            for (ClassEntity cls : classes) {
+                if (cls.getStudents() == null) continue;
+                for (User st : cls.getStudents()) {
+                    if (st != null && st.getRole() == Role.STUDENT && st.isActive()) {
+                        String em = st.getEmail() != null ? st.getEmail().toLowerCase() : "";
+                        if (!isLiveDemoTeacher || !em.endsWith("@edupulse.local")) {
+                            uniqueStudents.put(st.getId(), st);
+                        }
+                    }
+                }
+            }
+        }
+
+        List<User> students;
+        if (!uniqueStudents.isEmpty()) {
+            students = new ArrayList<>(uniqueStudents.values());
+        } else if (isLiveDemoTeacher) {
+            students = userRepository.findByRoleAndIsActiveTrue(Role.STUDENT).stream()
+                    .filter(s -> s.getEmail() != null && !s.getEmail().toLowerCase().endsWith("@edupulse.local"))
+                    .toList();
+        } else {
+            students = userRepository.findByRoleAndIsActiveTrue(Role.STUDENT);
+        }
+
         List<Map<String, Object>> list = new ArrayList<>();
 
         for (User s : students) {
@@ -216,6 +248,7 @@ public class RiskPredictionService {
             map.put("riskLevel", pred.getRiskLevel());
             map.put("isFallback", pred.getIsFallback());
             map.put("predictedAt", pred.getPredictedAt());
+            map.put("isRealEmail", s.getEmail() != null && !s.getEmail().toLowerCase().endsWith("@edupulse.local"));
             
             try {
                 map.put("reasons", objectMapper.readValue(pred.getReasons(), List.class));
@@ -235,7 +268,13 @@ public class RiskPredictionService {
             list.add(map);
         }
 
-        list.sort((a, b) -> Double.compare((Double) b.get("riskScore"), (Double) a.get("riskScore")));
+        // Put real/newly registered students first, ordered newest first or by risk score
+        list.sort((a, b) -> {
+            boolean rA = Boolean.TRUE.equals(a.get("isRealEmail"));
+            boolean rB = Boolean.TRUE.equals(b.get("isRealEmail"));
+            if (rA != rB) return rB ? 1 : -1;
+            return Long.compare(((Number) b.get("studentId")).longValue(), ((Number) a.get("studentId")).longValue());
+        });
         return list;
     }
 }

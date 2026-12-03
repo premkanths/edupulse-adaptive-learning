@@ -524,11 +524,34 @@ public class TeacherController {
     // === EVALUATED EXAM PAPERS & AI GRADER ===
 
     @GetMapping("/students")
-    @Operation(summary = "Get list of all students for exam assignment and grading")
-    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getStudents() {
-        List<User> students = userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.STUDENT && u.isActive())
-                .sorted(Comparator.comparing(User::getName))
+    @Operation(summary = "Get list of students in faculty class for exam assignment and grading")
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getStudents(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        List<ClassEntity> classes = userPrincipal != null ? classRepository.findByTeacherId(userPrincipal.getId()) : Collections.emptyList();
+        User teacher = userPrincipal != null ? userRepository.findById(userPrincipal.getId()).orElse(null) : null;
+        boolean isLiveDemoTeacher = teacher != null && "teacher.maya@edupulse.local".equalsIgnoreCase(teacher.getEmail());
+
+        Map<Long, User> scoped = new LinkedHashMap<>();
+        for (ClassEntity cls : classes) {
+            if (cls.getStudents() == null) continue;
+            for (User st : cls.getStudents()) {
+                if (st != null && st.getRole() == Role.STUDENT && st.isActive()) {
+                    String em = st.getEmail() != null ? st.getEmail().toLowerCase() : "";
+                    if (!isLiveDemoTeacher || !em.endsWith("@edupulse.local")) {
+                        scoped.put(st.getId(), st);
+                    }
+                }
+            }
+        }
+
+        List<User> students = (!scoped.isEmpty() ? new ArrayList<>(scoped.values()) : userRepository.findByRoleAndIsActiveTrue(Role.STUDENT)).stream()
+                .filter(st -> !isLiveDemoTeacher || (st.getEmail() != null && !st.getEmail().toLowerCase().endsWith("@edupulse.local")))
+                .sorted((a, b) -> {
+                    boolean rA = a.getEmail() != null && !a.getEmail().toLowerCase().endsWith("@edupulse.local");
+                    boolean rB = b.getEmail() != null && !b.getEmail().toLowerCase().endsWith("@edupulse.local");
+                    if (rA != rB) return rB ? 1 : -1;
+                    return Long.compare(b.getId(), a.getId());
+                })
                 .collect(Collectors.toList());
 
         List<Map<String, Object>> result = students.stream().map(s -> {

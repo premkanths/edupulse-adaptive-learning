@@ -107,13 +107,13 @@ const STATIC_STUDENTS = [
 
 const STATIC_TEACHERS = [
   {
-    name: 'Prof. Maya Lin (Live Demo)',
+    name: 'Prof. Maya Lin (Live Demo Lecture)',
     email: 'teacher.maya@edupulse.local',
     section: 'CS Year 4 - Section D (Live Demo)',
-    cohortSize: '10 Students (Fresh Class)',
-    subjects: ['Add on spot during presentation!'],
-    atRiskCount: 0,
-    bio: 'Fresh faculty account for live presentation: add subjects, notes, mark sheets & assign quizzes on the spot!'
+    cohortSize: 'Real Gmail & Newly Registered Students Only',
+    subjects: ['Live Classroom Demo (Real Student Mails)'],
+    atRiskCount: 3,
+    bio: 'Demo lecture faculty class: shows all 9 of your Gmail accounts + any newly registered student so you can send live emails.'
   },
   {
     name: 'Prof. Sarah Connor',

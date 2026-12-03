@@ -31,6 +31,7 @@ export const AtRiskStudents = () => {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL'); // ALL | HIGH | MODERATE | LOW
+  const [onlyRealEmails, setOnlyRealEmails] = useState(true);
   const [expandedStudentId, setExpandedStudentId] = useState(null);
   const [notification, setNotification] = useState(null);
   const [emailStatusMap, setEmailStatusMap] = useState({});
@@ -186,18 +187,26 @@ export const AtRiskStudents = () => {
     return { overallScore, attendance, subjectsList };
   };
 
-  const filteredStudents = students.filter((s) => {
+  const hasRealStudents = students.some((s) => s.studentEmail && !s.studentEmail.toLowerCase().endsWith('@edupulse.local'));
+  const hasMockStudents = students.some((s) => s.studentEmail && s.studentEmail.toLowerCase().endsWith('@edupulse.local'));
+
+  const visibleRoster =
+    onlyRealEmails && hasRealStudents
+      ? students.filter((s) => s.studentEmail && !s.studentEmail.toLowerCase().endsWith('@edupulse.local'))
+      : students;
+
+  const filteredStudents = visibleRoster.filter((s) => {
     if (filter === 'ALL') return true;
     return s.riskLevel === filter;
   });
 
-  const highRiskCount = students.filter((s) => s.riskLevel === 'HIGH').length;
-  const modRiskCount = students.filter((s) => s.riskLevel === 'MODERATE').length;
-  const lowRiskCount = students.filter((s) => s.riskLevel === 'LOW').length;
+  const highRiskCount = visibleRoster.filter((s) => s.riskLevel === 'HIGH').length;
+  const modRiskCount = visibleRoster.filter((s) => s.riskLevel === 'MODERATE').length;
+  const lowRiskCount = visibleRoster.filter((s) => s.riskLevel === 'LOW').length;
 
-  const currentPreviewStudent = previewModal.student || students[0] || {
-    studentName: 'Rohan Gupta',
-    studentEmail: 'student3@edupulse.local',
+  const currentPreviewStudent = previewModal.student || visibleRoster[0] || {
+    studentName: 'Premkanth KS',
+    studentEmail: 'premkanthks@gmail.com',
     riskLevel: 'HIGH',
     riskScore: 84
   };
@@ -213,8 +222,22 @@ export const AtRiskStudents = () => {
               Classroom Students &amp; Risk Monitor
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300">
-              {students.length} Students
+              {visibleRoster.length} Students
             </span>
+            {hasMockStudents && hasRealStudents && (
+              <button
+                type="button"
+                onClick={() => setOnlyRealEmails((prev) => !prev)}
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  onlyRealEmails
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-700'
+                }`}
+                title="Toggle between only real/newly registered emails vs all seeded @edupulse.local accounts"
+              >
+                {onlyRealEmails ? 'Showing Real & New Emails Only' : 'Showing Full Cohort'}
+              </button>
+            )}
           </div>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
             Track student overall performance, attendance, and subject marks with 1-click email notifications.
@@ -292,8 +315,8 @@ export const AtRiskStudents = () => {
           }`}
         >
           <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">All Students</p>
-          <p className="text-2xl font-black text-gray-900 dark:text-gray-50 mt-1">{students.length}</p>
-          <p className="text-[11px] text-gray-500 mt-0.5">Complete Cohort</p>
+          <p className="text-2xl font-black text-gray-900 dark:text-gray-50 mt-1">{visibleRoster.length}</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">{onlyRealEmails && hasRealStudents ? 'Real & New Students' : 'Complete Cohort'}</p>
         </button>
 
         <button

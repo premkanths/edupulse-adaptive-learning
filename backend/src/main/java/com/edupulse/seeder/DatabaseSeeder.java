@@ -451,6 +451,15 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .findFirst()
                 .orElse(null);
 
+        ClassEntity classD = classRepository.findAll().stream()
+                .filter(c -> c.getName().contains("Section D"))
+                .findFirst()
+                .orElse(null);
+        if (classD != null) {
+            classD.getStudents().removeIf(s -> s.getEmail() != null && s.getEmail().toLowerCase().endsWith("@edupulse.local"));
+            classD = classRepository.save(classD);
+        }
+
         Quiz q1 = quizRepository.findAll().stream()
                 .filter(q -> q.getTitle().contains("Data Structures"))
                 .findFirst().orElse(null);
@@ -479,12 +488,29 @@ public class DatabaseSeeder implements CommandLineRunner {
                     defaultHashedPassword,
                     teacher1,
                     classA,
+                    classD,
                     subjects,
                     orderedTopics,
                     q1,
                     q2
             );
         }
+
+        // Also ensure any custom / newly registered non-@edupulse.local students are in Section D & Section A
+        for (User st : userRepository.findByRoleAndIsActiveTrue(Role.STUDENT)) {
+            String em = st.getEmail() != null ? st.getEmail().toLowerCase() : "";
+            if (!em.isBlank() && !em.endsWith("@edupulse.local")) {
+                final Long sid = st.getId();
+                if (classD != null && classD.getStudents().stream().noneMatch(x -> x.getId().equals(sid))) {
+                    classD.getStudents().add(st);
+                }
+                if (classA != null && classA.getStudents().stream().noneMatch(x -> x.getId().equals(sid))) {
+                    classA.getStudents().add(st);
+                }
+            }
+        }
+        if (classD != null) classRepository.save(classD);
+        if (classA != null) classRepository.save(classA);
     }
 
     private void seedRealGmailProfile(String name,
@@ -493,6 +519,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                                       String hashedPassword,
                                       User teacher,
                                       ClassEntity classA,
+                                      ClassEntity classD,
                                       List<Subject> subjects,
                                       List<Topic> topics,
                                       Quiz q1,
@@ -534,6 +561,10 @@ public class DatabaseSeeder implements CommandLineRunner {
         if (classA != null && classA.getStudents().stream().noneMatch(s -> s.getId().equals(studentId))) {
             classA.getStudents().add(student);
             classRepository.save(classA);
+        }
+        if (classD != null && classD.getStudents().stream().noneMatch(s -> s.getId().equals(studentId))) {
+            classD.getStudents().add(student);
+            classRepository.save(classD);
         }
 
         Topic tArrays = topics.get(0);
