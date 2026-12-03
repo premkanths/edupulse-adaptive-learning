@@ -74,11 +74,13 @@ export const AtRiskStudents = () => {
       setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: 'sending' }));
       const cleanOverride = overrideEmail?.trim() || undefined;
       const res = await teacherApi.sendWeeklySummaryToStudent(studentId, cleanOverride);
+      const detail = typeof res?.data === 'string' && res.data.trim() ? res.data : res?.message;
+      const isSimulated = typeof detail === 'string' && detail.includes('DRY_RUN');
       setNotification({
-        type: 'success',
-        message: res?.message || `Weekly Academic Summary dispatched for ${studentName}${cleanOverride ? ` to ${cleanOverride}` : ''}.`
+        type: isSimulated ? 'info' : 'success',
+        message: detail || `Weekly Academic Summary dispatched for ${studentName}${cleanOverride ? ` to ${cleanOverride}` : ''}.`
       });
-      setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: 'sent' }));
+      setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: isSimulated ? 'dry_run' : 'sent' }));
     } catch (err) {
       setNotification({ type: 'error', message: `Failed to dispatch weekly summary to ${studentName}.` });
       setEmailStatusMap((prev) => ({ ...prev, [`weekly_${studentId}`]: 'failed' }));
@@ -95,11 +97,13 @@ export const AtRiskStudents = () => {
         reason: 'Low class attendance (<65%) and concept gaps in continuous evaluations',
         ...(cleanOverride ? { overrideEmail: cleanOverride } : {})
       });
+      const detail = typeof res?.data === 'string' && res.data.trim() ? res.data : res?.message;
+      const isSimulated = typeof detail === 'string' && detail.includes('DRY_RUN');
       setNotification({
-        type: 'success',
-        message: res?.message || `Urgent Academic Intervention Notice dispatched for ${studentName}${cleanOverride ? ` to ${cleanOverride}` : ''}.`
+        type: isSimulated ? 'info' : 'success',
+        message: detail || `Academic Study Notice dispatched for ${studentName}${cleanOverride ? ` to ${cleanOverride}` : ''}.`
       });
-      setEmailStatusMap((prev) => ({ ...prev, [`risk_${studentId}`]: 'sent' }));
+      setEmailStatusMap((prev) => ({ ...prev, [`risk_${studentId}`]: isSimulated ? 'dry_run' : 'sent' }));
     } catch (err) {
       setNotification({ type: 'error', message: `Failed to dispatch risk alert to ${studentName}.` });
       setEmailStatusMap((prev) => ({ ...prev, [`risk_${studentId}`]: 'failed' }));
@@ -296,10 +300,12 @@ export const AtRiskStudents = () => {
           className={`p-4 rounded-2xl flex items-center gap-3 text-xs font-semibold ${
             notification.type === 'success'
               ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80'
+              : notification.type === 'info'
+              ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/80'
               : 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/80'
           }`}
         >
-          <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+          <CheckCircle className={`w-4 h-4 shrink-0 ${notification.type === 'success' ? 'text-emerald-600' : notification.type === 'info' ? 'text-amber-600' : 'text-rose-600'}`} />
           <span>{notification.message}</span>
         </div>
       )}
@@ -454,6 +460,8 @@ export const AtRiskStudents = () => {
                         <span>
                           {emailStatusMap[`risk_${s.studentId}`] === 'sent'
                             ? 'Alert Sent ✓'
+                            : emailStatusMap[`risk_${s.studentId}`] === 'dry_run'
+                            ? 'Simulated (Demo Email)'
                             : emailStatusMap[`risk_${s.studentId}`] === 'sending'
                             ? 'Sending...'
                             : 'Send Urgent Alert'}
@@ -472,6 +480,8 @@ export const AtRiskStudents = () => {
                       <span>
                         {emailStatusMap[`weekly_${s.studentId}`] === 'sent'
                           ? 'Summary Sent ✓'
+                          : emailStatusMap[`weekly_${s.studentId}`] === 'dry_run'
+                          ? 'Simulated (Demo Email)'
                           : emailStatusMap[`weekly_${s.studentId}`] === 'sending'
                           ? 'Sending...'
                           : 'Send Weekly Summary'}

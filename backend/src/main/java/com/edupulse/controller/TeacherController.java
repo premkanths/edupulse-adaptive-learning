@@ -353,24 +353,29 @@ public class TeacherController {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found with ID: " + studentId));
 
-        String reason = (String) payload.getOrDefault("reason", "Low engagement or recent prerequisite topic gaps");
-        String htmlBody = "<html><body style='font-family: sans-serif; color: #1e293b;'>" +
-                "<div style='max-width: 560px; margin: auto; padding: 24px; border: 1px solid #fed7aa; border-radius: 16px; background-color: #fffaf5;'>" +
-                "<h2 style='color: #ea580c; margin-top: 0;'>Academic Support &amp; Learning Notice</h2>" +
-                "<p>Dear <strong>" + student.getName() + "</strong>,</p>" +
-                "<p>Your course faculty noticed that you may benefit from dedicated attention in foundational concepts (Flag: <em>" + reason + "</em>).</p>" +
-                "<p>To stay on track for your examinations:</p>" +
-                "<ul>" +
-                "<li>Review teacher lecture notes in <strong>Course Materials</strong></li>" +
-                "<li>Attempt the prerequisite quizzes recommended on your student dashboard</li>" +
-                "<li>Consult with your instructor during scheduled office hours</li>" +
+        String reason = (String) payload.getOrDefault("reason", "Recommended concept review and practice quiz check-in");
+        String htmlBody = "<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body style='font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;'>" +
+                "<div style='max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;'>" +
+                "<div style='background: linear-gradient(135deg, #ea580c 0%, #d97706 100%); padding: 28px 24px; color: #ffffff; text-align: center;'>" +
+                "<h1 style='margin: 0; font-size: 22px; font-weight: 800;'>EduPulse Faculty Study Support</h1>" +
+                "<p style='margin: 8px 0 0 0; opacity: 0.92; font-size: 13px;'>Personal Academic Check-In &amp; Review Plan</p>" +
+                "</div>" +
+                "<div style='padding: 26px 24px;'>" +
+                "<p style='font-size: 15px;'>Hello <strong>" + student.getName() + "</strong>,</p>" +
+                "<p style='font-size: 14px; color: #475569;'>Your course faculty reviewed your recent quiz and attendance progress and shared a quick study check-in (Focus: <em>" + reason + "</em>).</p>" +
+                "<ul style='font-size: 13px; color: #475569; line-height: 1.7;'>" +
+                "<li>Review lecture notes under <strong>Course Materials</strong></li>" +
+                "<li>Complete your recommended practice quiz to strengthen weak topics</li>" +
+                "<li>Connect with your instructor during scheduled office hours</li>" +
                 "</ul>" +
                 emailService.buildPortalLinksBlock("#ea580c") +
-                "<p style='color: #64748b; font-size: 12px; margin-top: 24px;'>EduPulse Faculty Intervention Service</p>" +
-                "</div></body></html>";
+                "</div>" +
+                "<div style='background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8;'>" +
+                "EduPulse Adaptive Learning Platform &bull; Faculty Mentoring Update" +
+                "</div></div></body></html>";
 
         String overrideEmail = payload.get("overrideEmail") != null ? payload.get("overrideEmail").toString().trim() : null;
-        EmailLog emailLog = dispatchStudentOrOverrideEmail(student, overrideEmail, "RISK_ALERT", "Important: Academic Support & Learning Notice - EduPulse", htmlBody);
+        EmailLog emailLog = dispatchStudentOrOverrideEmail(student, overrideEmail, "RISK_ALERT", "EduPulse Academic Study Notice for " + student.getName(), htmlBody);
         String target = (overrideEmail != null && !overrideEmail.isBlank()) ? overrideEmail : student.getEmail();
         String statusMsg = emailLog.getStatus() == EmailLog.Status.SENT
                 ? "Live risk alert email sent to " + target
@@ -511,7 +516,7 @@ public class TeacherController {
                         "EduPulse Faculty Early Intervention System &bull; Confidential Academic Notification" +
                         "</div></div></body></html>";
 
-                emailService.sendEmail(st, "RISK_ALERT", "URGENT: Academic Support & Intervention Notice - EduPulse", htmlBody);
+                emailService.sendEmail(st, "RISK_ALERT", "EduPulse Academic Study Notice for " + st.getName(), htmlBody);
             }
         });
 
