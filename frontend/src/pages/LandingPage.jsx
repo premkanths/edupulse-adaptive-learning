@@ -14,9 +14,9 @@ import {
   Lightbulb,
   BarChart3,
   Network,
-  Cpu,
-  Layers,
-  Activity
+  FileCheck,
+  PenTool,
+  Mail
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
@@ -253,11 +253,11 @@ export const LandingPage = () => {
               How EduPulse Works
             </h2>
             <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              A structured four-step process connecting multimodal academic data with intelligent sequence modeling and automated guidance.
+              A structured six-step process connecting multimodal academic records, handwritten exam grading, intelligent sequence modeling, and automated faculty outreach.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Step 01 */}
             <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4">
               <div className="space-y-3">
@@ -334,6 +334,42 @@ export const LandingPage = () => {
                 </h3>
                 <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-normal">
                   Helps students track their progress and enables instructors to understand academic performance and areas needing support.
+                </p>
+              </div>
+            </div>
+
+            {/* Step 05 */}
+            <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-black text-indigo-100 dark:text-indigo-900/60 select-none">05</span>
+                <div className="p-2.5 bg-indigo-50 dark:bg-indigo-900/30 rounded-xl text-indigo-600 dark:text-indigo-400">
+                  <FileCheck className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">
+                  Handwritten Exam & Quiz Review
+                </h3>
+                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Grades scanned 4-subject answer booklets against rubric keys with per-question mistake feedback, while letting faculty review AI-generated quiz drafts before publishing.
+                </p>
+              </div>
+            </div>
+
+            {/* Step 06 */}
+            <div className="relative bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-black text-indigo-100 dark:text-indigo-900/60 select-none">06</span>
+                <div className="p-2.5 bg-indigo-50 dark:bg-indigo-900/30 rounded-xl text-indigo-600 dark:text-indigo-400">
+                  <Mail className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">
+                  Live Gmail Digests & Check-Ins
+                </h3>
+                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Sends live multipart weekly academic summaries and targeted faculty study check-in alerts via Gmail SMTP with one-click quiz and portal links.
                 </p>
               </div>
             </div>
@@ -425,7 +461,7 @@ export const LandingPage = () => {
                 <ul className="space-y-1.5 text-xs text-gray-600 dark:text-gray-300 font-normal leading-relaxed pt-1">
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Google Gemini 3.8:</strong> Deep, step-by-step concept explanations.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Multi-Provider AI Chain:</strong> Gemini &rarr; Groq &rarr; Ollama &rarr; Offline fallback engine.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
@@ -437,7 +473,7 @@ export const LandingPage = () => {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Zero Hallucinations:</strong> Verified against the university syllabus.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Syllabus Verified:</strong> Aligned with course topics and rubrics.</span>
                   </li>
                 </ul>
               </div>
@@ -494,6 +530,90 @@ export const LandingPage = () => {
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
                     <span>Supports individual learning needs.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Card 6: Handwritten Exam Paper OCR & Grader */}
+            <div className="lg:col-span-2 p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-4 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0 shadow-xs">
+                    <FileCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50">
+                    Handwritten Exam Paper OCR & Grader
+                  </h3>
+                </div>
+                <ul className="space-y-2 text-xs text-gray-600 dark:text-gray-300 font-normal leading-relaxed pt-1">
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                    <span>Inspects scanned 4-subject student answer booklets.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                    <span>Matches answers against rubric keys with mistake reasons.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                    <span>Generates downloadable annotated PNG answer sheets.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Card 7: AI Quiz Generator & Faculty Review */}
+            <div className="lg:col-span-2 p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-4 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2.5 text-cyan-600 dark:text-cyan-400 font-bold text-sm">
+                  <div className="w-9 h-9 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 flex items-center justify-center shrink-0 shadow-xs">
+                    <PenTool className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50">
+                    AI Quiz Generator & Faculty Review
+                  </h3>
+                </div>
+                <ul className="space-y-2 text-xs text-gray-600 dark:text-gray-300 font-normal leading-relaxed pt-1">
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
+                    <span>Drafts topic-aligned MCQs across course modules.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
+                    <span>Previews full questions & answer keys below for approval.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 shrink-0" />
+                    <span>Publishes approved quizzes straight to live student rosters.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Card 8: Live Gmail Digests & Study Check-Ins */}
+            <div className="lg:col-span-2 p-6 rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-4 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 font-bold text-sm">
+                  <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 flex items-center justify-center shrink-0 shadow-xs">
+                    <Mail className="w-5 h-5 text-rose-600 dark:text-rose-400" />
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50">
+                    Live Gmail Digests & Study Check-Ins
+                  </h3>
+                </div>
+                <ul className="space-y-2 text-xs text-gray-600 dark:text-gray-300 font-normal leading-relaxed pt-1">
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0" />
+                    <span>Delivers multipart HTML/text emails over Gmail SMTP.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0" />
+                    <span>Supports Weekly Summaries and single-student alerts.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0" />
+                    <span>Links directly to the online portal for instant quiz access.</span>
                   </li>
                 </ul>
               </div>
