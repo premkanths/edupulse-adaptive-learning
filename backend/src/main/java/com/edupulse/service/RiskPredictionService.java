@@ -205,9 +205,6 @@ public class RiskPredictionService {
 
     @Transactional
     public List<Map<String, Object>> getAtRiskStudentsForTeacher(Long teacherId) {
-        User teacher = teacherId != null ? userRepository.findById(teacherId).orElse(null) : null;
-        boolean isLiveDemoTeacher = teacher != null && "teacher.maya@edupulse.local".equalsIgnoreCase(teacher.getEmail());
-
         List<ClassEntity> classes = teacherId != null ? classRepository.findByTeacherId(teacherId) : Collections.emptyList();
         Map<Long, User> uniqueStudents = new LinkedHashMap<>();
         if (!classes.isEmpty()) {
@@ -215,25 +212,15 @@ public class RiskPredictionService {
                 if (cls.getStudents() == null) continue;
                 for (User st : cls.getStudents()) {
                     if (st != null && st.getRole() == Role.STUDENT && st.isActive()) {
-                        String em = st.getEmail() != null ? st.getEmail().toLowerCase() : "";
-                        if (!isLiveDemoTeacher || !em.endsWith("@edupulse.local")) {
-                            uniqueStudents.put(st.getId(), st);
-                        }
+                        uniqueStudents.put(st.getId(), st);
                     }
                 }
             }
         }
 
-        List<User> students;
-        if (!uniqueStudents.isEmpty()) {
-            students = new ArrayList<>(uniqueStudents.values());
-        } else if (isLiveDemoTeacher) {
-            students = userRepository.findByRoleAndIsActiveTrue(Role.STUDENT).stream()
-                    .filter(s -> s.getEmail() != null && !s.getEmail().toLowerCase().endsWith("@edupulse.local"))
-                    .toList();
-        } else {
-            students = userRepository.findByRoleAndIsActiveTrue(Role.STUDENT);
-        }
+        List<User> students = !uniqueStudents.isEmpty()
+                ? new ArrayList<>(uniqueStudents.values())
+                : userRepository.findByRoleAndIsActiveTrue(Role.STUDENT);
 
         List<Map<String, Object>> list = new ArrayList<>();
 

@@ -31,7 +31,7 @@ export const AtRiskStudents = () => {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL'); // ALL | HIGH | MODERATE | LOW
-  const [onlyRealEmails, setOnlyRealEmails] = useState(true);
+  const [onlyRealEmails, setOnlyRealEmails] = useState(false);
   const [expandedStudentId, setExpandedStudentId] = useState(null);
   const [notification, setNotification] = useState(null);
   const [emailStatusMap, setEmailStatusMap] = useState({});

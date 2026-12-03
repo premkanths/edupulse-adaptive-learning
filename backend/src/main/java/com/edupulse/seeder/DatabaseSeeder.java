@@ -455,10 +455,6 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .filter(c -> c.getName().contains("Section D"))
                 .findFirst()
                 .orElse(null);
-        if (classD != null) {
-            classD.getStudents().removeIf(s -> s.getEmail() != null && s.getEmail().toLowerCase().endsWith("@edupulse.local"));
-            classD = classRepository.save(classD);
-        }
 
         Quiz q1 = quizRepository.findAll().stream()
                 .filter(q -> q.getTitle().contains("Data Structures"))
@@ -497,7 +493,8 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
 
         // Also ensure any custom / newly registered non-@edupulse.local students are in Section D & Section A
-        for (User st : userRepository.findByRoleAndIsActiveTrue(Role.STUDENT)) {
+        List<User> allActiveStudents = userRepository.findByRoleAndIsActiveTrue(Role.STUDENT);
+        for (User st : allActiveStudents) {
             String em = st.getEmail() != null ? st.getEmail().toLowerCase() : "";
             if (!em.isBlank() && !em.endsWith("@edupulse.local")) {
                 final Long sid = st.getId();
@@ -509,7 +506,17 @@ public class DatabaseSeeder implements CommandLineRunner {
                 }
             }
         }
-        if (classD != null) classRepository.save(classD);
+        // Fill Section D (Live Demo Lecture) up to 40 students total (real Gmail/registered + seeded cohort)
+        if (classD != null) {
+            for (User st : allActiveStudents) {
+                if (classD.getStudents().size() >= 40) break;
+                final Long sid = st.getId();
+                if (classD.getStudents().stream().noneMatch(x -> x.getId().equals(sid))) {
+                    classD.getStudents().add(st);
+                }
+            }
+            classRepository.save(classD);
+        }
         if (classA != null) classRepository.save(classA);
     }
 

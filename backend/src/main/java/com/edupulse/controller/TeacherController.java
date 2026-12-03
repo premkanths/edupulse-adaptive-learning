@@ -528,24 +528,18 @@ public class TeacherController {
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getStudents(
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         List<ClassEntity> classes = userPrincipal != null ? classRepository.findByTeacherId(userPrincipal.getId()) : Collections.emptyList();
-        User teacher = userPrincipal != null ? userRepository.findById(userPrincipal.getId()).orElse(null) : null;
-        boolean isLiveDemoTeacher = teacher != null && "teacher.maya@edupulse.local".equalsIgnoreCase(teacher.getEmail());
 
         Map<Long, User> scoped = new LinkedHashMap<>();
         for (ClassEntity cls : classes) {
             if (cls.getStudents() == null) continue;
             for (User st : cls.getStudents()) {
                 if (st != null && st.getRole() == Role.STUDENT && st.isActive()) {
-                    String em = st.getEmail() != null ? st.getEmail().toLowerCase() : "";
-                    if (!isLiveDemoTeacher || !em.endsWith("@edupulse.local")) {
-                        scoped.put(st.getId(), st);
-                    }
+                    scoped.put(st.getId(), st);
                 }
             }
         }
 
         List<User> students = (!scoped.isEmpty() ? new ArrayList<>(scoped.values()) : userRepository.findByRoleAndIsActiveTrue(Role.STUDENT)).stream()
-                .filter(st -> !isLiveDemoTeacher || (st.getEmail() != null && !st.getEmail().toLowerCase().endsWith("@edupulse.local")))
                 .sorted((a, b) -> {
                     boolean rA = a.getEmail() != null && !a.getEmail().toLowerCase().endsWith("@edupulse.local");
                     boolean rB = b.getEmail() != null && !b.getEmail().toLowerCase().endsWith("@edupulse.local");
