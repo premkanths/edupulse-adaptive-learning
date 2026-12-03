@@ -702,27 +702,16 @@ export const AtRiskStudents = () => {
                       </ul>
                     </div>
 
-                    {/* Action Buttons (Both Hosted & Local Website Main Links) */}
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 text-center space-y-2">
-                      <p className="text-[11px] font-bold text-gray-600 dark:text-gray-300">Open EduPulse Main Webpage:</p>
-                      <div className="flex flex-wrap justify-center gap-2">
-                        <a
-                          href="https://edupulse-adaptive-learning.vercel.app"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-block px-4 py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-xs hover:bg-indigo-700 shadow-sm transition"
-                        >
-                          Open Online Website (Mobile / Hosted) &rarr;
-                        </a>
-                        <a
-                          href="http://localhost:5173"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-block px-4 py-2.5 bg-slate-900 text-white font-bold rounded-xl text-xs hover:bg-slate-800 shadow-sm transition"
-                        >
-                          Open Local Classroom Website &rarr;
-                        </a>
-                      </div>
+                    {/* Action Button */}
+                    <div className="text-center pt-2">
+                      <a
+                        href="https://edupulse-adaptive-learning.vercel.app"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-block px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl text-xs hover:bg-indigo-700 shadow-sm transition"
+                      >
+                        Attend the Quiz or Visit the Site &rarr;
+                      </a>
                     </div>
                   </div>
                 </div>
@@ -767,27 +756,16 @@ export const AtRiskStudents = () => {
                       </ol>
                     </div>
 
-                    {/* Action Buttons (Both Hosted & Local Website Main Links) */}
-                    <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 text-center space-y-2">
-                      <p className="text-[11px] font-bold text-gray-600 dark:text-gray-300">Open EduPulse Main Webpage:</p>
-                      <div className="flex flex-wrap justify-center gap-2">
-                        <a
-                          href="https://edupulse-adaptive-learning.vercel.app"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-block px-4 py-2.5 bg-rose-600 text-white font-bold rounded-xl text-xs hover:bg-rose-700 shadow-sm transition"
-                        >
-                          Open Online Website (Mobile / Hosted) &rarr;
-                        </a>
-                        <a
-                          href="http://localhost:5173"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-block px-4 py-2.5 bg-slate-900 text-white font-bold rounded-xl text-xs hover:bg-slate-800 shadow-sm transition"
-                        >
-                          Open Local Classroom Website &rarr;
-                        </a>
-                      </div>
+                    {/* Action Button */}
+                    <div className="text-center pt-2">
+                      <a
+                        href="https://edupulse-adaptive-learning.vercel.app"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-block px-6 py-3 bg-rose-600 text-white font-bold rounded-xl text-xs hover:bg-rose-700 shadow-sm transition"
+                      >
+                        Attend the Quiz or Visit the Site &rarr;
+                      </a>
                     </div>
                   </div>
                 </div>

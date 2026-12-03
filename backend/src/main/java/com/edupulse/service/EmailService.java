@@ -37,9 +37,6 @@ public class EmailService {
     @Value("${app.hosted-frontend-url:https://edupulse-adaptive-learning.vercel.app}")
     private String hostedFrontendUrl;
 
-    @Value("${app.frontend-url:http://localhost:5173}")
-    private String frontendUrl;
-
     public String getHostedUrl() {
         String url = (hostedFrontendUrl != null && !hostedFrontendUrl.isBlank())
                 ? hostedFrontendUrl.trim()
@@ -47,22 +44,11 @@ public class EmailService {
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
-    public String getLocalUrl() {
-        String url = (frontendUrl != null && !frontendUrl.isBlank() && !frontendUrl.contains("vercel.app"))
-                ? frontendUrl.trim()
-                : "http://localhost:5173";
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
-    }
-
     public String buildPortalLinksBlock(String accentHex) {
         String hosted = getHostedUrl();
-        String local = getLocalUrl();
         String color = (accentHex != null && !accentHex.isBlank()) ? accentHex : "#4f46e5";
-        return "<div style='text-align: center; margin: 24px 0; padding: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;'>" +
-                "<p style='margin: 0 0 12px 0; font-size: 13px; font-weight: 700; color: #334155;'>Open EduPulse Main Webpage:</p>" +
-                "<a href='" + hosted + "' style='display: inline-block; background: " + color + "; color: #ffffff !important; text-decoration: none; padding: 12px 22px; border-radius: 10px; font-weight: 700; font-size: 13px; margin: 4px;'>Open Online Website (Mobile / Hosted) &rarr;</a> " +
-                "<a href='" + local + "' style='display: inline-block; background: #0f172a; color: #ffffff !important; text-decoration: none; padding: 12px 20px; border-radius: 10px; font-weight: 700; font-size: 13px; margin: 4px;'>Open Local Classroom Website &rarr;</a>" +
-                "<p style='margin: 10px 0 0 0; font-size: 11px; color: #64748b;'>Hosted: " + hosted + " &nbsp;|&nbsp; Local: " + local + "</p>" +
+        return "<div style='text-align: center; margin: 24px 0;'>" +
+                "<a href='" + hosted + "' style='display: inline-block; background: " + color + "; color: #ffffff !important; text-decoration: none; padding: 13px 26px; border-radius: 10px; font-weight: 700; font-size: 14px;'>Attend the Quiz or Visit the Site &rarr;</a>" +
                 "</div>";
     }
 
