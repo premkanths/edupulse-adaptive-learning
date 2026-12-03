@@ -14,8 +14,9 @@ import {
   Lightbulb,
   BarChart3,
   Network,
-  Mail,
-  PenTool
+  Cpu,
+  Layers,
+  Activity
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
@@ -109,14 +110,14 @@ export const LandingPage = () => {
           </div>
 
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight sm:leading-tight md:leading-tight text-gray-900 dark:text-gray-50">
-            Adaptive Learning.{' '}
+            Personalized Learning.{' '}
             <span className="text-indigo-600 dark:text-indigo-400">
-              AI Exam Evaluation.
+              Measurable Progress.
             </span>
           </h1>
 
           <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 leading-relaxed font-normal">
-            EduPulse combines Attentive Knowledge Tracing (AKT), handwritten exam paper AI evaluation, faculty AI quiz generation with review approval, Jarvis AI tutoring, and live Gmail weekly digests &amp; study check-ins across Student, Faculty, and Admin portals.
+            EduPulse is an AI-powered adaptive learning and student performance analytics platform that helps learners understand their strengths and knowledge gaps while enabling instructors to monitor academic progress, identify students who may need support, and make data-informed teaching decisions.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -124,63 +125,8 @@ export const LandingPage = () => {
               onClick={() => handlePortalSelect(isAuthenticated ? user?.role : 'STUDENT')}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer"
             >
-              Student Portal <ArrowRight className="w-4 h-4" />
+              Go to Dashboard <ArrowRight className="w-4 h-4" />
             </button>
-            <button
-              onClick={() => handlePortalSelect('TEACHER')}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-teal-600 hover:bg-teal-700 text-white shadow-xs hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer"
-            >
-              Faculty &amp; Exam Demo <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => handlePortalSelect('ADMIN')}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 shadow-xs transition-all cursor-pointer"
-            >
-              Admin Portal
-            </button>
-          </div>
-        </div>
-
-        {/* Highlight Strip: Key Live Capabilities */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto w-full">
-          <div className="p-5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-2">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <PenTool className="w-4 h-4" />
-            </div>
-            <h3 className="text-xs font-black text-gray-900 dark:text-gray-50 uppercase tracking-wide">Handwritten Paper Viewer</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-              Inspect unchecked blue-ink student sheets &amp; simple Q&amp;A keys first, then grade all scripts with 1 click.
-            </p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-2">
-            <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <h3 className="text-xs font-black text-gray-900 dark:text-gray-50 uppercase tracking-wide">AI Quiz Review &amp; Approval</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-              Generate topic MCQs with AI, inspect questions &amp; answers right below, approve drafts, and assign to class.
-            </p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-2">
-            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-              <Bot className="w-4 h-4" />
-            </div>
-            <h3 className="text-xs font-black text-gray-900 dark:text-gray-50 uppercase tracking-wide">Jarvis AI &amp; Today&rsquo;s Plan</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-              Personalized daily study schedules, mistake breakdowns, course notes summaries, and career guidance.
-            </p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs space-y-2">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <Mail className="w-4 h-4" />
-            </div>
-            <h3 className="text-xs font-black text-gray-900 dark:text-gray-50 uppercase tracking-wide">Live Gmail Digests &amp; Alerts</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-              Send weekly learning digests and study check-in emails straight to student Gmail inboxes with direct portal links.
-            </p>
           </div>
         </div>
 
@@ -201,26 +147,26 @@ export const LandingPage = () => {
                   Student Portal
                 </h2>
                 <p className="text-sm text-gray-600 dark:text-gray-300 mt-2 leading-relaxed">
-                  Track your personalized Today&rsquo;s Plan, weekly AI summary, quiz attempts, exam results, AKT mastery gauges, and step-by-step help from Jarvis AI.
+                  Your personalized learning space to track academic progress, discover knowledge gaps, practice challenging concepts, and receive AI-powered learning recommendations.
                 </p>
               </div>
 
               <div className="space-y-2.5 pt-3 border-t border-gray-100 dark:border-gray-800">
                 <div className="flex items-center gap-2.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                   <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                  <span>Today&rsquo;s Plan &amp; AI Weekly Summary</span>
+                  <span>Personalized Learning Recommendations</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                   <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                  <span>Assigned Quizzes &amp; Exam Paper Marks Review</span>
+                  <span>Topic-wise Progress Tracking</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                   <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                  <span>Course Notes Access &amp; Career Guidance</span>
+                  <span>Practice and Knowledge Gap Analysis</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                   <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                  <span>Jarvis AI Concept &amp; Mistake Explanations</span>
+                  <span>AI Learning Assistance</span>
                 </div>
               </div>
             </div>
@@ -238,7 +184,7 @@ export const LandingPage = () => {
                   onClick={() => navigate('/register')}
                   className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                 >
-                  Create an account (Auto-joins live faculty class)
+                  Create an account
                 </button>
               </p>
             </div>
@@ -259,26 +205,26 @@ export const LandingPage = () => {
                   Teacher / Faculty Portal
                 </h2>
                 <p className="text-sm text-gray-600 dark:text-gray-300 mt-2 leading-relaxed">
-                  Monitor 40+ classroom students, run the AI Handwritten Exam Paper Evaluation Demo, generate &amp; approve AI quizzes, upload notes, and send live Gmail alerts.
+                  A dedicated space for instructors to monitor student performance, analyze learning progress, identify students who may need additional support, and make informed academic decisions.
                 </p>
               </div>
 
               <div className="space-y-2.5 pt-3 border-t border-gray-100 dark:border-gray-800">
                 <div className="flex items-center gap-2.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                   <CheckCircle className="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0" />
-                  <span>Handwritten Answer Sheet Evaluation &amp; Rubric Key</span>
+                  <span>Student Performance Analytics</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                   <CheckCircle className="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0" />
-                  <span>AI Quiz Generator with Question Review &amp; Approval</span>
+                  <span>Class and Topic-wise Insights</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                   <CheckCircle className="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0" />
-                  <span>Live Classroom Risk Monitor &amp; Gmail Dispatch</span>
+                  <span>Early Identification of Learning Difficulties</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                   <CheckCircle className="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0" />
-                  <span>Course Notes Upload &amp; Class Analytics</span>
+                  <span>Academic Progress Monitoring</span>
                 </div>
               </div>
             </div>
@@ -479,19 +425,19 @@ export const LandingPage = () => {
                 <ul className="space-y-1.5 text-xs text-gray-600 dark:text-gray-300 font-normal leading-relaxed pt-1">
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Multi-Provider AI Chain:</strong> Gemini &rarr; Groq &rarr; Ollama &rarr; Offline deterministic engine.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Google Gemini 3.8:</strong> Deep, step-by-step concept explanations.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Course Notes RAG:</strong> Grounded in faculty lecture materials &amp; PDFs.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Course Notes RAG:</strong> Grounded strictly in faculty lecture slides.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Exam Paper OCR &amp; Grader:</strong> Reads handwritten scripts &amp; explains mistakes.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Exam Error Breakdown:</strong> Directly resolves question misconceptions.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
-                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Gmail SMTP Alerts:</strong> Live Weekly Digests &amp; Study Check-In emails.</span>
+                    <span><strong className="text-gray-800 dark:text-gray-200 font-semibold">Zero Hallucinations:</strong> Verified against the university syllabus.</span>
                   </li>
                 </ul>
               </div>
