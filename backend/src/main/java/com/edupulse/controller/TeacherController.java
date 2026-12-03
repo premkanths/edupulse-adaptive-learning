@@ -354,28 +354,33 @@ public class TeacherController {
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found with ID: " + studentId));
 
         String reason = (String) payload.getOrDefault("reason", "Recommended concept review and practice quiz check-in");
-        String htmlBody = "<!DOCTYPE html><html><head><meta charset='UTF-8'></head><body style='font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;'>" +
-                "<div style='max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;'>" +
-                "<div style='background: linear-gradient(135deg, #ea580c 0%, #d97706 100%); padding: 28px 24px; color: #ffffff; text-align: center;'>" +
-                "<h1 style='margin: 0; font-size: 22px; font-weight: 800;'>EduPulse Faculty Study Support</h1>" +
-                "<p style='margin: 8px 0 0 0; opacity: 0.92; font-size: 13px;'>Personal Academic Check-In &amp; Review Plan</p>" +
-                "</div>" +
-                "<div style='padding: 26px 24px;'>" +
+        String htmlBody = "<!DOCTYPE html><html><head><meta charset='UTF-8'>" +
+                "<style>" +
+                "body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }" +
+                ".card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; }" +
+                ".header { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 28px 24px; color: #ffffff; text-align: center; }" +
+                ".content { padding: 28px 24px; }" +
+                ".focus-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 16px; margin: 18px 0; }" +
+                ".footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 18px; text-align: center; font-size: 12px; color: #94a3b8; }" +
+                "</style></head><body>" +
+                "<div class='card'>" +
+                "<div class='header'><h1 style='margin:0;font-size:22px;'>EduPulse Study Check-In</h1>" +
+                "<p style='margin:8px 0 0 0;opacity:0.9;font-size:13px;'>Faculty Practice Recommendation &amp; Quiz Plan</p></div>" +
+                "<div class='content'>" +
                 "<p style='font-size: 15px;'>Hello <strong>" + student.getName() + "</strong>,</p>" +
-                "<p style='font-size: 14px; color: #475569;'>Your course faculty reviewed your recent quiz and attendance progress and shared a quick study check-in (Focus: <em>" + reason + "</em>).</p>" +
+                "<p style='font-size: 14px; color: #475569;'>Your instructor shared a study check-in with next practice topics to help boost your mastery score:</p>" +
+                "<div class='focus-box'><strong style='color:#5b21b6;'>Recommended Study Focus:</strong><p style='margin:6px 0 0 0;font-size:13px;color:#4c1d95;'>" + reason + "</p></div>" +
                 "<ul style='font-size: 13px; color: #475569; line-height: 1.7;'>" +
                 "<li>Review lecture notes under <strong>Course Materials</strong></li>" +
-                "<li>Complete your recommended practice quiz to strengthen weak topics</li>" +
-                "<li>Connect with your instructor during scheduled office hours</li>" +
+                "<li>Complete your assigned practice quiz on EduPulse</li>" +
+                "<li>Ask Jarvis AI Assistant for quick step-by-step explanations</li>" +
                 "</ul>" +
-                emailService.buildPortalLinksBlock("#ea580c") +
-                "</div>" +
-                "<div style='background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8;'>" +
-                "EduPulse Adaptive Learning Platform &bull; Faculty Mentoring Update" +
-                "</div></div></body></html>";
+                emailService.buildPortalLinksBlock("#4f46e5") +
+                "</div><div class='footer'>EduPulse Adaptive Learning Platform &bull; Faculty Study Check-In</div>" +
+                "</div></body></html>";
 
         String overrideEmail = payload.get("overrideEmail") != null ? payload.get("overrideEmail").toString().trim() : null;
-        EmailLog emailLog = dispatchStudentOrOverrideEmail(student, overrideEmail, "RISK_ALERT", "EduPulse Academic Study Notice for " + student.getName(), htmlBody);
+        EmailLog emailLog = dispatchStudentOrOverrideEmail(student, overrideEmail, "RISK_ALERT", "EduPulse Study Progress & Practice Check-In - " + student.getName(), htmlBody);
         String target = (overrideEmail != null && !overrideEmail.isBlank()) ? overrideEmail : student.getEmail();
         String statusMsg = emailLog.getStatus() == EmailLog.Status.SENT
                 ? "Live risk alert email sent to " + target
@@ -492,31 +497,32 @@ public class TeacherController {
 
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             for (User st : atRiskStudents) {
-                String htmlBody = "<!DOCTYPE html><html><body style='font-family: sans-serif; background-color: #fffaf5; padding: 24px; color: #1e293b;'>" +
-                        "<div style='max-width: 580px; margin: auto; background: #ffffff; border-radius: 16px; border: 2px solid #f97316; overflow: hidden; box-shadow: 0 4px 12px rgba(249,115,22,0.1);'>" +
-                        "<div style='background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%); padding: 28px 24px; color: #ffffff; text-align: center;'>" +
-                        "<h1 style='margin: 0; font-size: 22px;'>&#9888;&#65039; Urgent Academic Intervention Notice</h1>" +
-                        "<p style='margin: 8px 0 0 0; font-size: 13px; opacity: 0.95;'>Action Required: Attendance &amp; Performance Review</p>" +
-                        "</div>" +
-                        "<div style='padding: 24px;'>" +
-                        "<p style='font-size: 15px;'>Dear <strong>" + st.getName() + "</strong>,</p>" +
-                        "<p style='font-size: 14px; color: #475569;'>Your course instructors have reviewed recent academic telemetries and flagged areas requiring immediate attention: <strong>" + reason + "</strong>.</p>" +
-                        "<div style='background: #fff7ed; border-left: 4px solid #ea580c; padding: 14px 16px; border-radius: 8px; margin: 18px 0; font-size: 13px; color: #9a3412;'>" +
-                        "<strong>Critical Indicators:</strong> Attendance and quiz scores are currently below the required threshold for semester eligibility." +
-                        "</div>" +
-                        "<h4 style='color: #1e293b; margin: 16px 0 8px 0;'>Mandatory Next Steps:</h4>" +
-                        "<ol style='font-size: 13px; color: #475569; line-height: 1.6; padding-left: 20px;'>" +
-                        "<li>Review module notes and lecture recordings under <strong>Course Materials &amp; Notes</strong>.</li>" +
-                        "<li>Complete the targeted <strong>Remedial Diagnostic Quiz</strong> assigned to your account.</li>" +
-                        "<li>Attend professor mentoring hours to review foundational concept gaps.</li>" +
+                String htmlBody = "<!DOCTYPE html><html><head><meta charset='UTF-8'>" +
+                        "<style>" +
+                        "body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }" +
+                        ".card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; }" +
+                        ".header { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 28px 24px; color: #ffffff; text-align: center; }" +
+                        ".content { padding: 26px 24px; }" +
+                        ".focus-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 16px; margin: 18px 0; }" +
+                        ".footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8; }" +
+                        "</style></head><body>" +
+                        "<div class='card'>" +
+                        "<div class='header'><h1 style='margin:0;font-size:22px;'>EduPulse Study Check-In</h1>" +
+                        "<p style='margin:8px 0 0 0;opacity:0.9;font-size:13px;'>Recommended Practice &amp; Concept Review</p></div>" +
+                        "<div class='content'>" +
+                        "<p style='font-size: 15px;'>Hello <strong>" + st.getName() + "</strong>,</p>" +
+                        "<p style='font-size: 14px; color: #475569;'>Your instructor shared a study check-in to keep you on track for upcoming assessments.</p>" +
+                        "<div class='focus-box'><strong style='color:#5b21b6;'>Focus Area:</strong><p style='margin:6px 0 0 0;font-size:13px;color:#4c1d95;'>" + reason + "</p></div>" +
+                        "<ol style='font-size: 13px; color: #475569; line-height: 1.7; padding-left: 20px;'>" +
+                        "<li>Review module notes under <strong>Course Materials</strong>.</li>" +
+                        "<li>Complete the recommended practice quiz assigned to your account.</li>" +
+                        "<li>Attend faculty mentoring hours if you want help with any topic.</li>" +
                         "</ol>" +
-                        emailService.buildPortalLinksBlock("#ea580c") +
-                        "</div>" +
-                        "<div style='background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8;'>" +
-                        "EduPulse Faculty Early Intervention System &bull; Confidential Academic Notification" +
-                        "</div></div></body></html>";
+                        emailService.buildPortalLinksBlock("#4f46e5") +
+                        "</div><div class='footer'>EduPulse Adaptive Learning Platform &bull; Faculty Check-In</div>" +
+                        "</div></body></html>";
 
-                emailService.sendEmail(st, "RISK_ALERT", "EduPulse Academic Study Notice for " + st.getName(), htmlBody);
+                emailService.sendEmail(st, "RISK_ALERT", "EduPulse Study Progress & Practice Check-In - " + st.getName(), htmlBody);
             }
         });
 

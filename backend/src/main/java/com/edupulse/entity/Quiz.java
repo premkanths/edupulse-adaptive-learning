@@ -4,6 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "quizzes")
@@ -49,6 +52,9 @@ public class Quiz {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @Transient
+    private List<Map<String, Object>> questions = new ArrayList<>();
 
     public Quiz() {
     }
@@ -153,5 +159,13 @@ public class Quiz {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public List<Map<String, Object>> getQuestions() {
+        return questions;
+    }
+
+    public void setQuestions(List<Map<String, Object>> questions) {
+        this.questions = questions != null ? questions : new ArrayList<>();
     }
 }

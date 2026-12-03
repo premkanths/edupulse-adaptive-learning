@@ -45,7 +45,41 @@ public class QuizService {
 
     @Transactional(readOnly = true)
     public List<Quiz> getQuizzesByTeacher(Long teacherId) {
-        return quizRepository.findByCreatedById(teacherId);
+        List<Quiz> quizzes = quizRepository.findByCreatedById(teacherId);
+        // Sort drafts first, then newest IDs first so newly generated drafts always appear right at top
+        quizzes.sort((a, b) -> {
+            boolean dA = a.getStatus() == Quiz.Status.DRAFT;
+            boolean dB = b.getStatus() == Quiz.Status.DRAFT;
+            if (dA != dB) return dA ? -1 : 1;
+            return Long.compare(b.getId(), a.getId());
+        });
+        for (Quiz quiz : quizzes) {
+            attachQuestionsForFaculty(quiz);
+        }
+        return quizzes;
+    }
+
+    public void attachQuestionsForFaculty(Quiz quiz) {
+        if (quiz == null || quiz.getId() == null) return;
+        List<QuizQuestion> qqList = quizQuestionRepository.findByQuizIdOrderByDisplayOrderAsc(quiz.getId());
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (QuizQuestion qq : qqList) {
+            Question q = qq.getQuestion();
+            if (q == null) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", q.getId());
+            m.put("text", q.getText());
+            m.put("correctIndex", q.getCorrectIndex());
+            m.put("explanation", q.getExplanation());
+            m.put("difficulty", q.getDifficulty() != null ? q.getDifficulty().name() : "MEDIUM");
+            try {
+                m.put("options", objectMapper.readValue(q.getOptionsJson(), new TypeReference<List<String>>() {}));
+            } catch (Exception ex) {
+                m.put("options", Collections.emptyList());
+            }
+            items.add(m);
+        }
+        quiz.setQuestions(items);
     }
 
     @Transactional(readOnly = true)

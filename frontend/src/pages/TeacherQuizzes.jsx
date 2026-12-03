@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { teacherApi } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { Alert } from '../components/Alert';
-import { BookOpen, Plus, Sparkles, Send, CheckCircle2, Clock, Users } from 'lucide-react';
+import { BookOpen, Plus, Sparkles, Send, CheckCircle2, Clock, Users, ChevronDown, ChevronUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const TeacherQuizzes = () => {
   const [quizzes, setQuizzes] = useState([]);
+  const [expandedQuizId, setExpandedQuizId] = useState(null);
   const [subjects, setSubjects] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -200,7 +201,30 @@ export const TeacherQuizzes = () => {
                     AI: {quiz.aiProvider}
                   </span>
                 )}
+                {quiz.questions && quiz.questions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setExpandedQuizId(expandedQuizId === quiz.id ? null : quiz.id)}
+                    className="ml-auto inline-flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    {expandedQuizId === quiz.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    <span>View Questions ({quiz.questions.length})</span>
+                  </button>
+                )}
               </div>
+
+              {expandedQuizId === quiz.id && quiz.questions && quiz.questions.length > 0 && (
+                <div className="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+                  {quiz.questions.map((q, qIdx) => (
+                    <div key={q.id || qIdx} className="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 space-y-1">
+                      <div className="font-bold text-gray-800 dark:text-gray-100">Q{qIdx + 1}. {q.text}</div>
+                      <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
+                        Answer: {q.options && q.correctIndex != null ? q.options[q.correctIndex] : '—'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-2 pt-4 border-t border-gray-100 dark:border-gray-800 mt-4">
@@ -209,7 +233,7 @@ export const TeacherQuizzes = () => {
                   onClick={() => handlePublish(quiz.id)}
                   className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Publish Quiz
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Publish Quiz
                 </button>
               )}
 

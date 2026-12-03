@@ -77,8 +77,9 @@ public class AiQuizGeneratorService {
         quiz.setAiProvider("Gemini/Groq/Ollama-Chain");
         Quiz savedQuiz = quizRepository.save(quiz);
 
-        // 2. Save generated questions with Source.AI_GENERATED
+        // 2. Save generated questions with Source.AI_GENERATED and attach for immediate preview/approval
         int displayOrder = 1;
+        List<Map<String, Object>> attached = new ArrayList<>();
         for (Map<String, Object> qData : parsedQuestions) {
             String text = (String) qData.get("text");
             @SuppressWarnings("unchecked")
@@ -92,7 +93,17 @@ public class AiQuizGeneratorService {
             );
 
             quizQuestionRepository.save(new QuizQuestion(savedQuiz, question, displayOrder++));
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", question.getId());
+            item.put("text", text);
+            item.put("options", options);
+            item.put("correctIndex", correctIndex);
+            item.put("explanation", explanation);
+            item.put("difficulty", difficulty.name());
+            attached.add(item);
         }
+        savedQuiz.setQuestions(attached);
 
         return savedQuiz;
     }

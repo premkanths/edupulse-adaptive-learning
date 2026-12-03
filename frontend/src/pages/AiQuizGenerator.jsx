@@ -3,18 +3,24 @@ import { Link, useNavigate } from 'react-router-dom';
 import { teacherApi } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { Alert } from '../components/Alert';
-import { Sparkles, CheckCircle2, ArrowRight, BookOpen, Layers, ShieldCheck } from 'lucide-react';
+import { Sparkles, CheckCircle2, ArrowRight, BookOpen, Layers, ShieldCheck, Users, ChevronDown, ChevronUp } from 'lucide-react';
 
 export const AiQuizGenerator = () => {
   const [subjects, setSubjects] = useState([]);
   const [topics, setTopics] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [selectedClassId, setSelectedClassId] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [topicId, setTopicId] = useState('');
-  const [questionCount, setQuestionCount] = useState(20);
+  const [questionCount, setQuestionCount] = useState(5);
   const [difficulty, setDifficulty] = useState('MEDIUM');
 
   const [generating, setGenerating] = useState(false);
   const [generatedDraft, setGeneratedDraft] = useState(null);
+  const [draftQuizzes, setDraftQuizzes] = useState([]);
+  const [expandedDraftId, setExpandedDraftId] = useState(null);
+  const [approvingId, setApprovingId] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
 
@@ -35,10 +41,22 @@ export const AiQuizGenerator = () => {
 
   const loadMetadata = async () => {
     try {
-      const sRes = await teacherApi.getSubjects();
+      const [sRes, qRes, cRes] = await Promise.all([
+        teacherApi.getSubjects(),
+        teacherApi.getQuizzes(),
+        teacherApi.getClasses()
+      ]);
       if (sRes.success && sRes.data.length > 0) {
         setSubjects(sRes.data);
-        setSubjectId(sRes.data[0].id);
+        if (!subjectId) setSubjectId(sRes.data[0].id);
+      }
+      if (qRes.success) {
+        const drafts = (qRes.data || []).filter((q) => q.status === 'DRAFT');
+        setDraftQuizzes(drafts);
+      }
+      if (cRes.success && cRes.data.length > 0) {
+        setClasses(cRes.data);
+        if (!selectedClassId) setSelectedClassId(cRes.data[0].id);
       }
     } catch (err) {
       setError(err.message);
@@ -48,6 +66,7 @@ export const AiQuizGenerator = () => {
   const handleGenerate = async (e) => {
     e.preventDefault();
     setError(null);
+    setSuccessMsg(null);
     setGenerating(true);
     setGeneratedDraft(null);
 
@@ -61,6 +80,8 @@ export const AiQuizGenerator = () => {
 
       if (res.success) {
         setGeneratedDraft(res.data);
+        setExpandedDraftId(res.data?.id || null);
+        await loadMetadata();
       }
     } catch (err) {
       setError(err.message || 'AI generation failed.');
@@ -69,16 +90,29 @@ export const AiQuizGenerator = () => {
     }
   };
 
-  const handleApproveAndPublish = async () => {
-    if (!generatedDraft) return;
+  const handleApproveAndPublish = async (quizId, assignToo = false) => {
+    if (!quizId) return;
+    setApprovingId(quizId);
+    setError(null);
+    setSuccessMsg(null);
     try {
-      const res = await teacherApi.publishQuiz(generatedDraft.id);
+      const res = await teacherApi.publishQuiz(quizId);
       if (res.success) {
-        alert('Quiz approved and published successfully! Students can now attempt it.');
-        navigate('/teacher/quizzes');
+        if (assignToo && selectedClassId) {
+          await teacherApi.assignQuiz(quizId, Number(selectedClassId));
+          setSuccessMsg('Quiz approved, published, and assigned to your class! Students can take it now.');
+        } else {
+          setSuccessMsg('Quiz approved and published successfully! Students can now attempt it.');
+        }
+        if (generatedDraft?.id === quizId) {
+          setGeneratedDraft(null);
+        }
+        await loadMetadata();
       }
     } catch (err) {
-      alert('Error publishing quiz: ' + err.message);
+      setError('Error publishing quiz: ' + err.message);
+    } finally {
+      setApprovingId(null);
     }
   };
 
@@ -120,6 +154,17 @@ export const AiQuizGenerator = () => {
       </div>
 
       {error && <Alert type="error" message={error} />}
+      {successMsg && (
+        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+          <Link to="/teacher/quizzes" className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline shrink-0">
+            View All Quizzes &rarr;
+          </Link>
+        </div>
+      )}
 
       {/* Configuration Form */}
       <div className="bg-white/95 dark:bg-gray-900 backdrop-blur-xl rounded-3xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm space-y-6">
@@ -213,35 +258,141 @@ export const AiQuizGenerator = () => {
         </form>
       </div>
 
-      {/* Generated Draft Review Banner */}
-      {generatedDraft && (
-        <div className="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 rounded-3xl p-6 shadow-sm space-y-4">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-emerald-100 text-emerald-800 dark:text-emerald-300 rounded-2xl">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-emerald-950">Draft Questions Successfully Generated!</h2>
-                <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
-                  Quiz Draft Title: <strong>{generatedDraft.title}</strong> (Saved in Question Bank with status DRAFT).
-                </p>
-              </div>
+      {/* Generated Quizzes Ready Below for Review & Approval */}
+      {(() => {
+        const draftsToShow = [...(generatedDraft ? [generatedDraft] : []), ...draftQuizzes.filter((d) => d.id !== generatedDraft?.id)];
+        if (draftsToShow.length === 0) return null;
+
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-black text-gray-900 dark:text-gray-50 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                <span>Generated Quizzes Pending Faculty Approval ({draftsToShow.length})</span>
+              </h2>
+              {classes.length > 0 && (
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-bold text-gray-500">Assign Class:</span>
+                  <select
+                    value={selectedClassId}
+                    onChange={(e) => setSelectedClassId(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs font-semibold"
+                  >
+                    {classes.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
-            <button
-              onClick={handleApproveAndPublish}
-              className="py-2.5 px-5 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4" /> Approve & Publish Quiz
-            </button>
-          </div>
+            {draftsToShow.map((draft) => {
+              const isJustCreated = generatedDraft?.id === draft.id;
+              const isExpanded = expandedDraftId === draft.id || isJustCreated;
+              const qList = draft.questions || [];
+              return (
+                <div
+                  key={draft.id}
+                  className={`rounded-3xl p-5 sm:p-6 border shadow-sm space-y-4 ${
+                    isJustCreated
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800'
+                      : 'bg-white dark:bg-gray-900 border-amber-200 dark:border-amber-900/50'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2.5 bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-2xl shrink-0">
+                        <CheckCircle2 className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm sm:text-base font-black text-gray-900 dark:text-gray-50">
+                            {draft.title}
+                          </h3>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                            DRAFT &bull; {qList.length} Questions
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
+                          Subject: <strong>{draft.subject?.name || 'Curriculum'}</strong> &bull; Review the questions below and click Approve to publish.
+                        </p>
+                      </div>
+                    </div>
 
-          <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed border-t border-emerald-200/80 pt-3">
-            In accordance with educational AI safety standards, all AI-generated items are initially quarantined in <strong>DRAFT</strong> status until instructor review and publication.
-          </p>
-        </div>
-      )}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedDraftId(isExpanded ? null : draft.id)}
+                        className="px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                        <span>{isExpanded ? 'Hide Questions' : `View Questions (${qList.length})`}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={approvingId === draft.id}
+                        onClick={() => handleApproveAndPublish(draft.id, false)}
+                        className="py-2 px-4 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>{approvingId === draft.id ? 'Approving...' : 'Approve & Publish'}</span>
+                      </button>
+
+                      {selectedClassId && (
+                        <button
+                          type="button"
+                          disabled={approvingId === draft.id}
+                          onClick={() => handleApproveAndPublish(draft.id, true)}
+                          className="py-2 px-4 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Users className="w-4 h-4" />
+                          <span>Approve &amp; Assign Class</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Show Full List of Generated Questions for Review Before Approval */}
+                  {isExpanded && qList.length > 0 && (
+                    <div className="space-y-3 pt-3 border-t border-emerald-200/70 dark:border-gray-800 max-h-[460px] overflow-y-auto pr-1">
+                      {qList.map((q, idx) => (
+                        <div key={q.id || idx} className="p-3.5 rounded-2xl bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 space-y-2 text-xs">
+                          <div className="font-bold text-gray-900 dark:text-gray-100">
+                            Q{idx + 1}. {q.text}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {(q.options || []).map((opt, oIdx) => {
+                              const isCorrect = Number(q.correctIndex) === oIdx;
+                              return (
+                                <div
+                                  key={oIdx}
+                                  className={`px-2.5 py-1.5 rounded-lg border ${
+                                    isCorrect
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 text-emerald-800 dark:text-emerald-200 font-bold'
+                                      : 'bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300'
+                                  }`}
+                                >
+                                  {String.fromCharCode(65 + oIdx)}. {opt} {isCorrect ? ' ✓' : ''}
+                                </div>
+                              );
+                            })}
+                          </div>
+                          {q.explanation && (
+                            <p className="text-[11px] text-indigo-700 dark:text-indigo-300 italic">
+                              <strong>Explanation:</strong> {q.explanation}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })()}
     </div>
   );
 };

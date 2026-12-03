@@ -139,7 +139,16 @@ public class EmailService {
             helper.setFrom(mailUsername.trim(), "EduPulse Adaptive Learning");
             helper.setTo(recipientEmail.trim());
             helper.setSubject(subject);
-            helper.setText(content, true);
+            String plainText = content != null
+                    ? content.replaceAll("(?s)<style.*?</style>", " ")
+                             .replaceAll("<[^>]+>", " ")
+                             .replace("&rarr;", "->")
+                             .replace("&amp;", "&")
+                             .replace("&bull;", "|")
+                             .replaceAll("\\s+", " ")
+                             .trim()
+                    : "";
+            helper.setText(plainText, content);
             mailSender.send(message);
 
             emailLog.setStatus(EmailLog.Status.SENT);
